@@ -11,6 +11,7 @@ var CARDS = {};        // codice -> carta (catalogo app)
 var META_ARCH = [];    // archetipi da meta.json
 var S = null;          // stato partita (serializzabile)
 var uiSel = null;      // selezione UI corrente
+var uiDrawer = null;   // drawer partita: 'log' | 'tools' | null
 var botTimer = null;
 /* Riproduzione visiva passo-passo delle mosse del bot.
    Ogni azione del bot emette un evento (banner + carta evidenziata);
@@ -2123,7 +2124,76 @@ var SIM_CSS = [
 ".sim-fly img{width:100%;height:100%;object-fit:cover;display:block}",
 ".sim-fly .flyback{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fcee0a 0 16px,#0a0a0a 16px 21px)}",
 ".sim-fly .flyback span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:900;font-style:italic;letter-spacing:.22em;color:#0a0a0a;font-family:'Arial Narrow',Arial,sans-serif}",
-"@media (prefers-reduced-motion:reduce){#view-sim .sim-banner{animation:none}#view-sim .sim-card{transition:none}}"
+"@media (prefers-reduced-motion:reduce){#view-sim .sim-banner{animation:none}#view-sim .sim-card{transition:none}}",
+/* ===== Schermata unica partita: tutto in 100dvh, niente scroll pagina ===== */
+"body.sim-playing{overflow:hidden;height:100dvh;padding-bottom:0}",
+"body.sim-playing header.top,body.sim-playing footer,body.sim-playing nav.bottom{display:none!important}",
+"body.sim-playing main.wrap{max-width:none;padding:0}",
+"body.sim-playing #view-sim{padding-top:0}",
+"#view-sim .sim-stage{position:fixed;inset:0;height:100dvh;height:100svh;display:flex;flex-direction:column;overflow:hidden;background:#04101d;padding:calc(4px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));z-index:45}",
+"#view-sim .sim-stage .sim-controls{flex:0 0 auto;margin:0 0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}",
+"#view-sim .sim-stage .sim-controls::-webkit-scrollbar{display:none}",
+"#view-sim .sim-stage .sim-controls .btn{min-height:38px;padding:5px 11px;font-size:13px;white-space:nowrap}",
+"#view-sim .sim-stage .sim-banner{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:65;width:min(680px,92vw);padding:8px 14px;pointer-events:none}",
+"#view-sim .sim-stage .sim-banner img{width:52px}",
+"#view-sim .sim-stage .sim-banner .bt{font-size:17px}",
+"#view-sim .sim-stage .sim-board{flex:1 1 auto;width:100%;margin:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.28fr);gap:4px;padding:6px;border-radius:12px}",
+"#view-sim .sim-stage .sim-side{display:grid;grid-template-columns:clamp(252px,27vw,368px) minmax(0,1fr) 88px;grid-template-rows:auto minmax(0,1fr);gap:2px 8px;height:100%;min-height:0;overflow:hidden;padding:2px 4px}",
+"#view-sim .sim-stage .sim-side.you{grid-template-rows:auto minmax(0,1fr) auto}",
+"#view-sim .sim-stage .sim-side .who{font-size:12px;gap:2px 12px;line-height:1.2}",
+"#view-sim .sim-stage .sim-side .who b{font-size:14px}",
+"#view-sim .sim-stage .sim-leftcol{display:flex;flex-direction:column;justify-content:flex-start;min-height:0}",
+"#view-sim .sim-stage .sim-legends{min-height:0;align-items:flex-start}",
+"#view-sim .sim-stage .sim-card{padding:0;border-width:1.5px;overflow:hidden}",
+"#view-sim .sim-stage .sim-card img{height:100%;aspect-ratio:auto}",
+"#view-sim .sim-stage .sim-card .nm,#view-sim .sim-stage .sim-card .meta{display:none}",
+"#view-sim .sim-stage .sim-card.noimg .nm,#view-sim .sim-stage .sim-card.noimg .meta{display:block;font-size:10px;padding:0 4px}",
+"#view-sim .sim-stage .sim-card .gearmeta{display:block;position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);color:#cfeef8;font-size:10px;padding:2px 4px;z-index:2}",
+"#view-sim .sim-stage .sim-legends .sim-card{height:min(17.5dvh,168px);width:auto;aspect-ratio:63/88;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-card.facedown{min-height:0}",
+"#view-sim .sim-stage .sim-card.facedown .nm{display:block;font-size:9px;bottom:20px}",
+"#view-sim .sim-stage .sim-card.facedown .meta{display:block;font-size:9px}",
+"#view-sim .sim-stage .sim-card.facedown.spent{margin:auto -14px}",
+"#view-sim .sim-stage .sim-dice{margin-top:4px;gap:5px}",
+"#view-sim .sim-stage .sim-die{width:27px;height:27px;font-size:9px}",
+"#view-sim .sim-stage .sim-fieldzone{min-height:0;height:100%;display:flex;flex-direction:column;padding:4px 6px;overflow:hidden}",
+"#view-sim .sim-stage .sim-gigbar{margin-bottom:2px;gap:8px;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-gigcount{font-size:19px;padding:2px 12px}",
+"#view-sim .sim-stage .sim-gig{width:38px;height:38px;font-size:16px}",
+"#view-sim .sim-stage .sim-fieldrow{flex:1 1 auto;min-height:0;display:flex;flex-wrap:nowrap;gap:7px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:2px}",
+"#view-sim .sim-stage .sim-fieldrow::-webkit-scrollbar{display:none}",
+"#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(16.5dvh,158px);width:auto;aspect-ratio:63/88;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-rail{gap:5px;min-height:0}",
+"#view-sim .sim-stage .sim-stat{padding:4px 6px;font-size:10px}",
+"#view-sim .sim-stage .sim-rail .sim-stat b{font-size:20px;line-height:1.1}",
+"#view-sim .sim-stage .sim-fan.opp{min-height:0;height:8.5dvh;padding:0 6px}",
+"#view-sim .sim-stage .sim-fan.opp .sim-back{height:8dvh;width:auto;aspect-ratio:63/88;margin-left:-26px}",
+"#view-sim .sim-stage .sim-handwrap{grid-column:1/-1;min-height:0}",
+"#view-sim .sim-stage .sim-handwrap .sim-label{margin:0;text-align:center}",
+"#view-sim .sim-stage .sim-fan{height:20.5dvh;min-height:0;padding:6px 6px 0;align-items:flex-end}",
+"#view-sim .sim-stage .sim-fan .sim-card{height:19.5dvh;width:auto;aspect-ratio:63/88;margin-left:-3.2dvh;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-actionbar{flex:0 0 auto;display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:5px 2px 1px}",
+"#view-sim .sim-actionbar::-webkit-scrollbar{display:none}",
+"#view-sim .sim-actionbar .btn{min-height:44px;padding:7px 15px;white-space:nowrap}",
+"#view-sim .sim-actionbar .matchup{color:#b9d9e6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}",
+"#view-sim .sim-drawer{position:absolute;left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:70;background:rgba(3,14,24,.97);border:2px solid var(--cp-cyan);border-radius:16px;padding:12px 14px;max-height:52dvh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.7)}",
+"#view-sim .sim-drawer .sim-log{max-height:38dvh}",
+"#view-sim .sim-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px}",
+"#view-sim .sim-drawer-head .x{min-width:48px;min-height:48px;font-size:22px}",
+"#view-sim #simZoom{z-index:200;cursor:pointer}",
+"#view-sim #simZoom .box{position:relative;max-height:94dvh;cursor:default}",
+"#view-sim .sim-zoom-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:210;width:64px;height:64px;border-radius:50%;border:3px solid var(--cp-green);background:rgba(3,14,8,.95);color:var(--cp-green);font-size:34px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(141,255,46,.55)}",
+"#view-sim .sim-zoom-hint{text-align:center;color:#b9d9e6;font-size:14px;margin:10px 0 0;text-transform:uppercase;letter-spacing:.1em}",
+"#view-sim .sim-zoom img{width:min(66vw,400px);max-height:62dvh;object-fit:contain}",
+"#view-sim #simMenu{z-index:190}",
+"#view-sim #simMenu .box{position:relative}",
+"#view-sim #simMenu .sim-zoom-x{position:absolute;top:8px;right:8px;width:56px;height:56px;font-size:30px}",
+"#view-sim .sim-modal .box .sim-hand .sim-card.big{width:auto;height:min(30dvh,240px);aspect-ratio:63/88}",
+"#view-sim .sim-modal .box .sim-hand .sim-card.big img{height:100%}",
+"@media (orientation:portrait){#view-sim .sim-stage .sim-side{grid-template-columns:clamp(196px,36vw,300px) minmax(0,1fr) 72px}#view-sim .sim-stage .sim-legends .sim-card{height:min(16dvh,210px)}#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(15dvh,200px)}#view-sim .sim-stage .sim-fan{height:20dvh}#view-sim .sim-stage .sim-fan .sim-card{height:19dvh;margin-left:-2.4dvh}#view-sim .sim-stage .sim-fan.opp{height:6.5dvh}#view-sim .sim-stage .sim-fan.opp .sim-back{height:6dvh}#view-sim .sim-stage .sim-die{width:23px;height:23px;font-size:8px}#view-sim .sim-stage .sim-rail .sim-stat b{font-size:17px}}",
+"@media (max-height:520px){#view-sim .sim-stage .sim-controls .btn{min-height:32px;font-size:12px;padding:3px 9px}#view-sim .sim-actionbar .btn{min-height:38px}#view-sim .sim-stage .sim-side .who{font-size:11px}#view-sim .sim-stage .sim-legends .sim-card{height:16dvh}#view-sim .sim-stage .sim-fieldrow .sim-card{height:15dvh}#view-sim .sim-stage .sim-fan{height:19dvh}#view-sim .sim-stage .sim-fan .sim-card{height:18dvh}}",
+
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -2175,7 +2245,7 @@ function tileHtml(p, inst, opts) {
     (pow != null ? " · " + pow + "⚔" : "") +
     (inst.spent ? " · spent" : "") + (inst.lag ? " · Lag" : "") + "</div>" +
     cardTextHtml(c, pow) +
-    ((inst.gear || []).length ? '<div class="meta">⚙ ' + inst.gear.map(function (g) {
+    ((inst.gear || []).length ? '<div class="meta gearmeta">⚙ ' + inst.gear.map(function (g) {
       return escHtml(CARDS[S.cards[g].n].name.split(":")[0]);
     }).join(", ") + "</div>" : "") +
     "</button>";
@@ -2183,7 +2253,12 @@ function tileHtml(p, inst, opts) {
 function zoomCardHtml(uidCard) {
   var c = CARDS[S.cards[uidCard].n];
   var img = cardImgUrl(c);
-  return '<div class="sim-modal" id="simZoom"><div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
+  /* Chiusura ridondante: X grande fissa, tocco ovunque (sfondo o carta),
+     swipe giù, Esc. Lo zoom non deve mai intrappolare l'utente. */
+  return '<div class="sim-modal" id="simZoom" role="dialog" aria-modal="true" aria-label="Carta ingrandita: ' +
+    escHtml(c.name) + '. Tocca ovunque per chiudere.">' +
+    '<button type="button" class="sim-zoom-x" data-sim-act="close-zoom" aria-label="Chiudi zoom">✕</button>' +
+    '<div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" onerror="this.remove()">' : "") +
     "<p>" + c.type + " · " + c.color +
     (c.cost != null ? " · costo " + c.cost + " €$" : "") +
@@ -2191,7 +2266,13 @@ function zoomCardHtml(uidCard) {
     (c.ram != null ? " · RAM " + c.ram : "") + "</p>" +
     ((c.keywords || []).length ? "<p>" + escHtml(c.keywords.join(", ")) + "</p>" : "") +
     (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect) + "</p>" : "") +
-    '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">Chiudi</button></div></div></div>';
+    '<p class="sim-zoom-hint">Tocca ovunque per chiudere</p>' +
+    '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">✕ Chiudi</button></div></div></div>';
+}
+function closeZoom() {
+  var z = document.getElementById("simZoom");
+  if (z) z.remove();
+  return !!z;
 }
 function legendTileHtml(p, leg) {
   var c = CARDS[leg.n];
@@ -2232,7 +2313,7 @@ function sideHtml(p) {
     '<div class="who"><b>' + escHtml(pl.name) + "</b>" +
     (isTurn ? '<span class="turno">Turno in corso · turno ' + pl.turns + "</span>" : "") +
     "<span>Street Cred " + streetCred(p) + "</span></div>" +
-    "<div>" +
+    '<div class="sim-leftcol">' +
       (p === 1 ? '<div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
         pl.hand.map(function () { return '<span class="sim-back"></span>'; }).join("") + "</div>" : "") +
       '<div class="sim-legends">' +
@@ -2243,7 +2324,7 @@ function sideHtml(p) {
       '<div class="sim-gigbar"><span class="sim-gigcount">' + pl.gigs.length + "/7<small>Gig</small></span>" +
       '<div class="sim-row' + (VIS.current && VIS.current.zone === "gigs-" + p ? " vis-zone" : "") +
       '" data-zone="gigs-' + p + '">' + gigsHtml(p) + "</div></div>" +
-      '<div class="sim-row">' +
+      '<div class="sim-fieldrow">' +
       (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
        '<span class="muted">nessuna Unit in campo</span>') + "</div>" +
     "</div>" +
@@ -2255,7 +2336,7 @@ function sideHtml(p) {
       '<div class="sim-stat" data-zone="handcount-' + p + '"><b>' + pl.hand.length + "</b>Mano</div>" +
     "</div>";
   if (p === 0) {
-    html += '<div style="grid-column:1/-1"><div class="sim-label">La tua mano — tocca una carta per azioni / zoom</div>' +
+    html += '<div class="sim-handwrap"><div class="sim-label">La tua mano — tocca una carta per azioni / zoom</div>' +
       '<div class="sim-fan" data-zone="hand-0">' + pl.hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
       }).join("") + "</div></div>";
@@ -2471,21 +2552,34 @@ function visBannerHtml() {
 }
 function boardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
-  var html = visBannerHtml() + '<div class="sim-board">' + sideHtml(1) + sideHtml(0);
-  html += '<div class="sim-side" style="display:block"><b>' + escHtml(S.youDeckName) + "</b> contro <b>" +
-    escHtml(S.botDeckName) + "</b> (bot)" +
-    (S.over ? " · <b>Partita finita: " + (S.winner === 0 ? "hai vinto! 🏆" : "ha vinto il bot") + "</b>" : "") +
-    '<div class="sim-actions">' +
-    (humanTurn ? '<button class="btn primary" data-sim-act="end-turn">Fine turno</button>' +
-      '<button class="btn" data-sim-act="call">Chiama Legend (1 €$)</button>' : "") +
-    '<button class="btn" data-sim-act="new">Nuova partita</button>' +
-    '<button class="btn" data-sim-act="jackie">Protezione Jackie: ' +
+  var html = '<div class="sim-stage">' + visBannerHtml() +
+    '<div class="sim-board">' + sideHtml(1) + sideHtml(0) + "</div>";
+  if (uiDrawer === "log") {
+    html += '<div class="sim-drawer"><div class="sim-drawer-head">' +
+      '<span class="sim-label">Registro partita</span>' +
+      '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi registro">✕</button></div>' +
+      '<div class="sim-log">' +
+      S.log.slice(-80).map(function (l) { return "<div>" + escHtml(l) + "</div>"; }).join("") +
+      "</div></div>";
+  } else if (uiDrawer === "tools") {
+    html += '<div class="sim-drawer"><div class="sim-drawer-head">' +
+      '<span class="sim-label">Strumenti manuali</span>' +
+      '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi strumenti">✕</button></div>' +
+      manualToolsHtml() + "</div>";
+  }
+  html += '<div class="sim-actionbar">' +
+    '<span class="matchup"><b>' + escHtml(S.youDeckName) + "</b> vs <b>" +
+    escHtml(S.botDeckName) + "</b>" +
+    (S.over ? " · <b>Finita: " + (S.winner === 0 ? "hai vinto! 🏆" : "ha vinto il bot") + "</b>" : "") +
+    "</span>" +
+    (humanTurn ? '<button class="btn" data-sim-act="call">Chiama Legend (1 €$)</button>' +
+      '<button class="btn primary" data-sim-act="end-turn">Fine turno ▸</button>' : "") +
+    '<button class="btn" data-sim-act="drawer" data-v="tools">Strumenti</button>' +
+    '<button class="btn" data-sim-act="drawer" data-v="log">Registro</button>' +
+    '<button class="btn" data-sim-act="jackie">Jackie: ' +
       (S.players[0].jackieProtect === false ? "OFF" : "ON") + "</button>" +
-    "</div>" +
-    (humanTurn ? manualToolsHtml() : "") +
-    '<div class="sim-label">Registro partita</div><div class="sim-log">' +
-    S.log.slice(-60).map(function (l) { return "<div>" + escHtml(l) + "</div>"; }).join("") +
-    "</div></div></div>";
+    '<button class="btn" data-sim-act="new">Nuova partita</button>' +
+    "</div></div>";
   html += pendingHtml();
   return html;
 }
@@ -2704,6 +2798,7 @@ function renderSim() {
   if (typeof document === "undefined") return;
   var el = document.getElementById("simRoot");
   if (!el) return;
+  if (document.body) document.body.classList.toggle("sim-playing", !!S);
   el.innerHTML = S ? boardHtml() : setupHtml();
   var logEl = el.querySelector(".sim-log");
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
@@ -2781,9 +2876,17 @@ function cardActionMenu(p, uidCard) {
   var el = document.getElementById("simRoot");
   renderSim();
   el.insertAdjacentHTML("beforeend",
-    '<div class="sim-modal" id="simMenu"><div class="box">' + html + "</div></div>");
+    '<div class="sim-modal" id="simMenu"><div class="box">' +
+    '<button type="button" class="sim-zoom-x" data-sim-act="close-menu" aria-label="Chiudi">✕</button>' +
+    html + "</div></div>");
 }
 function handleSimClick(ev) {
+  /* Zoom aperto: QUALSIASI tocco (X, sfondo, carta, pulsante) lo chiude
+     e non fa altro. Mai intrappolare l'utente nello zoom. */
+  if (ev.target.closest && ev.target.closest("#simZoom")) { closeZoom(); return; }
+  /* Menu carta: tocco sullo sfondo fuori dal box lo chiude */
+  var menuEl = document.getElementById("simMenu");
+  if (menuEl && ev.target === menuEl) { uiSel = null; renderSim(); return; }
   /* Tocco durante un'animazione: la salta subito, senza bloccare l'input */
   document.querySelectorAll(".sim-fly").forEach(function (el) { el.remove(); });
   var actEl = ev.target.closest("[data-sim-act]");
@@ -2843,7 +2946,7 @@ function handleAction(act, el) {
     return;
   }
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
-  if (act === "new") { S = null; uiSel = null; renderSim(); return; }
+  if (act === "new") { S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
   if (act === "vis-speed") {
     try { localStorage.setItem("cyberpunk-tcg-sim-speed", el.dataset.v); } catch (e) {}
@@ -2853,7 +2956,8 @@ function handleAction(act, el) {
   if (act === "vis-step") { botPlaybackStep(); return; }
   if (act === "vis-skip") { botPlaybackSkip(); return; }
   if (act === "verify-offline") { verifyOffline(); return; }
-  if (act === "close-zoom") { var z = document.getElementById("simZoom"); if (z) z.remove(); return; }
+  if (act === "close-zoom") { closeZoom(); return; }
+  if (act === "drawer") { uiDrawer = el.dataset.v || null; renderSim(); return; }
   if (!S) return;
   if (act === "keep" || act === "mulligan") {
     if (act === "mulligan") doMulligan(0);
@@ -3066,7 +3170,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v7";
+var SIM_CACHE = "cyberpunk-tcg-v8";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -3119,6 +3223,22 @@ function initSim() {
   catalog.cards.forEach(function (c) { CARDS[c.n] = c; });
   var root = document.getElementById("simRoot");
   if (root) root.addEventListener("click", handleSimClick);
+  /* Swipe giù sullo zoom = chiudi; Esc = chiudi zoom/menu */
+  var zoomTouchY = null;
+  document.addEventListener("touchstart", function (ev) {
+    zoomTouchY = (ev.target.closest && ev.target.closest("#simZoom") &&
+      ev.touches && ev.touches[0]) ? ev.touches[0].clientY : null;
+  }, { passive: true });
+  document.addEventListener("touchend", function (ev) {
+    if (zoomTouchY != null && ev.changedTouches && ev.changedTouches[0] &&
+        ev.changedTouches[0].clientY - zoomTouchY > 60) closeZoom();
+    zoomTouchY = null;
+  }, { passive: true });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape") return;
+    if (closeZoom()) return;
+    if (document.getElementById("simMenu")) { uiSel = null; renderSim(); }
+  });
   function loadArch() {
     fetch("meta.json").then(function (r) { return r.json(); }).then(function (data) {
       META_ARCH = data.archetypes || [];
@@ -3152,7 +3272,7 @@ if (typeof module !== "undefined" && module.exports) {
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
-    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, boardHtml: boardHtml, sideHtml: sideHtml, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();
