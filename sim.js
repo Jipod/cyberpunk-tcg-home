@@ -1806,9 +1806,18 @@ function escHtml(s) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
   });
 }
+function embeddedCardImg(card) {
+  var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
+  var v = card && imgs[card.n];
+  return (typeof v === "string" && v.indexOf("data:image/webp;base64,") === 0) ? v : null;
+}
 function cardImgUrl(card) {
-  var prints = (card.p || []).slice().sort(function (a, b) {
-    return (!!a.a - !!b.a) || (a.i.length - b.i.length);
+  /* Offline garantito: stampa base incorporata nell'app (153/153, no full/alt art).
+     La rete resta solo un fallback per carte future non ancora incorporate. */
+  var local = embeddedCardImg(card);
+  if (local) return local;
+  var prints = (card.p || []).filter(function (x) { return !x.a; }).slice().sort(function (a, b) {
+    return a.i.length - b.i.length;
   });
   if (!prints.length || !prints[0].img) return null;
   return /^https?:/.test(prints[0].img) ? prints[0].img : "https://img.deckodex.com/" + prints[0].img;
@@ -2072,12 +2081,13 @@ function setupHtml() {
     '<div class="sim-actions">' +
     '<button class="btn primary" data-sim-act="start">Inizia partita</button>' +
     (saved && !saved.over ? '<button class="btn" data-sim-act="resume">Riprendi partita salvata</button>' : "") +
-     '<button class="btn" data-sim-act="prepare">Prepara per offline (scarica immagini mazzi)</button>' +
+     '<button class="btn" data-sim-act="prepare">Prepara per offline (verifica immagini incorporate)</button>' +
     '<button class="btn" data-sim-act="verify-offline">Verifica offline</button>' +
     "</div>" +
      '<div class="sim-progress" id="simPrepareBar" style="display:none"><i></i></div>' +
     '<div id="simPrepareStatus" class="small" role="status"></div>' +
-    '<p class="small muted">Prima del volo: apri questa sezione con internet, tocca «Prepara per offline», ' +
+    '<p class="small muted">Le immagini base di tutte le 153 carte sono incorporate nell’app (niente full/alt art): ' +
+    "apri una volta con internet per aggiornare, tocca «Prepara per offline» per la conferma 153/153, " +
     "poi prova in modalità aereo. La partita in corso si salva sul dispositivo e si riprende dopo la chiusura.</p></div>";
 }
 function boardHtml() {
@@ -2434,88 +2444,48 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v4";
-function offlineImageUrls() {
-  var codes = {};
-  try {
-    [resolveDeckChoice(document.getElementById("simYouDeck").value),
-     resolveDeckChoice(document.getElementById("simBotDeck").value)].forEach(function (spec) {
-      if (!spec) return;
-      spec.legends.forEach(function (n) { codes[n] = 1; });
-      spec.main.forEach(function (e) { codes[e.n] = 1; });
-    });
-  } catch (e) {}
+var SIM_CACHE = "cyberpunk-tcg-v5";
+function embeddedImageStatus() {
+  var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
+  var codes = Object.keys(CARDS);
+  var present = codes.filter(function (n) {
+    return typeof imgs[n] === "string" && imgs[n].indexOf("data:image/webp;base64,") === 0 && imgs[n].length > 1000;
+  });
+  var presetCodes = {};
   META_ARCH.forEach(function (arch) {
     var spec = archetypeDeck(arch);
-    spec.legends.forEach(function (n) { codes[n] = 1; });
-    spec.main.forEach(function (e) { codes[e.n] = 1; });
+    spec.legends.forEach(function (n) { presetCodes[n] = 1; });
+    spec.main.forEach(function (e) { presetCodes[e.n] = 1; });
   });
-  return Object.keys(codes).map(function (n) { return CARDS[n] && cardImgUrl(CARDS[n]); }).filter(Boolean);
-}
-function countCached(urls) {
-  if (!("caches" in window)) return Promise.resolve(0);
-  return caches.open(SIM_CACHE).then(function (cache) {
-    return Promise.all(urls.map(function (u) {
-      return cache.match(u, { ignoreSearch: true }).then(function (hit) { return hit ? 1 : 0; })
-        .catch(function () { return 0; });
-    })).then(function (hits) { return hits.reduce(function (a, b) { return a + b; }, 0); });
-  }).catch(function () { return 0; });
+  var preset = Object.keys(presetCodes);
+  var presetPresent = preset.filter(function (n) { return present.indexOf(n) >= 0; });
+  return { present: present.length, total: codes.length,
+           presetPresent: presetPresent.length, presetTotal: preset.length,
+           missing: codes.filter(function (n) { return present.indexOf(n) < 0; }) };
 }
 function verifyOffline() {
   var status = document.getElementById("simPrepareStatus");
-  var urls = offlineImageUrls();
-  if (status) status.textContent = "Verifico la cache offline…";
-  return countCached(urls).then(function (present) {
-    if (status) status.textContent = "Verifica offline: " + present + "/" + urls.length +
-      " immagini davvero in cache." + (present === urls.length
-        ? " Pronto: prova in modalità aereo."
-        : " Le mancanti si vedranno come carte testuali complete (nome, costo, effetto). Tocca «Prepara per offline» con internet per riprovare.");
-    return present;
-  });
+  var st = embeddedImageStatus();
+  if (status) status.textContent = "Verifica offline: " + st.present + "/" + st.total +
+    " immagini base incorporate nell’app; mazzi top tier " + st.presetPresent + "/" + st.presetTotal + "." +
+    (st.present === st.total ? " Pronto: attiva la modalità aereo e prova una partita."
+      : " Mancanti: " + st.missing.join(", ") + " (si vedranno come carte testuali complete). Ricarica l’app con internet per aggiornare gli asset.");
+  return Promise.resolve(st.present);
 }
 function prepareOffline() {
   var status = document.getElementById("simPrepareStatus");
   var bar = document.getElementById("simPrepareBar");
-  var urls = offlineImageUrls();
-  if (!("caches" in window)) {
-    if (status) status.textContent = "Cache offline non supportata da questo browser: le carte resteranno leggibili in testo completo.";
-    return Promise.resolve(0);
-  }
+  if (bar) { bar.style.display = "block"; bar.firstChild.style.width = "100%"; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-  var done = 0, failed = 0, i = 0;
-  if (bar) { bar.style.display = "block"; bar.firstChild.style.width = "0"; }
-  if (status) status.textContent = "Scarico 0/" + urls.length + " immagini carte…";
-  function worker(cache) {
-    if (i >= urls.length) return Promise.resolve();
-    var u = urls[i++];
-    return cache.match(u, { ignoreSearch: true }).then(function (hit) {
-      if (hit) { done++; return; }
-      /* img.deckodex.com non invia header CORS: fetch normale fallisce.
-         no-cors + cache.put esplicita dal client funziona anche se il
-         service worker non controlla ancora la pagina. */
-      return fetch(u, { mode: "no-cors", cache: "reload" }).then(function (res) {
-        return cache.put(u, res.clone()).then(function () {
-          return cache.match(u, { ignoreSearch: true });
-        }).then(function (saved) {
-          if (saved) done++; else failed++;
-        });
-      }).catch(function () { failed++; });
-    }).catch(function () { failed++; }).then(function () {
-      var n = done + failed;
-      if (bar) bar.firstChild.style.width = Math.round(n * 100 / urls.length) + "%";
-      if (status) status.textContent = "Scarico " + n + "/" + urls.length + " immagini carte…" +
-        (failed ? " (" + failed + " fallite)" : "");
-      return worker(cache);
-    });
-  }
-  return caches.open(SIM_CACHE).then(function (cache) {
-    var workers = [];
-    for (var w = 0; w < 6; w++) workers.push(worker(cache));
-    return Promise.all(workers);
-  }).then(function () { return verifyOffline(); }).catch(function (err) {
-    if (status) status.textContent = "Download offline non riuscito (" + err.message +
-      "). Le carte restano leggibili in testo completo; riprova con internet stabile.";
-    return 0;
+  /* Niente download immagini da rete: gli asset base sono già nei file
+     sim-images-*.js precachati dal service worker. Qui verifichiamo solo
+     che siano davvero caricati in memoria. */
+  return verifyOffline().then(function (present) {
+    if (status && present === embeddedImageStatus().total) {
+      status.textContent = "Pronto per offline: " + present + "/" + embeddedImageStatus().total +
+        " immagini base incorporate. Ora attiva la modalità aereo, chiudi e riapri l’app e gioca una partita di prova.";
+    }
+    return present;
   });
 }
 function initSim() {
@@ -2556,7 +2526,7 @@ if (typeof module !== "undefined" && module.exports) {
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
-    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, SIM_CACHE: SIM_CACHE
+    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();

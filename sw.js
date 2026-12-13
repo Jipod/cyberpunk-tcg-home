@@ -1,5 +1,5 @@
-const CACHE = "cyberpunk-tcg-v4";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./sim.js"];
+const CACHE = "cyberpunk-tcg-v5";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./sim.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -32,16 +32,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Simulatore: prima la rete, cache come riserva offline.
-  if (url.pathname.endsWith("/sim.js")) {
+  // Simulatore e immagini incorporate: prima la rete, cache come riserva offline.
+  if (/\/sim(-images-[123])?\.js$/.test(url.pathname)) {
+    const name = "./" + url.pathname.split("/").pop();
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put("./sim.js", copy));
+          caches.open(CACHE).then((cache) => cache.put(name, copy));
           return res;
         })
-        .catch(() => caches.match("./sim.js"))
+        .catch(() => caches.match(name))
     );
     return;
   }
