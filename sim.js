@@ -12,6 +12,34 @@ var META_ARCH = [];    // archetipi da meta.json
 var S = null;          // stato partita (serializzabile)
 var uiSel = null;      // selezione UI corrente
 var botTimer = null;
+/* Riproduzione visiva passo-passo delle mosse del bot.
+   Ogni azione del bot emette un evento (banner + carta evidenziata);
+   in browser il turno bot avanza un passo alla volta con pausa tra
+   un'azione e l'altra, così nessuna mossa avviene di nascosto. */
+var VIS = { events: [], queue: [], current: null, playing: false,
+            paused: false, timer: null, capturing: false, logBuffer: [],
+            reactionStage: null, skipping: false };
+var BOTSEQ = null;     // stato macchina a fasi del turno bot
+var VIS_SPEEDS = { lenta: 2000, normale: 1200, veloce: 550 };
+function visSpeedName() {
+  try {
+    var v = (typeof localStorage !== "undefined") &&
+      localStorage.getItem("cyberpunk-tcg-sim-speed");
+    if (v && VIS_SPEEDS[v]) return v;
+  } catch (e) {}
+  return "normale";
+}
+function visDelay() { return VIS_SPEEDS[visSpeedName()]; }
+function emitVis(kind, text, uidCard, targetUid, zone, human) {
+  var ev = { kind: kind, text: text, uid: uidCard || null,
+             targetUid: targetUid || null, zone: zone || null, lines: [],
+             human: !!human };
+  VIS.events.push(ev);
+  VIS.queue.push(ev);
+  return ev;
+}
+function isBotSide(p) { return !!(S && S.players[p] && S.players[p].isBot); }
+function whoVerb(p, botText, youText) { return isBotSide(p) ? botText : youText; }
 
 /* ---------- RNG con seed (test riproducibili) ---------- */
 function rngNext() {
@@ -27,6 +55,7 @@ function uid() { return "u" + (++S.uidc); }
 function cardOf(inst) { return CARDS[inst.n]; }
 function log(msg) {
   S.log.push(msg);
+  if (VIS.capturing) VIS.logBuffer.push(msg);
   if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
 }
 function pname(p) { return S.players[p].name; }
@@ -1194,6 +1223,10 @@ function startTurn(p) {
   pl.stealMinus = 0; pl.goSoloDiscount = 0;
   log("— Turno " + pl.turns + " di " + pname(p) + " (Gig " + pl.gigs.length +
       "–" + S.players[opp(p)].gigs.length + ") —");
+  if (pl.isBot) BOTSEQ = null;
+  emitVis("turn", "Turno " + pl.turns + (pl.isBot ? " del bot" : " tuo") +
+    " (Gig " + pl.gigs.length + "–" + S.players[opp(p)].gigs.length + ").",
+    null, null, "side-" + p, !pl.isBot);
   if (pl.gigs.length >= 7) { endGame(p, "Inizia il turno con " + pl.gigs.length + " Gig."); return; }
   checkOvertime();
   if (S.over) return;
@@ -1218,6 +1251,9 @@ function startTurn(p) {
     log(pname(p) + " inizia: 2 Legends restano spent per questo primo turno (1 sola Legend utilizzabile).");
   }
   drawCards(p, 1);
+  if (!S.over) emitVis("draw", whoVerb(p, "Il bot pesca", "Peschi") +
+    " 1 carta (mano: " + pl.hand.length + " carte).",
+    null, null, "hand-" + p, !pl.isBot);
   if (pl.legends.some(function (l) { return l.n === "MS01-072" && l.faceUp && !l.removed; })) {
     var pairs = valuePairs(p);
     if (pairs) { drawCards(p, pairs); log("Hanako Arasaka: pesca " + pairs + " per le value-pair."); }
@@ -1247,11 +1283,15 @@ function gainGig(p, die) {
   var value = 1 + rnd(die);
   pl.gigs.push({ die: die, value: value });
   log(pname(p) + " guadagna un Gig d" + die + " (valore " + value + ", Street Cred " + streetCred(p) + ").");
+  emitVis("gig", whoVerb(p, "Il bot guadagna", "Guadagni") + " un Gig d" + die +
+    ": valore " + value + " (Street Cred " + streetCred(p) + ", Gig " +
+    pl.gigs.length + "/7).", null, null, "gigs-" + p, !isBotSide(p));
   S.phase = "main";
   checkOvertime();
 }
 function endTurn(p) {
   var pl = S.players[p];
+  if (!pl.isBot) emitVis("pass", "Passi il turno al bot.", null, null, "side-1", true);
   // Effetti di fine turno noti
   pl.field.slice().forEach(function (f) {
     if (f.n === "MS01-082" && f.spent) { // MaxTac Squadron
@@ -1287,6 +1327,9 @@ function sellCard(p, uidCard) {
   pl.eddies.push({ uid: uidCard, spent: false });
   pl.soldThisTurn = true;
   log(pname(p) + " vende " + card.name + " (Eddies: " + pl.eddies.length + ").");
+  emitVis("sell", whoVerb(p, "Il bot vende ", "Vendi ") + card.name +
+    " e guadagna 1 Eddie (ora " + pl.eddies.length + " Eddies).",
+    uidCard, null, "eddies-" + p, !isBotSide(p));
   saveSim(); renderSim();
   return null;
 }
@@ -1307,6 +1350,8 @@ function playCard(p, uidCard, equipTargetUid) {
                  canAttackUnitsLag: card.n === "MS01-088" };
     pl.field.push(inst);
     log(pname(p) + " gioca " + card.name + " (" + cost + " €$, potenza " + powerOf(p, inst) + ").");
+    emitVis("play", whoVerb(p, "Il bot gioca ", "Giochi ") + card.name + " (" + cost +
+      " €$, potenza " + powerOf(p, inst) + ").", uidCard, null, null, !isBotSide(p));
     var playText = triggerSegment(card, "Play");
     if (playText) resolveEffectText(playText, p, uidCard, card);
   } else if (card.type === "Gear") {
@@ -1316,8 +1361,12 @@ function playCard(p, uidCard, equipTargetUid) {
     host.gear = host.gear || [];
     host.gear.push(uidCard);
     log(pname(p) + " equipaggia " + card.name + " a " + CARDS[host.n].name + ".");
+    emitVis("equip", whoVerb(p, "Il bot equipaggia ", "Equipaggi ") + card.name + " a " +
+      CARDS[host.n].name + ".", uidCard, equipTargetUid, null, !isBotSide(p));
   } else if (card.type === "Program") {
     log(pname(p) + " gioca " + card.name + " (" + cost + " €$).");
+    emitVis("program", whoVerb(p, "Il bot gioca il Program ", "Giochi il Program ") +
+      card.name + " (" + cost + " €$).", uidCard, null, null, !isBotSide(p));
     trashCard(p, uidCard);
     resolveEffectText(programText(card), p, uidCard, card);
   }
@@ -1337,6 +1386,8 @@ function callLegend(p, free) {
   leg.faceUp = true;
   pl.calledThisTurn = true;
   log(pname(p) + " chiama una Legend: " + CARDS[leg.n].name + "!");
+  emitVis("call", whoVerb(p, "Il bot chiama una Legend: ", "Chiami una Legend: ") +
+    CARDS[leg.n].name + "!", leg.uid, null, null, !isBotSide(p));
   var callText = triggerSegment(CARDS[leg.n], "Call");
   if (callText) resolveEffectText(callText, p, leg.uid, CARDS[leg.n]);
   saveSim(); renderSim();
@@ -1363,6 +1414,8 @@ function goSolo(p, legendUid) {
   leg.gear = [];
   pl.field.push(inst);
   log(pname(p) + " fa Go Solo con " + card.name + " (" + cost + " €$, potenza " + powerOf(p, inst) + ")!");
+  emitVis("gosolo", whoVerb(p, "Il bot fa Go Solo con ", "Fai Go Solo con ") + card.name +
+    " (" + cost + " €$, potenza " + powerOf(p, inst) + ")!", leg.uid, null, null, !isBotSide(p));
   var playText = triggerSegment(card, "Play");
   if (playText) resolveEffectText(playText, p, leg.uid, card);
   saveSim(); renderSim();
@@ -1393,6 +1446,8 @@ function spendAbility(p, uidCard) {
     onLegendSpent(p, leg);
   } else return "Carta non trovata.";
   log(pname(p) + " attiva {Spend} di " + card.name + ".");
+  emitVis("spend", whoVerb(p, "Il bot attiva l'abilità {Spend} di ",
+    "Attivi l'abilità {Spend} di ") + card.name + ".", uidCard, null, null, !isBotSide(p));
   resolveEffectText(text.replace(/^\d+ €\$,?\s*/, ""), p, uidCard, card);
   saveSim(); renderSim();
   return null;
@@ -1424,6 +1479,14 @@ function declareAttack(p, attackerUid, targetUid) {
   S.attack = { p: p, attackerUid: attackerUid, targetUid: targetUid || null, blockedBy: null };
   log(pname(p) + " attacca con " + cardOf(atk).name + " (" + powerOf(p, atk, { attacking: true }) + "⚔) " +
       (targetUid ? "contro " + cardOf(findField(opp(p), targetUid)).name : "l'area Gig rivale") + ".");
+  if (isBotSide(p)) emitVis("attack", "Il bot attacca " +
+    (targetUid ? cardOf(findField(opp(p), targetUid)).name : "i tuoi Gig") + " con " +
+    cardOf(atk).name + " (" + powerOf(p, atk, { attacking: true }) + "⚔).",
+    attackerUid, targetUid, targetUid ? null : "gigs-0");
+  else emitVis("attack", "Attacchi " +
+    (targetUid ? cardOf(findField(opp(p), targetUid)).name : "i Gig del bot") + " con " +
+    cardOf(atk).name + " (" + powerOf(p, atk, { attacking: true }) + "⚔).",
+    attackerUid, targetUid, targetUid ? null : "gigs-1", true);
   var atkText = triggerSegment(cardOf(atk), "Attack");
   if (atkText) resolveEffectText(atkText, p, attackerUid, cardOf(atk));
   if (S.pending) { S.attack.waitingEffect = true; saveSim(); renderSim(); return null; }
@@ -1436,8 +1499,13 @@ function reactionWindow() {
   if (!atk) return;
   var defender = opp(atk.p);
   if (S.players[defender].isBot) {
-    botReact(defender);
-    resolveAttack();
+    if (typeof window !== "undefined" && !VIS.skipping) {
+      VIS.reactionStage = 0;
+      scheduleBot();
+    } else {
+      botReact(defender);
+      resolveAttack();
+    }
   } else {
     S.pending = { type: "reaction", p: defender };
   }
@@ -1445,6 +1513,8 @@ function reactionWindow() {
 function resolveAttack() {
   var atk = S.attack;
   if (!atk) return;
+  var _logStart = S.log.length;
+  var _atkUid = atk.attackerUid, _tgtUid = atk.blockedBy || atk.targetUid;
   S.attack = null;
   var p = atk.p, d = opp(p);
   var attacker = findField(p, atk.attackerUid);
@@ -1506,170 +1576,327 @@ function resolveAttack() {
     if (count === 0) log(cardOf(attacker).name + " non ruba Gig (potenza " + pow + ").");
     else stealGigs(p, count, attacker);
   }
+  var _lines = S.log.slice(_logStart);
+  if (_lines.length) {
+    var ev = emitVis("resolve", "Esito attacco: " + _lines[_lines.length - 1],
+      _atkUid, _tgtUid, _tgtUid ? null : "gigs-" + d);
+    ev.lines = _lines.slice(0, -1);
+  }
   afterAttack(p);
 }
 function afterAttack(p) {
   saveSim(); renderSim();
   if (S.over) return;
-  if (S.players[p].isBot && S.turn === p && !S.pending) scheduleBot();
+  if (S.players[p].isBot && S.turn === p && !S.pending && !VIS.playing) scheduleBot();
 }
 
-/* ---------- Bot euristico ---------- */
-function botReact(d) {
+/* ---------- Bot euristico (a passi, con eventi visivi) ---------- */
+/* Una singola reazione del bot (Quick oppure Blocker). Ritorna true se ha agito. */
+function botReactStep(d) {
   var atk = S.attack;
+  if (!atk) return false;
   var attacker = findField(atk.p, atk.attackerUid);
-  if (!attacker) return;
+  if (!attacker) return false;
   var pl = S.players[d];
   var aPow = powerOf(atk.p, attacker, { attacking: true });
   var stealing = !atk.targetUid;
-  // Quick: rimozione/debuff se conviene
-  var quicks = pl.hand.filter(function (id) {
-    var c = CARDS[S.cards[id].n];
-    return (c.keywords || []).indexOf("Quick") >= 0 && availableEddies(d) >= playCost(d, c);
-  });
-  for (var i = 0; i < quicks.length; i++) {
-    var qc = CARDS[S.cards[quicks[i]].n];
-    var use = false;
-    if (qc.n === "MS01-132" && stealing && aPow <= 10) use = true; // Floor It
-    if (qc.n === "MS01-103" && stealing) use = true; // Take Control
-    if (qc.n === "MS01-031") use = false; // Detonate: tienila
-    if (qc.n === "MS01-136" && atk.targetUid) use = true; // Reboot Optics
-    if (qc.n === "MS01-069" && atk.targetUid) use = true; // Safety Override
-    if (use) {
-      log("Bot reagisce con " + qc.name + ".");
-      playCard(d, quicks[i]);
-      break;
+  if (!atk._botQuickDone) {
+    atk._botQuickDone = true;
+    var quicks = pl.hand.filter(function (id) {
+      var c = CARDS[S.cards[id].n];
+      return (c.keywords || []).indexOf("Quick") >= 0 && availableEddies(d) >= playCost(d, c);
+    });
+    for (var i = 0; i < quicks.length; i++) {
+      var qc = CARDS[S.cards[quicks[i]].n];
+      var use = false;
+      if (qc.n === "MS01-132" && stealing && aPow <= 10) use = true; // Floor It
+      if (qc.n === "MS01-103" && stealing) use = true; // Take Control
+      if (qc.n === "MS01-031") use = false; // Detonate: tienila
+      if (qc.n === "MS01-136" && atk.targetUid) use = true; // Reboot Optics
+      if (qc.n === "MS01-069" && atk.targetUid) use = true; // Safety Override
+      if (use) {
+        log("Bot reagisce con " + qc.name + ".");
+        playCard(d, quicks[i]); // emette l'evento visivo Quick/Program
+        return true;
+      }
     }
   }
-  if (!findField(atk.p, atk.attackerUid)) return;
-  // Blocker: blocca furti critici o scambi favorevoli
-  var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
-  if (blockers.length && stealing) {
-    var critical = S.players[atk.p].gigs.length >= 5 || pl.gigs.length <= 3;
-    var best = blockers.slice().sort(function (a, b) {
-      return powerOf(d, b) - powerOf(d, a);
-    })[0];
-    if (critical || powerOf(d, best) > aPow) {
-      best.spent = true;
-      atk.blockedBy = best.uid;
-      log("Bot blocca con " + cardOf(best).name + ".");
-      if (best.n === "MS01-013") { // La Llorona
-        var idx = 0;
-        pl.gigs.forEach(function (g, j) { if (g.value < pl.gigs[idx].value) idx = j; });
-        if (pl.gigs.length) adjustGig(d, idx, 3, d);
+  if (!findField(atk.p, atk.attackerUid)) return false;
+  if (!atk.blockedBy) {
+    var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
+    if (blockers.length && stealing) {
+      var critical = S.players[atk.p].gigs.length >= 5 || pl.gigs.length <= 3;
+      var best = blockers.slice().sort(function (a, b) {
+        return powerOf(d, b) - powerOf(d, a);
+      })[0];
+      if (critical || powerOf(d, best) > aPow) {
+        best.spent = true;
+        atk.blockedBy = best.uid;
+        log("Bot blocca con " + cardOf(best).name + ".");
+        emitVis("block", "Il bot blocca l'attacco con " + cardOf(best).name +
+          " (" + powerOf(d, best) + "⚔).", best.uid, atk.attackerUid);
+        if (best.n === "MS01-013") { // La Llorona
+          var idx = 0;
+          pl.gigs.forEach(function (g, j) { if (g.value < pl.gigs[idx].value) idx = j; });
+          if (pl.gigs.length) adjustGig(d, idx, 3, d);
+        }
+        onUnitSpent(d, best);
+        return true;
       }
-      onUnitSpent(d, best);
     }
+  }
+  return false;
+}
+function botReact(d) {
+  var guard = 0;
+  while (guard++ < 4 && botReactStep(d)) { /* tutte le reazioni, headless */ }
+}
+/* Macchina a fasi del turno bot: ogni chiamata esegue UNA azione visibile.
+   Ritorna: "more" | "pending" | "done" | "over". */
+function botStepOnce() {
+  if (!S || S.over) return "over";
+  if (S.pending) return "pending";
+  var p = S.turn;
+  if (!S.players[p].isBot) return "done";
+  var pl = S.players[p];
+  if (!BOTSEQ) BOTSEQ = { phase: 0, playGuard: 0, atkGuard: 0 };
+  var evBefore = VIS.events.length;
+  VIS.capturing = true; VIS.logBuffer = [];
+  var acted = false, finished = false;
+  while (!acted && !finished && !S.over && !S.pending) {
+    var phase = BOTSEQ.phase;
+    if (phase === 0) { // Vendita
+      BOTSEQ.phase = 1;
+      if (!pl.soldThisTurn) {
+        var sellable = pl.hand.filter(function (id) {
+          return (CARDS[S.cards[id].n].keywords || []).indexOf("Sell") >= 0;
+        });
+        if (sellable.length && (pl.eddies.length < 6 || pl.hand.length > 6)) {
+          sellable.sort(function (a, b) {
+            var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
+            var score = function (c) {
+              return (c.type === "Program" ? 3 : 0) + (c.cost || 0) -
+                     ((c.keywords || []).indexOf("Quick") >= 0 ? 4 : 0);
+            };
+            return score(cb) - score(ca);
+          });
+          sellCard(p, sellable[0]); acted = true;
+        }
+      }
+    } else if (phase === 1) { // Call Legend
+      BOTSEQ.phase = 2;
+      if (!pl.calledThisTurn &&
+          pl.legends.some(function (l) { return !l.faceUp && !l.removed; }) &&
+          availableEddies(p) >= 3) {
+        callLegend(p, false); acted = true;
+      }
+    } else if (phase === 2) { // Gioca carte in curva (una per passo)
+      if (BOTSEQ.playGuard++ >= 12) { BOTSEQ.phase = 3; continue; }
+      var playable = pl.hand.filter(function (id) {
+        var c = CARDS[S.cards[id].n];
+        if (availableEddies(p) < playCost(p, c)) return false;
+        if (c.type === "Gear") return pl.field.length > 0;
+        if (c.type === "Program") return botProgramWorth(p, c);
+        return c.type === "Unit";
+      });
+      if (!playable.length) { BOTSEQ.phase = 3; continue; }
+      playable.sort(function (a, b) {
+        var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
+        var rank = function (c) { return (c.type === "Unit" ? 100 : c.type === "Gear" ? 50 : 10) + (c.cost || 0); };
+        return rank(cb) - rank(ca);
+      });
+      var pick = playable[0];
+      var pc = CARDS[S.cards[pick].n];
+      if (pc.type === "Gear") {
+        var host = pl.field.slice().sort(function (a, b) { return powerOf(p, b) - powerOf(p, a); })[0];
+        playCard(p, pick, host.uid);
+      } else {
+        playCard(p, pick);
+      }
+      acted = true;
+    } else if (phase === 3) { // Go Solo
+      BOTSEQ.phase = 4;
+      var solo = pl.legends.filter(function (l) {
+        var c = CARDS[l.n];
+        return !l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0 &&
+               availableEddies(p) >= (c.cost || 99) && (c.power || 0) >= 6;
+      })[0];
+      if (solo && pl.turns >= 3) { goSolo(p, solo.uid); acted = true; }
+    } else if (phase === 4) { // Abilità Spend utili (Padre)
+      BOTSEQ.phase = 5;
+      var padre = pl.legends.filter(function (l) {
+        return l.n === "MS01-074" && l.faceUp && !l.spent && !l.removed;
+      })[0];
+      if (padre && pl.gigs.length >= 2) { spendAbility(p, padre.uid); acted = true; }
+    } else if (phase === 5) { // Attacchi (uno per passo)
+      if (BOTSEQ.atkGuard++ >= 10) { BOTSEQ.phase = 6; continue; }
+      var attackers = pl.field.filter(function (f) { return canAttack(p, f); });
+      if (!attackers.length) { BOTSEQ.phase = 6; continue; }
+      attackers.sort(function (a, b) {
+        return powerOf(p, b, { attacking: true }) - powerOf(p, a, { attacking: true });
+      });
+      var atk = attackers[0];
+      var aPow = powerOf(p, atk, { attacking: true });
+      var rv = S.players[opp(p)];
+      var prey = rv.field.filter(function (f) {
+        return f.spent && powerOf(opp(p), f) < aPow;
+      }).sort(function (a, b) { return powerOf(opp(p), b) - powerOf(opp(p), a); })[0];
+      var blockersReady = rv.field.some(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
+      if (atk.lag && atk.canAttackUnitsLag) {
+        if (prey) { declareAttack(p, atk.uid, prey.uid); acted = true; }
+        else BOTSEQ.phase = 6;
+      } else if (prey && (powerOf(opp(p), prey) >= 6 || rv.gigs.length === 0 ||
+                          (blockersReady && pl.gigs.length < 5))) {
+        declareAttack(p, atk.uid, prey.uid); acted = true;
+      } else if (rv.gigs.length > 0 && aPow > 0) {
+        declareAttack(p, atk.uid, null); acted = true;
+      } else if (prey) {
+        declareAttack(p, atk.uid, prey.uid); acted = true;
+      } else BOTSEQ.phase = 6;
+    } else { // Fine turno
+      finished = true;
+      log("Bot passa il turno.");
+      emitVis("pass", "Il bot passa il turno. Tocca a te!", null, null, "side-0");
+      BOTSEQ = null;
+      endTurn(p);
+      acted = true;
+    }
+  }
+  VIS.capturing = false;
+  /* Nessuna azione di nascosto: se il passo ha agito senza evento
+     esplicito, crea un evento dal registro. Le righe di log del passo
+     (effetti, sconfitte, furti) vanno nel banner come dettaglio. */
+  if (acted && VIS.events.length === evBefore) {
+    emitVis("action", VIS.logBuffer[VIS.logBuffer.length - 1] || "Il bot agisce.", null);
+  }
+  if (VIS.events.length > evBefore) {
+    var ev = VIS.events[VIS.events.length - 1];
+    var extra = VIS.logBuffer.filter(function (l) { return ev.lines.indexOf(l) < 0; });
+    ev.lines = ev.lines.concat(extra);
+  }
+  saveSim(); renderSim();
+  if (S.over) return "over";
+  if (S.pending) return "pending";
+  if (finished || S.turn !== p) return "done";
+  return "more";
+}
+/* Turno bot completo sincrono (test headless e pulsante Salta). */
+function botTurn() {
+  var guard = 0;
+  while (guard++ < 80) {
+    var r = botStepOnce();
+    if (r !== "more") break;
   }
 }
+/* Riproduzione animata in browser: un passo alla volta con banner. */
 function scheduleBot() {
   if (typeof window === "undefined") { botTurn(); return; }
-  if (botTimer) return;
-  botTimer = setTimeout(function () { botTimer = null; botTurn(); }, 650);
+  if (VIS.timer || VIS.paused) { VIS.playing = true; renderSim(); return; }
+  VIS.playing = true;
+  VIS.timer = setTimeout(botPlaybackTick, 350);
+  renderSim();
 }
-function botTurn() {
-  if (!S || S.over || S.pending) return;
-  var p = S.turn;
-  if (!S.players[p].isBot) return;
-  var pl = S.players[p];
-  var guard = 0;
-  // Vendita
-  if (!pl.soldThisTurn) {
-    var sellable = pl.hand.filter(function (id) {
-      return (CARDS[S.cards[id].n].keywords || []).indexOf("Sell") >= 0;
-    });
-    if (sellable.length && (pl.eddies.length < 6 || pl.hand.length > 6)) {
-      sellable.sort(function (a, b) {
-        var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
-        var score = function (c) {
-          return (c.type === "Program" ? 3 : 0) + (c.cost || 0) -
-                 ((c.keywords || []).indexOf("Quick") >= 0 ? 4 : 0);
-        };
-        return score(cb) - score(ca);
-      });
-      sellCard(p, sellable[0]);
+function botPlaybackTick() {
+  VIS.timer = null;
+  if (!S || VIS.paused) { renderSim(); return; }
+  /* Eventi in coda (inizio turno bot, pesca, Gig, attacco tuo):
+     mostrali uno alla volta prima di eseguire il passo successivo. */
+  if (VIS.queue.length) {
+    VIS.current = VIS.queue.shift();
+    renderSim();
+    animateEvent(VIS.current, null);
+    VIS.timer = setTimeout(botPlaybackTick,
+      VIS.current.human ? 480 : visDelay());
+    return;
+  }
+  if (!S.players[S.turn].isBot && !VIS.reactionStage) {
+    VIS.playing = false; VIS.current = null; renderSim(); return;
+  }
+  if (S.over) { VIS.playing = false; VIS.current = null; renderSim(); return; }
+  if (S.pending) { VIS.playing = false; renderSim(); return; } // tocca a te reagire/scegliere
+  /* Reazione del bot al tuo attacco, passo-passo */
+  if (VIS.reactionStage != null && S.attack) {
+    if (VIS.reactionStage === 0) {
+      VIS.reactionStage = 1;
+      var beforeR = captureRects();
+      VIS.capturing = true; VIS.logBuffer = [];
+      var acted = botReactStep(opp(S.attack.p));
+      VIS.capturing = false;
+      if (!acted) emitVis("noreact", "Il bot non reagisce all'attacco.", null);
+      VIS.current = VIS.queue.shift() || VIS.current;
+      renderSim();
+      animateEvent(VIS.current, beforeR);
+      VIS.timer = setTimeout(botPlaybackTick, visDelay());
+      return;
     }
+    VIS.reactionStage = null;
+    var beforeRes = captureRects();
+    resolveAttack(); // emette evento esito
+    VIS.current = VIS.queue.shift() || VIS.current;
+    if (S.pending) { VIS.playing = false; renderSim(); animateEvent(VIS.current, beforeRes); return; }
+    renderSim();
+    animateEvent(VIS.current, beforeRes);
+    VIS.timer = setTimeout(botPlaybackTick, visDelay());
+    return;
   }
-  // Call Legend (presto, se restano Eddies per giocare)
-  if (!pl.calledThisTurn && pl.legends.some(function (l) { return !l.faceUp && !l.removed; }) &&
-      availableEddies(p) >= 3) {
-    callLegend(p, false);
-    if (S.pending) return;
+  if (!S.players[S.turn].isBot) { VIS.playing = false; renderSim(); return; }
+  var beforeStep = captureRects();
+  var r = botStepOnce();
+  VIS.current = VIS.queue.shift() || VIS.current;
+  renderSim();
+  animateEvent(VIS.current, beforeStep);
+  if (r === "more" || VIS.queue.length) {
+    VIS.timer = setTimeout(botPlaybackTick, visDelay());
+  } else if (VIS.queue.length) {
+    VIS.timer = setTimeout(botPlaybackTick, 480);
+  } else {
+    /* Ultimo banner (passaggio turno/esito) resta visibile un attimo */
+    VIS.timer = setTimeout(function () {
+      VIS.timer = null; VIS.playing = false;
+      if (!S.pending) VIS.current = null;
+      renderSim();
+    }, visDelay());
   }
-  // Gioca carte in curva
-  while (guard++ < 12 && !S.over && !S.pending) {
-    var playable = pl.hand.filter(function (id) {
-      var c = CARDS[S.cards[id].n];
-      if (availableEddies(p) < playCost(p, c)) return false;
-      if (c.type === "Gear") return pl.field.length > 0;
-      if (c.type === "Program") return botProgramWorth(p, c);
-      return c.type === "Unit";
+}
+function botPlaybackPause() {
+  VIS.paused = !VIS.paused;
+  if (typeof document !== "undefined" && document.getAnimations) {
+    document.getAnimations().forEach(function (a) {
+      try { if (VIS.paused) a.pause(); else a.play(); } catch (e) {}
     });
-    if (!playable.length) break;
-    playable.sort(function (a, b) {
-      var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
-      var rank = function (c) { return (c.type === "Unit" ? 100 : c.type === "Gear" ? 50 : 10) + (c.cost || 0); };
-      return rank(cb) - rank(ca);
+  }
+  if (VIS.paused && VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
+  if (!VIS.paused && VIS.playing) scheduleBot();
+  renderSim();
+}
+function botPlaybackStep() {
+  if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
+  VIS.paused = true; VIS.playing = true;
+  var wasPaused = VIS.paused;
+  VIS.paused = false;
+  botPlaybackTick();
+  VIS.paused = wasPaused;
+  if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
+  renderSim();
+}
+function botPlaybackSkip() {
+  if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
+  if (typeof document !== "undefined") {
+    document.querySelectorAll(".sim-fly").forEach(function (el) { el.remove(); });
+    if (document.getAnimations) document.getAnimations().forEach(function (a) {
+      try { a.finish(); } catch (e) {}
     });
-    var pick = playable[0];
-    var pc = CARDS[S.cards[pick].n];
-    if (pc.type === "Gear") {
-      var host = pl.field.slice().sort(function (a, b) { return powerOf(p, b) - powerOf(p, a); })[0];
-      playCard(p, pick, host.uid);
-    } else {
-      playCard(p, pick);
-    }
   }
-  if (S.over || S.pending) return;
-  // Go Solo se conveniente
-  var solo = pl.legends.filter(function (l) {
-    var c = CARDS[l.n];
-    return !l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0 &&
-           availableEddies(p) >= (c.cost || 99) && (c.power || 0) >= 6;
-  })[0];
-  if (solo && pl.turns >= 3) {
-    goSolo(p, solo.uid);
-    if (S.pending) return;
+  VIS.paused = false; VIS.skipping = true;
+  if (VIS.reactionStage != null && S && S.attack) {
+    VIS.reactionStage = null;
+    botReact(opp(S.attack.p));
+    resolveAttack();
   }
-  // Abilità Spend utili (Padre)
-  var padre = pl.legends.filter(function (l) {
-    return l.n === "MS01-074" && l.faceUp && !l.spent && !l.removed;
-  })[0];
-  if (padre && pl.gigs.length >= 2) spendAbility(p, padre.uid);
-  if (S.pending) return;
-  // Attacchi
-  guard = 0;
-  while (guard++ < 10 && !S.over && !S.pending) {
-    var attackers = pl.field.filter(function (f) { return canAttack(p, f); });
-    if (!attackers.length) break;
-    attackers.sort(function (a, b) {
-      return powerOf(p, b, { attacking: true }) - powerOf(p, a, { attacking: true });
-    });
-    var atk = attackers[0];
-    var aPow = powerOf(p, atk, { attacking: true });
-    var rv = S.players[opp(p)];
-    // Bersaglio spent battibile di valore
-    var prey = rv.field.filter(function (f) {
-      return f.spent && powerOf(opp(p), f) < aPow;
-    }).sort(function (a, b) { return powerOf(opp(p), b) - powerOf(opp(p), a); })[0];
-    var blockersReady = rv.field.some(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
-    if (atk.lag && atk.canAttackUnitsLag) {
-      if (prey) { declareAttack(p, atk.uid, prey.uid); }
-      else break;
-    } else if (prey && (powerOf(opp(p), prey) >= 6 || rv.gigs.length === 0 ||
-                        (blockersReady && pl.gigs.length < 5))) {
-      declareAttack(p, atk.uid, prey.uid);
-    } else if (rv.gigs.length > 0 && aPow > 0) {
-      declareAttack(p, atk.uid, null);
-    } else if (prey) {
-      declareAttack(p, atk.uid, prey.uid);
-    } else break;
-    // Se l'attacco aspetta una reazione umana, fermati.
-    if (S.pending) return;
-  }
-  if (S.over || S.pending) return;
-  log("Bot passa il turno.");
-  endTurn(p);
+  VIS.queue = [];
+  if (S && !S.over && !S.pending && S.players[S.turn].isBot) botTurn();
+  VIS.queue = []; VIS.current = null; VIS.playing = false; VIS.skipping = false;
+  saveSim(); renderSim();
 }
 function botProgramWorth(p, c) {
   var rv = S.players[opp(p)];
@@ -1712,6 +1939,8 @@ function doMulligan(p) {
   pl.hand = [];
   for (var i = 0; i < 6; i++) pl.hand.push(pl.deck.pop());
   log(pname(p) + " fa mulligan.");
+  emitVis("mulligan", whoVerb(p, "Il bot fa mulligan", "Fai mulligan") +
+    ": rimescola e pesca 6 nuove carte.", null, null, "hand-" + p, !isBotSide(p));
 }
 
 /* ---------- Preset mazzi top tier (ricostruiti da meta.json) ---------- */
@@ -1862,7 +2091,39 @@ var SIM_CSS = [
 "#view-sim .sim-progress{height:14px;background:#10283c;border:1px solid rgba(55,200,232,.5);border-radius:8px;margin:8px 0;overflow:hidden}",
 "#view-sim .sim-progress i{display:block;height:100%;background:var(--cp-green);width:0}",
 "@media (min-width:900px){#view-sim .sim-card{width:118px;font-size:12px}#view-sim .sim-fan .sim-card{width:148px}}",
-"@media (max-width:760px){#view-sim .sim-side{grid-template-columns:1fr 104px}#view-sim .sim-fieldzone{grid-column:1/-1;order:3}#view-sim .sim-fan .sim-card{width:104px;margin-left:-44px}#view-sim .sim-legends .sim-card{width:82px}}"
+"@media (max-width:760px){#view-sim .sim-side{grid-template-columns:1fr 104px}#view-sim .sim-fieldzone{grid-column:1/-1;order:3}#view-sim .sim-fan .sim-card{width:104px;margin-left:-44px}#view-sim .sim-legends .sim-card{width:82px}}",
+/* Board a tutto schermo, proporzioni tipo tavolo da gioco (layout nostro) */
+"#view-sim .sim-board{width:calc(100vw - 12px);margin-left:calc(50% - 50vw + 6px);min-height:calc(100dvh - 190px)}",
+"#view-sim .sim-side{grid-template-columns:minmax(300px,380px) 1fr 118px;background:transparent;border:0;padding:4px 6px}",
+"#view-sim .sim-legends .sim-card{width:112px}",
+"#view-sim .sim-card.facedown{min-height:150px}",
+"#view-sim .sim-fieldzone{min-height:196px;background:repeating-linear-gradient(90deg,transparent 0 158px,rgba(55,200,232,.16) 158px 160px),rgba(0,0,0,.18)}",
+"#view-sim .sim-fan .sim-card{width:158px;margin-left:-52px}",
+"#view-sim .sim-fan.opp .sim-back{width:76px;height:106px;margin-left:-36px}",
+"#view-sim .sim-rail .sim-stat{text-align:center}",
+"#view-sim .sim-rail .sim-stat b{font-size:26px}",
+"#view-sim .sim-gigcount{font-size:24px;padding:6px 16px}",
+/* Banner mossa avversario + controlli riproduzione */
+"#view-sim .sim-banner{position:sticky;top:6px;z-index:60;display:flex;gap:14px;align-items:center;background:rgba(3,14,8,.94);border:2px solid var(--cp-green);border-radius:18px;box-shadow:0 0 30px rgba(141,255,46,.35);padding:12px 16px;margin-bottom:8px;color:#eef9ff;animation:simBannerIn .28s ease-out}",
+"@keyframes simBannerIn{from{opacity:0;transform:translateY(-12px) scale(.98)}to{opacity:1;transform:none}}",
+"#view-sim .sim-banner img{width:74px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;border:2px solid var(--cp-green);flex:0 0 auto}",
+"#view-sim .sim-banner .bt{font-size:20px;font-weight:800;line-height:1.25}",
+"#view-sim .sim-banner .bl{font-size:13px;color:#b9d9e6;margin-top:4px;white-space:pre-line}",
+"#view-sim .sim-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}",
+"#view-sim .sim-controls .btn{min-height:44px;padding:8px 14px}",
+"#view-sim .sim-controls .btn.on{background:rgba(20,46,10,.95);color:var(--cp-green);border-color:var(--cp-green)}",
+"#view-sim .sim-controls .lbl{color:var(--cp-cyan);text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:800}",
+/* Evidenziazione carta/bersaglio della mossa in corso */
+"#view-sim .sim-card.vis-src{border-color:var(--cp-green);box-shadow:0 0 0 3px rgba(141,255,46,.8),0 0 34px rgba(141,255,46,.65);transform:scale(1.07);z-index:6;position:relative}",
+"#view-sim .sim-card.vis-tgt{border-color:var(--cp-magenta);box-shadow:0 0 0 3px rgba(255,42,109,.85),0 0 34px rgba(255,42,109,.7);transform:scale(1.05);z-index:6;position:relative}",
+"#view-sim .vis-zone{outline:3px solid var(--cp-magenta);outline-offset:2px;border-radius:12px}",
+"#view-sim .sim-arrow{color:var(--cp-magenta);font-weight:900;font-size:22px}",
+/* Overlay carta in volo (animazioni mosse) */
+".sim-fly{position:fixed;z-index:120;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.7);transform-origin:50% 50%;will-change:transform,opacity}",
+".sim-fly img{width:100%;height:100%;object-fit:cover;display:block}",
+".sim-fly .flyback{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fcee0a 0 16px,#0a0a0a 16px 21px)}",
+".sim-fly .flyback span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:900;font-style:italic;letter-spacing:.22em;color:#0a0a0a;font-family:'Arial Narrow',Arial,sans-serif}",
+"@media (prefers-reduced-motion:reduce){#view-sim .sim-banner{animation:none}#view-sim .sim-card{transition:none}}"
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -1902,6 +2163,8 @@ function tileHtml(p, inst, opts) {
   return '<button type="button" class="sim-card' + (opts.big ? " big" : "") +
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
+    (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
+    (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '">' +
     (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
     (inst.spent ? '<span class="spenttag">SPENT</span>' : "") +
@@ -1935,6 +2198,7 @@ function legendTileHtml(p, leg) {
   if (leg.removed) return "";
   if (!leg.faceUp && !leg.inField) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
+      (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p + '">' +
       '<span class="backlogo">CYBERPUNK</span>' +
       (leg.spent ? '<span class="spenttag">SPENT</span>' : "") +
@@ -1962,33 +2226,37 @@ function sideHtml(p) {
   var isTurn = S.turn === p && !S.over;
   var eddiesMax = pl.eddies.length +
     pl.legends.filter(function (l) { return !l.removed && !l.inField; }).length;
-  var html = '<div class="sim-side' + (p === 0 ? " you" : " bot") + '">' +
+  var html = '<div class="sim-side' + (p === 0 ? " you" : " bot") +
+    (VIS.current && VIS.current.zone === "side-" + p ? " vis-zone" : "") +
+    '" data-zone="side-' + p + '">' +
     '<div class="who"><b>' + escHtml(pl.name) + "</b>" +
     (isTurn ? '<span class="turno">Turno in corso · turno ' + pl.turns + "</span>" : "") +
     "<span>Street Cred " + streetCred(p) + "</span></div>" +
     "<div>" +
-      (p === 1 ? '<div class="sim-fan opp" aria-label="Mano avversario">' +
+      (p === 1 ? '<div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
         pl.hand.map(function () { return '<span class="sim-back"></span>'; }).join("") + "</div>" : "") +
       '<div class="sim-legends">' +
         pl.legends.map(function (l) { return legendTileHtml(p, l); }).join("") + "</div>" +
       '<div class="sim-dice">' + fixerDiceHtml(p) + "</div>" +
     "</div>" +
-    '<div class="sim-fieldzone">' +
+    '<div class="sim-fieldzone" data-zone="field-' + p + '">' +
       '<div class="sim-gigbar"><span class="sim-gigcount">' + pl.gigs.length + "/7<small>Gig</small></span>" +
-      '<div class="sim-row">' + gigsHtml(p) + "</div></div>" +
+      '<div class="sim-row' + (VIS.current && VIS.current.zone === "gigs-" + p ? " vis-zone" : "") +
+      '" data-zone="gigs-' + p + '">' + gigsHtml(p) + "</div></div>" +
       '<div class="sim-row">' +
       (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
        '<span class="muted">nessuna Unit in campo</span>') + "</div>" +
     "</div>" +
     '<div class="sim-rail">' +
-      '<div class="sim-stat"><b>' + availableEddies(p) + " / " + eddiesMax + "</b>Eddies</div>" +
-      '<div class="sim-stat"><b>' + pl.deck.length + "</b>Deck</div>" +
-      '<div class="sim-stat"><b>' + pl.trash.length + "</b>Trash</div>" +
-      '<div class="sim-stat"><b>' + pl.hand.length + "</b>Mano</div>" +
+      '<div class="sim-stat' + (VIS.current && VIS.current.zone === "eddies-" + p ? " vis-zone" : "") +
+      '" data-zone="eddies-' + p + '"><b>' + availableEddies(p) + " / " + eddiesMax + "</b>Eddies</div>" +
+      '<div class="sim-stat" data-zone="deck-' + p + '"><b>' + pl.deck.length + "</b>Deck</div>" +
+      '<div class="sim-stat" data-zone="trash-' + p + '"><b>' + pl.trash.length + "</b>Trash</div>" +
+      '<div class="sim-stat" data-zone="handcount-' + p + '"><b>' + pl.hand.length + "</b>Mano</div>" +
     "</div>";
   if (p === 0) {
     html += '<div style="grid-column:1/-1"><div class="sim-label">La tua mano — tocca una carta per azioni / zoom</div>' +
-      '<div class="sim-fan">' + pl.hand.map(function (id) {
+      '<div class="sim-fan" data-zone="hand-0">' + pl.hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
       }).join("") + "</div></div>";
   }
@@ -2003,8 +2271,9 @@ function pendingHtml() {
       '<div class="sim-hand">' + S.players[0].hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
       }).join("") + "</div>" +
-      '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">Tieni la mano</button>' +
-      '<button class="btn" data-sim-act="mulligan">Mulligan</button></div>';
+       '<p class="sim-label">Opening hand · setup</p>' +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">KEEP · Tieni</button>' +
+      '<button class="btn" data-sim-act="mulligan">MULLIGAN</button></div>';
   } else if (pend.type === "gigChoice") {
     inner = "<h3>Scegli il Gig da guadagnare</h3><p>Il d20 viene sempre per ultimo.</p>" +
       '<div class="sim-actions">' + S.players[0].fixer.filter(function (d) {
@@ -2178,9 +2447,31 @@ function setupHtml() {
     "apri una volta con internet per aggiornare, tocca «Prepara per offline» per la conferma 153/153, " +
     "poi prova in modalità aereo. La partita in corso si salva sul dispositivo e si riprende dopo la chiusura.</p></div>";
 }
+function visBannerHtml() {
+  var ev = VIS.current;
+  var speed = visSpeedName();
+  var controls = '<div class="sim-controls"><span class="lbl">Mosse avversario</span>' +
+    ["lenta", "normale", "veloce"].map(function (v) {
+      return '<button class="btn' + (speed === v ? " on" : "") +
+        '" data-sim-act="vis-speed" data-v="' + v + '">' + v + "</button>";
+    }).join("") +
+    '<button class="btn" data-sim-act="vis-pause">' + (VIS.paused ? "▶ Riprendi" : "⏸ Pausa") + "</button>" +
+    '<button class="btn" data-sim-act="vis-step">Passo ▸</button>' +
+    '<button class="btn" data-sim-act="vis-skip">Salta animazione ⏭</button></div>';
+  if (!ev) return controls;
+  var img = null, card = null;
+  if (ev.uid && S.cards[ev.uid]) { card = CARDS[S.cards[ev.uid].n]; img = card && cardImgUrl(card); }
+  var lines = (ev.lines || []).filter(function (l) { return l !== ev.text; }).slice(-4);
+  return controls + '<div class="sim-banner" role="status">' +
+    (img ? '<img src="' + img + '" alt="' + escHtml(card.name) + '">' : "") +
+    '<div><div class="bt">' + escHtml(ev.text) +
+    (ev.targetUid ? ' <span class="sim-arrow">➜ bersaglio evidenziato</span>' : "") + "</div>" +
+    (lines.length ? '<div class="bl">' + escHtml(lines.join("\n")) + "</div>" : "") +
+    "</div></div>";
+}
 function boardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
-  var html = '<div class="sim-board">' + sideHtml(1) + sideHtml(0);
+  var html = visBannerHtml() + '<div class="sim-board">' + sideHtml(1) + sideHtml(0);
   html += '<div class="sim-side" style="display:block"><b>' + escHtml(S.youDeckName) + "</b> contro <b>" +
     escHtml(S.botDeckName) + "</b> (bot)" +
     (S.over ? " · <b>Partita finita: " + (S.winner === 0 ? "hai vinto! 🏆" : "ha vinto il bot") + "</b>" : "") +
@@ -2197,6 +2488,217 @@ function boardHtml() {
     "</div></div></div>";
   html += pendingHtml();
   return html;
+}
+
+/* ---------- Animazioni fisiche delle mosse (FLIP/WAAPI) ----------
+   Overlay carta in volo da una zona all'altra con giro/rivelazione,
+   affondi d'attacco, dado Gig che rotola. Solo transform/opacity.
+   Rispetta prefers-reduced-motion: nessuna animazione, solo banner. */
+function visReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+function captureRects() {
+  var snap = { uid: {}, zone: {}, spent: {} };
+  if (typeof document === "undefined") return snap;
+  document.querySelectorAll("[data-sim-card],[data-sim-legend]").forEach(function (el) {
+    var id = el.dataset.simCard || el.dataset.simLegend;
+    snap.uid[id] = el.getBoundingClientRect();
+    if (el.classList.contains("spent")) snap.spent[id] = 1;
+  });
+  document.querySelectorAll("[data-zone]").forEach(function (el) {
+    snap.zone[el.dataset.zone] = el.getBoundingClientRect();
+  });
+  return snap;
+}
+function rectNowUid(id) {
+  if (!id || typeof document === "undefined") return null;
+  var el = document.querySelector('[data-sim-card="' + id + '"],[data-sim-legend="' + id + '"]');
+  return el ? { rect: el.getBoundingClientRect(), el: el } : null;
+}
+function rectNowZone(z) {
+  if (!z || typeof document === "undefined") return null;
+  var el = document.querySelector('[data-zone="' + z + '"]');
+  return el ? { rect: el.getBoundingClientRect(), el: el } : null;
+}
+function flyCard(from, to, opts) {
+  opts = opts || {};
+  if (!from || !to || visReducedMotion()) return;
+  var dur = Math.min(1100, Math.max(420, visDelay() * 0.78));
+  if (opts.fast) dur = Math.round(dur * 0.55); // mosse tue: brevi, input libero
+  var el = document.createElement("div");
+  el.className = "sim-fly";
+  el.style.left = from.left + "px"; el.style.top = from.top + "px";
+  el.style.width = from.width + "px"; el.style.height = from.height + "px";
+  var img = opts.img ? '<img src="' + opts.img + '" alt="">' : "";
+  el.innerHTML = img + '<div class="flyback"><span>CYBERPUNK</span></div>';
+  document.body.appendChild(el);
+  var imgEl = el.querySelector("img"), backEl = el.querySelector(".flyback");
+  var showBackFirst = opts.backStart || !opts.img;
+  if (imgEl) imgEl.style.opacity = showBackFirst ? "0" : "1";
+  backEl.style.opacity = showBackFirst ? "1" : "0";
+  var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+  var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+  var scale = Math.max(0.35, Math.min(1.6, to.width / Math.max(1, from.width)));
+  var flip = opts.flip ? " rotateY(360deg)" : "";
+  var anim = el.animate([
+    { transform: "translate(0,0) scale(1) rotate(0deg)", opacity: 1 },
+    { transform: "translate(" + dx * 0.5 + "px," + (dy * 0.5 - 46) + "px) scale(" +
+        ((1 + scale) / 2 * 1.12) + ")" + (opts.flip ? " rotateY(180deg)" : " rotate(-3deg)"),
+      opacity: 1, offset: 0.55 },
+    { transform: "translate(" + dx + "px," + dy + "px) scale(" + scale + ")" + flip,
+      opacity: opts.fadeOut ? 0 : 1 }
+  ], { duration: dur, easing: "cubic-bezier(.22,.9,.28,1)", fill: "forwards" });
+  if (opts.flip && imgEl) {
+    var toBack = !!opts.backEnd;
+    imgEl.animate([{ opacity: showBackFirst ? 0 : 1, offset: 0 },
+                   { opacity: showBackFirst ? 0 : 1, offset: 0.45 },
+                   { opacity: toBack ? 0 : 1, offset: 0.6 },
+                   { opacity: toBack ? 0 : 1, offset: 1 }],
+                  { duration: dur, fill: "forwards" });
+    backEl.animate([{ opacity: showBackFirst ? 1 : 0, offset: 0 },
+                    { opacity: showBackFirst ? 1 : 0, offset: 0.45 },
+                    { opacity: toBack ? 1 : 0, offset: 0.6 },
+                    { opacity: toBack ? 1 : 0, offset: 1 }],
+                   { duration: dur, fill: "forwards" });
+  }
+  var done = function () { el.remove(); };
+  if (anim.finished && anim.finished.then) anim.finished.then(done).catch(done);
+  else setTimeout(done, dur + 60);
+}
+function lungeEl(el, targetRect, back) {
+  if (!el || !targetRect || visReducedMotion()) return;
+  var r = el.getBoundingClientRect();
+  var dx = (targetRect.left + targetRect.width / 2) - (r.left + r.width / 2);
+  var dy = (targetRect.top + targetRect.height / 2) - (r.top + r.height / 2);
+  var k = back ? 0.62 : 0.5;
+  el.animate([
+    { transform: "translate(0,0) scale(1)" },
+    { transform: "translate(" + dx * k + "px," + dy * k + "px) scale(1.14) rotate(" +
+        (dx >= 0 ? 4 : -4) + "deg)", offset: 0.45 },
+    { transform: "translate(" + dx * k * 0.92 + "px," + dy * k * 0.92 + "px) scale(1.1)", offset: 0.6 },
+    { transform: "translate(0,0) scale(1)" }
+  ], { duration: Math.min(1000, Math.max(420, visDelay() * 0.75)),
+       easing: "cubic-bezier(.2,.9,.3,1)" });
+  el.style.zIndex = 70; el.style.position = "relative";
+}
+function pulseEl(el) {
+  if (!el || visReducedMotion()) return;
+  el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16) rotate(-2deg)", offset: 0.4 },
+              { transform: "scale(1)" }],
+             { duration: Math.min(800, Math.max(360, visDelay() * 0.6)), easing: "ease-out" });
+}
+function animateEvent(ev, before) {
+  if (!ev || typeof document === "undefined" || visReducedMotion()) return;
+  before = before || { uid: {}, zone: {}, spent: {} };
+  var card = ev.uid && S.cards[ev.uid] ? CARDS[S.cards[ev.uid].n] : null;
+  var img = card ? cardImgUrl(card) : null;
+  var now = rectNowUid(ev.uid);
+  var tgt = rectNowUid(ev.targetUid) || rectNowZone(ev.zone);
+  var side = ev.human ? 0 : 1;
+  var handBot = before.zone["hand-" + side] ||
+    (rectNowZone("hand-" + side) || {}).rect;
+  /* Legends/Eddies appena spent per pagare: rotazione visibile */
+  document.querySelectorAll("[data-sim-legend].spent,[data-sim-card].spent").forEach(function (el) {
+    var id = el.dataset.simLegend || el.dataset.simCard;
+    if (id && !before.spent[id] && before.uid[id]) {
+      el.animate([{ transform: "rotate(0deg) scale(1)" },
+                  { transform: "rotate(90deg) scale(.82)", offset: 0.7 },
+                  { transform: "rotate(90deg) scale(.74)" }],
+                 { duration: 520, easing: "ease-out" });
+    }
+  });
+  switch (ev.kind) {
+    case "play": case "equip":
+      if (now) flyCard(before.uid[ev.uid] || handBot, now.rect,
+        { img: img, backStart: true, flip: true, fast: ev.human });
+      break;
+    case "gosolo":
+      if (now) flyCard(before.uid[ev.uid] || handBot, now.rect,
+        { img: img, backStart: true, flip: true, fast: ev.human });
+      break;
+    case "program": {
+      var trash = rectNowZone("trash-" + side);
+      var center = rectNowZone("field-" + side);
+      if (center) flyCard(handBot, center.rect, { img: img, backStart: true, flip: true, fadeOut: true, fast: ev.human });
+      else if (trash) flyCard(handBot, trash.rect, { img: img, backStart: true, flip: true, fadeOut: true, fast: ev.human });
+      break;
+    }
+    case "sell": {
+      var ed = rectNowZone("eddies-" + side);
+      if (ed) flyCard(handBot, ed.rect, { img: img, backStart: false, backEnd: true, flip: true, fadeOut: true, fast: ev.human });
+      break;
+    }
+    case "call":
+      if (now) now.el.animate(
+        [{ transform: "rotateY(0deg) scale(1)" },
+         { transform: "rotateY(90deg) scale(1.12)", offset: 0.5 },
+         { transform: "rotateY(0deg) scale(1.06)" }],
+        { duration: Math.min(900, Math.max(420, visDelay() * 0.7)), easing: "ease-in-out" });
+      break;
+    case "spend": case "action": case "choice":
+      if (now) pulseEl(now.el);
+      break;
+    case "attack": case "attack-you":
+      if (now && tgt) lungeEl(now.el, tgt.rect, false);
+      if (tgt && tgt.el && tgt.el.classList.contains("sim-card")) {
+        var tEl = tgt.el;
+        setTimeout(function () {
+          tEl.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)", offset: 0.3 },
+                       { transform: "translateX(6px)", offset: 0.6 }, { transform: "translateX(0)" }],
+                      { duration: 380, easing: "ease-in-out" });
+        }, Math.min(520, visDelay() * 0.42));
+      }
+      break;
+    case "block":
+      if (now && tgt) lungeEl(now.el, tgt.rect, true);
+      break;
+    case "draw": {
+      var deck = (rectNowZone("deck-" + side) || {}).rect;
+      var hand = (rectNowZone("hand-" + side) || {}).rect;
+      if (deck && hand) flyCard(deck, hand, { backStart: true, fast: ev.human });
+      break;
+    }
+    case "gig": {
+      var gz = document.querySelector('[data-zone="gigs-' + side + '"]');
+      var chips = gz ? gz.querySelectorAll(".sim-gig") : [];
+      var chip = chips[chips.length - 1];
+      if (chip) chip.animate(
+        [{ transform: "translateY(-70px) rotate(-320deg) scale(.4)", opacity: 0 },
+         { transform: "translateY(8px) rotate(24deg) scale(1.35)", opacity: 1, offset: 0.62 },
+         { transform: "translateY(0) rotate(0deg) scale(1)", opacity: 1 }],
+        { duration: Math.min(950, Math.max(450, visDelay() * 0.72)),
+          easing: "cubic-bezier(.2,.9,.3,1.2)" });
+      break;
+    }
+    case "mulligan": {
+      var backs = document.querySelectorAll('[data-zone="hand-' + side + '"] .sim-back, [data-zone="hand-' + side + '"] .sim-card');
+      backs.forEach(function (b, i) {
+        b.animate([{ transform: "rotate(0deg) translateY(0)" },
+                   { transform: "rotate(" + (i % 2 ? 14 : -14) + "deg) translateY(-16px)", offset: 0.5 },
+                   { transform: "rotate(0deg) translateY(0)" }],
+                  { duration: 620, delay: i * 55, easing: "ease-in-out" });
+      });
+      break;
+    }
+    case "resolve": {
+      /* Carta sconfitta: vola nel Trash del proprietario */
+      [ev.targetUid, ev.uid].forEach(function (id) {
+        if (!id || !before.uid[id] || rectNowUid(id)) return;
+        var owner = S.players[1].trash.indexOf(id) >= 0 ? 1 :
+                    (S.players[0].trash.indexOf(id) >= 0 ? 0 : null);
+        if (owner == null) return;
+        var tr = rectNowZone("trash-" + owner);
+        var c2 = S.cards[id] ? CARDS[S.cards[id].n] : null;
+        if (tr) flyCard(before.uid[id], tr.rect,
+          { img: c2 ? cardImgUrl(c2) : null, fadeOut: true, fast: ev.human });
+      });
+      if (now) pulseEl(now.el);
+      break;
+    }
+    default:
+      if (now) pulseEl(now.el);
+  }
 }
 function renderSim() {
   if (typeof document === "undefined") return;
@@ -2282,11 +2784,34 @@ function cardActionMenu(p, uidCard) {
     '<div class="sim-modal" id="simMenu"><div class="box">' + html + "</div></div>");
 }
 function handleSimClick(ev) {
+  /* Tocco durante un'animazione: la salta subito, senza bloccare l'input */
+  document.querySelectorAll(".sim-fly").forEach(function (el) { el.remove(); });
   var actEl = ev.target.closest("[data-sim-act]");
   var cardEl = ev.target.closest("[data-sim-card],[data-sim-legend]");
   if (actEl) {
     var act = actEl.dataset.simAct;
+    var beforeClick = captureRects();
+    var evBefore = VIS.events.length;
     handleAction(act, actEl);
+    /* Anima le tue mosse in sequenza breve, input mai bloccato */
+    var mine = VIS.queue.filter(function (e) { return e.human; });
+    if (mine.length && S) {
+      VIS.queue = VIS.queue.filter(function (e) { return !e.human; });
+      var showMine = function (i) {
+        if (i >= mine.length) {
+          if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
+          return;
+        }
+        VIS.current = mine[i];
+        renderSim();
+        animateEvent(mine[i], i === 0 ? beforeClick : null);
+        setTimeout(function () { showMine(i + 1); }, 460);
+      };
+      showMine(0);
+    } else if (S && !S.pending && !S.over && S.players[S.turn].isBot &&
+               VIS.queue.length) {
+      scheduleBot();
+    }
     return;
   }
   if (cardEl && S) {
@@ -2320,6 +2845,13 @@ function handleAction(act, el) {
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
   if (act === "new") { S = null; uiSel = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
+  if (act === "vis-speed") {
+    try { localStorage.setItem("cyberpunk-tcg-sim-speed", el.dataset.v); } catch (e) {}
+    renderSim(); return;
+  }
+  if (act === "vis-pause") { botPlaybackPause(); return; }
+  if (act === "vis-step") { botPlaybackStep(); return; }
+  if (act === "vis-skip") { botPlaybackSkip(); return; }
   if (act === "verify-offline") { verifyOffline(); return; }
   if (act === "close-zoom") { var z = document.getElementById("simZoom"); if (z) z.remove(); return; }
   if (!S) return;
@@ -2435,6 +2967,8 @@ function handleAction(act, el) {
     blocker.spent = true;
     S.attack.blockedBy = blocker.uid;
     log("Blocchi con " + cardOf(blocker).name + ".");
+    emitVis("block", "Blocchi l'attacco con " + cardOf(blocker).name +
+      " (" + powerOf(0, blocker) + "⚔).", blocker.uid, S.attack.attackerUid, null, true);
     if (blocker.n === "MS01-013" && S.players[0].gigs.length) {
       S.pending = { type: "gigAdjust", p: 0,
         step: { label: "La Llorona: aumenta un Gig fino a 3", amount: 3, mode: "increase" } };
@@ -2532,7 +3066,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v6";
+var SIM_CACHE = "cyberpunk-tcg-v7";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -2608,7 +3142,11 @@ if (typeof module !== "undefined" && module.exports) {
       META_ARCH = arch || [];
     },
     newGame: newGame, startTurn: startTurn, endTurn: endTurn,
-    botTurn: botTurn, botMulligan: botMulligan, doMulligan: doMulligan,
+    botTurn: botTurn, botStepOnce: botStepOnce, botMulligan: botMulligan, doMulligan: doMulligan,
+    getVis: function () { return VIS; }, visBannerHtml: visBannerHtml,
+    playCard: playCard, sellCard: sellCard, callLegend: callLegend,
+    goSolo: goSolo, spendAbility: spendAbility, declareAttack: declareAttack,
+    gainGig: gainGig,
     archetypeDeck: archetypeDeck, parseDecklist: parseDecklist,
     getState: function () { return S; },
     setState: function (s) { S = s; },
