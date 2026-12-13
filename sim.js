@@ -1764,26 +1764,42 @@ function parseDecklist(text) {
 
 /* ---------- Interfaccia ---------- */
 var SIM_CSS = [
-"#view-sim .sim-board{display:flex;flex-direction:column;gap:10px}",
-"#view-sim .sim-side{background:rgba(255,255,255,.03);border:1px solid var(--border,#2a3350);border-radius:14px;padding:10px}",
+"#view-sim{--cp-yellow:#fcee0a;--cp-cyan:#00f0ff;--cp-magenta:#ff2a6d;--cp-black:#050505;--cp-panel:#0d0d0f;font-family:'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif}",
+"#view-sim .panel{background:var(--cp-black);border:1px solid #2b2b2b;border-top:4px solid var(--cp-yellow);border-radius:0;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}",
+"#view-sim h3{color:var(--cp-yellow);text-transform:uppercase;letter-spacing:.06em;font-style:italic}",
+"#view-sim .sim-board{display:flex;flex-direction:column;gap:10px;background:radial-gradient(120% 90% at 50% 0%,#161616 0%,#050505 60%);padding:10px;border:1px solid #2b2b2b}",
+"#view-sim .sim-side{background:rgba(13,13,15,.92);border:1px solid #333;border-left:4px solid var(--cp-cyan);padding:10px 12px}",
+"#view-sim .sim-side.you{border-left-color:var(--cp-yellow)}",
 "#view-sim .sim-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:44px}",
-"#view-sim .sim-label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin:6px 0 4px}",
-"#view-sim .sim-card{position:relative;width:104px;border-radius:10px;border:2px solid #39436b;background:#121830;color:#eef1ff;padding:6px;cursor:pointer;text-align:left;font-size:12px;line-height:1.25}",
-"#view-sim .sim-card img{width:100%;border-radius:6px;display:block;aspect-ratio:63/88;object-fit:cover;background:#1b2242}",
-"#view-sim .sim-card .nm{font-weight:700;margin-top:4px}",
-"#view-sim .sim-card .meta{opacity:.85}",
+"#view-sim .sim-hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:8px;background:rgba(252,238,10,.05);border:1px dashed rgba(252,238,10,.45)}",
+"#view-sim .sim-label{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--cp-cyan);margin:8px 0 4px;font-weight:700}",
+"#view-sim .sim-card{position:relative;width:118px;border:2px solid #3a3a3a;background:#101010;color:#f5f5f0;padding:6px;cursor:pointer;text-align:left;font-size:12px;line-height:1.3;border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}",
+"#view-sim .sim-card.big{width:158px;font-size:13px}",
+"#view-sim .sim-card img{width:100%;display:block;aspect-ratio:63/88;object-fit:cover;background:#1c1c1c}",
+"#view-sim .sim-card .nm{font-weight:800;margin-top:4px;text-transform:uppercase;letter-spacing:.02em}",
+"#view-sim .sim-card .meta{color:#cfd8dc}",
+"#view-sim .sim-card .tx{display:none;margin-top:4px;color:#e8e8e8;white-space:pre-wrap;max-height:180px;overflow:auto}",
+"#view-sim .sim-card.noimg .tx{display:block}",
+"#view-sim .sim-card.noimg img{display:none}",
+"#view-sim .sim-card .cost{position:absolute;top:4px;left:4px;background:var(--cp-yellow);color:#000;font-weight:900;padding:2px 7px;font-size:14px;z-index:2}",
 "#view-sim .sim-card.spent{opacity:.55;transform:rotate(2deg)}",
-"#view-sim .sim-card.lag{outline:2px dashed #8a93b8}",
-"#view-sim .sim-card.sel{border-color:var(--yellow,#fcee0a)}",
-"#view-sim .sim-card.facedown{background:linear-gradient(160deg,#fcee0a,#c9b800);color:#111;min-height:120px}",
-"#view-sim .sim-gig{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:52px;border-radius:12px;background:#1d2a52;border:2px solid #4a5aa0;font-weight:800;font-size:18px}",
-"#view-sim .sim-gig small{font-size:10px;font-weight:600;opacity:.8}",
-"#view-sim .sim-log{max-height:220px;overflow:auto;font-size:13px;line-height:1.45;background:rgba(0,0,0,.25);border-radius:12px;padding:10px}",
+"#view-sim .sim-card.lag{outline:2px dashed var(--cp-magenta)}",
+"#view-sim .sim-card.sel{border-color:var(--cp-yellow);box-shadow:0 0 0 2px rgba(252,238,10,.5)}",
+"#view-sim .sim-card.facedown{background:repeating-linear-gradient(135deg,#fcee0a 0 14px,#111 14px 18px);color:#000;min-height:140px}",
+"#view-sim .sim-card.facedown .nm{background:#000;color:var(--cp-yellow);display:inline-block;padding:2px 6px}",
+"#view-sim .sim-gig{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:54px;background:#000;border:2px solid var(--cp-cyan);color:var(--cp-cyan);font-weight:900;font-size:19px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}",
+"#view-sim .sim-gig small{font-size:10px;font-weight:700;color:#fff}",
+"#view-sim .sim-log{max-height:220px;overflow:auto;font-size:13px;line-height:1.45;background:#000;border:1px solid #2b2b2b;padding:10px}",
 "#view-sim .sim-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}",
-"#view-sim .sim-modal{position:fixed;inset:0;background:rgba(4,6,16,.78);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}",
-"#view-sim .sim-modal .box{background:#141b36;border:1px solid #39436b;border-radius:16px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:18px}",
-"#view-sim select,#view-sim textarea{width:100%;padding:10px;border-radius:10px;background:#0e1430;color:#eef1ff;border:1px solid #39436b;margin:4px 0 10px}",
-"@media (min-width:900px){#view-sim .sim-card{width:128px;font-size:13px}#view-sim .sim-board{gap:14px}}"
+"#view-sim .btn{min-height:48px;padding:10px 16px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}",
+"#view-sim .btn.primary{background:var(--cp-yellow);color:#000;border-color:var(--cp-yellow)}",
+"#view-sim .sim-modal{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:90;display:flex;align-items:center;justify-content:center;padding:14px}",
+"#view-sim .sim-modal .box{background:#0a0a0a;border:1px solid #3a3a3a;border-top:5px solid var(--cp-yellow);max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f5f5f0}",
+"#view-sim .sim-zoom img{width:min(72vw,420px);display:block;margin:0 auto}",
+"#view-sim select,#view-sim textarea{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #444;margin:4px 0 10px;font-size:16px}",
+"#view-sim .sim-progress{height:14px;background:#222;border:1px solid #444;margin:8px 0}",
+"#view-sim .sim-progress i{display:block;height:100%;background:var(--cp-yellow);width:0}",
+"@media (min-width:900px){#view-sim .sim-card{width:138px;font-size:13px}#view-sim .sim-card.big{width:172px}#view-sim .sim-board{gap:14px}}"
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -1797,24 +1813,49 @@ function cardImgUrl(card) {
   if (!prints.length || !prints[0].img) return null;
   return /^https?:/.test(prints[0].img) ? prints[0].img : "https://img.deckodex.com/" + prints[0].img;
 }
+function cardTextHtml(c, pow) {
+  return '<div class="tx"><b>' + escHtml(c.name) + "</b>\n" +
+    c.type + " · " + c.color +
+    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (pow != null ? " · potenza " + pow : "") +
+    (c.ram != null ? " · RAM " + c.ram : "") +
+    ((c.keywords || []).length ? "\n" + escHtml(c.keywords.join(", ")) : "") +
+    (c.effect ? "\n\n" + escHtml(c.effect) : "") + "</div>";
+}
 function tileHtml(p, inst, opts) {
   opts = opts || {};
   var c = cardOf(inst);
   var img = cardImgUrl(c);
   var pow = (c.type === "Unit" || inst.isLegend) ? powerOf(p, inst) : c.power;
-  return '<button type="button" class="sim-card' + (inst.spent ? " spent" : "") +
+  return '<button type="button" class="sim-card' + (opts.big ? " big" : "") +
+    (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '">' +
-    (img ? '<img src="' + img + '" alt="" loading="lazy" onerror="this.remove()">' : "") +
+    (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
+    (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
     '<div class="nm">' + escHtml(c.name) + "</div>" +
     '<div class="meta">' + c.type + " · " + c.color +
     (c.cost != null ? " · " + c.cost + " €$" : "") +
     (pow != null ? " · " + pow + "⚔" : "") +
     (inst.spent ? " · spent" : "") + (inst.lag ? " · Lag" : "") + "</div>" +
+    cardTextHtml(c, pow) +
     ((inst.gear || []).length ? '<div class="meta">⚙ ' + inst.gear.map(function (g) {
       return escHtml(CARDS[S.cards[g].n].name.split(":")[0]);
     }).join(", ") + "</div>" : "") +
     "</button>";
+}
+function zoomCardHtml(uidCard) {
+  var c = CARDS[S.cards[uidCard].n];
+  var img = cardImgUrl(c);
+  return '<div class="sim-modal" id="simZoom"><div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
+    (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" onerror="this.remove()">' : "") +
+    "<p>" + c.type + " · " + c.color +
+    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (c.power != null ? " · potenza " + c.power : "") +
+    (c.ram != null ? " · RAM " + c.ram : "") + "</p>" +
+    ((c.keywords || []).length ? "<p>" + escHtml(c.keywords.join(", ")) + "</p>" : "") +
+    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect) + "</p>" : "") +
+    '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">Chiudi</button></div></div></div>';
 }
 function legendTileHtml(p, leg) {
   var c = CARDS[leg.n];
@@ -1837,7 +1878,7 @@ function gigsHtml(p) {
 function sideHtml(p) {
   var pl = S.players[p];
   var isTurn = S.turn === p && !S.over;
-  return '<div class="sim-side">' +
+  return '<div class="sim-side' + (p === 0 ? " you" : "") + '">' +
     "<b>" + escHtml(pl.name) + (isTurn ? " · turno in corso" : "") + "</b>" +
     " · Gig " + pl.gigs.length + " · Street Cred " + streetCred(p) +
     " · Eddies " + availableEddies(p) + "/" + (pl.eddies.length +
@@ -1850,7 +1891,7 @@ function sideHtml(p) {
     '<div class="sim-label">Campo</div><div class="sim-row">' +
     (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
      '<span class="muted">nessuna Unit</span>') + "</div>" +
-    (p === 0 ? '<div class="sim-label">La tua mano (tocca una carta)</div><div class="sim-row">' +
+    (p === 0 ? '<div class="sim-label">La tua mano (tocca una carta per azioni / zoom)</div><div class="sim-hand">' +
       pl.hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
       }).join("") + "</div>" : "") +
@@ -1861,7 +1902,10 @@ function pendingHtml() {
   if (!pend) return "";
   var inner = "";
   if (pend.type === "mulligan") {
-    inner = "<h3>Mano iniziale</h3><p>Hai pescato 6 carte. Puoi fare un mulligan (rimescola e pesca 6 nuove).</p>" +
+    inner = "<h3>Mano iniziale — guarda le tue 6 carte</h3><p>Tocca una carta per ingrandirla e leggere l'effetto. Poi decidi: tieni la mano o fai un mulligan (rimescola e pesca 6 nuove).</p>" +
+      '<div class="sim-hand">' + S.players[0].hand.map(function (id) {
+        return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
+      }).join("") + "</div>" +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">Tieni la mano</button>' +
       '<button class="btn" data-sim-act="mulligan">Mulligan</button></div>';
   } else if (pend.type === "gigChoice") {
@@ -2028,9 +2072,11 @@ function setupHtml() {
     '<div class="sim-actions">' +
     '<button class="btn primary" data-sim-act="start">Inizia partita</button>' +
     (saved && !saved.over ? '<button class="btn" data-sim-act="resume">Riprendi partita salvata</button>' : "") +
-    '<button class="btn" data-sim-act="prepare">Prepara per offline (scarica immagini mazzi)</button>' +
+     '<button class="btn" data-sim-act="prepare">Prepara per offline (scarica immagini mazzi)</button>' +
+    '<button class="btn" data-sim-act="verify-offline">Verifica offline</button>' +
     "</div>" +
-    '<div id="simPrepareStatus" class="small muted"></div>' +
+     '<div class="sim-progress" id="simPrepareBar" style="display:none"><i></i></div>' +
+    '<div id="simPrepareStatus" class="small" role="status"></div>' +
     '<p class="small muted">Prima del volo: apri questa sezione con internet, tocca «Prepara per offline», ' +
     "poi prova in modalità aereo. La partita in corso si salva sul dispositivo e si riprende dopo la chiusura.</p></div>";
 }
@@ -2116,7 +2162,10 @@ function cardActionMenu(p, uidCard) {
       actions.push({ label: "Go Solo (" + (card.cost || 0) + " €$)", act: "go-solo" });
     }
   }
-  var html = "<h3>" + escHtml(card.name) + "</h3><p>" + card.type + " · " + card.color +
+  var menuImg = cardImgUrl(card);
+  var html = "<h3>" + escHtml(card.name) + "</h3>" +
+    (menuImg ? '<img src="' + menuImg + '" alt="" style="width:min(60vw,320px);display:block;margin:0 auto" onerror="this.remove()">' : "") +
+    "<p>" + card.type + " · " + card.color +
     (card.cost != null ? " · costo " + card.cost + " €$" : "") +
     (card.power != null ? " · potenza " + card.power : "") +
     (card.ram != null ? " · RAM " + card.ram : "") + "</p>" +
@@ -2142,13 +2191,15 @@ function handleSimClick(ev) {
     handleAction(act, actEl);
     return;
   }
-  if (cardEl && S && !S.pending) {
+  if (cardEl && S) {
     var uidCard = cardEl.dataset.simCard || cardEl.dataset.simLegend;
-    if (cardEl.dataset.simSide === "0") cardActionMenu(0, uidCard);
-    else {
-      var c = CARDS[S.cards[uidCard].n];
-      if (c) alert(c.name + "\n\n" + (c.effect || ""));
-    }
+    var known = S.cards[uidCard] && CARDS[S.cards[uidCard].n];
+    if (!known) return;
+    if (S.pending || cardEl.dataset.simSide !== "0") {
+      var root = document.getElementById("simRoot");
+      var old = document.getElementById("simZoom"); if (old) old.remove();
+      root.insertAdjacentHTML("beforeend", zoomCardHtml(uidCard));
+    } else cardActionMenu(0, uidCard);
   }
 }
 function handleAction(act, el) {
@@ -2171,6 +2222,8 @@ function handleAction(act, el) {
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
   if (act === "new") { S = null; uiSel = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
+  if (act === "verify-offline") { verifyOffline(); return; }
+  if (act === "close-zoom") { var z = document.getElementById("simZoom"); if (z) z.remove(); return; }
   if (!S) return;
   if (act === "keep" || act === "mulligan") {
     if (act === "mulligan") doMulligan(0);
@@ -2381,32 +2434,88 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-function prepareOffline() {
-  var status = document.getElementById("simPrepareStatus");
-  var you = resolveDeckChoice(document.getElementById("simYouDeck").value);
-  var bot = resolveDeckChoice(document.getElementById("simBotDeck").value);
+var SIM_CACHE = "cyberpunk-tcg-v4";
+function offlineImageUrls() {
   var codes = {};
-  [you, bot].forEach(function (spec) {
-    if (!spec) return;
-    spec.legends.forEach(function (n) { codes[n] = 1; });
-    spec.main.forEach(function (e) { codes[e.n] = 1; });
-  });
-  // Anche tutti i preset top tier, così puoi cambiare avversario in volo.
+  try {
+    [resolveDeckChoice(document.getElementById("simYouDeck").value),
+     resolveDeckChoice(document.getElementById("simBotDeck").value)].forEach(function (spec) {
+      if (!spec) return;
+      spec.legends.forEach(function (n) { codes[n] = 1; });
+      spec.main.forEach(function (e) { codes[e.n] = 1; });
+    });
+  } catch (e) {}
   META_ARCH.forEach(function (arch) {
     var spec = archetypeDeck(arch);
     spec.legends.forEach(function (n) { codes[n] = 1; });
     spec.main.forEach(function (e) { codes[e.n] = 1; });
   });
-  var urls = Object.keys(codes).map(function (n) { return cardImgUrl(CARDS[n]); }).filter(Boolean);
-  var done = 0, failed = 0;
-  if (status) status.textContent = "Scarico " + urls.length + " immagini carte…";
-  Promise.all(urls.map(function (u) {
-    return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); done++; })
-      .catch(function () { failed++; });
-  })).then(function () {
-    if (status) status.textContent = "Pronto per offline: " + done + " immagini in cache" +
-      (failed ? ", " + failed + " non scaricate (le carte restano leggibili in testo)" : "") +
-      ". Ora prova in modalità aereo.";
+  return Object.keys(codes).map(function (n) { return CARDS[n] && cardImgUrl(CARDS[n]); }).filter(Boolean);
+}
+function countCached(urls) {
+  if (!("caches" in window)) return Promise.resolve(0);
+  return caches.open(SIM_CACHE).then(function (cache) {
+    return Promise.all(urls.map(function (u) {
+      return cache.match(u, { ignoreSearch: true }).then(function (hit) { return hit ? 1 : 0; })
+        .catch(function () { return 0; });
+    })).then(function (hits) { return hits.reduce(function (a, b) { return a + b; }, 0); });
+  }).catch(function () { return 0; });
+}
+function verifyOffline() {
+  var status = document.getElementById("simPrepareStatus");
+  var urls = offlineImageUrls();
+  if (status) status.textContent = "Verifico la cache offline…";
+  return countCached(urls).then(function (present) {
+    if (status) status.textContent = "Verifica offline: " + present + "/" + urls.length +
+      " immagini davvero in cache." + (present === urls.length
+        ? " Pronto: prova in modalità aereo."
+        : " Le mancanti si vedranno come carte testuali complete (nome, costo, effetto). Tocca «Prepara per offline» con internet per riprovare.");
+    return present;
+  });
+}
+function prepareOffline() {
+  var status = document.getElementById("simPrepareStatus");
+  var bar = document.getElementById("simPrepareBar");
+  var urls = offlineImageUrls();
+  if (!("caches" in window)) {
+    if (status) status.textContent = "Cache offline non supportata da questo browser: le carte resteranno leggibili in testo completo.";
+    return Promise.resolve(0);
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  var done = 0, failed = 0, i = 0;
+  if (bar) { bar.style.display = "block"; bar.firstChild.style.width = "0"; }
+  if (status) status.textContent = "Scarico 0/" + urls.length + " immagini carte…";
+  function worker(cache) {
+    if (i >= urls.length) return Promise.resolve();
+    var u = urls[i++];
+    return cache.match(u, { ignoreSearch: true }).then(function (hit) {
+      if (hit) { done++; return; }
+      /* img.deckodex.com non invia header CORS: fetch normale fallisce.
+         no-cors + cache.put esplicita dal client funziona anche se il
+         service worker non controlla ancora la pagina. */
+      return fetch(u, { mode: "no-cors", cache: "reload" }).then(function (res) {
+        return cache.put(u, res.clone()).then(function () {
+          return cache.match(u, { ignoreSearch: true });
+        }).then(function (saved) {
+          if (saved) done++; else failed++;
+        });
+      }).catch(function () { failed++; });
+    }).catch(function () { failed++; }).then(function () {
+      var n = done + failed;
+      if (bar) bar.firstChild.style.width = Math.round(n * 100 / urls.length) + "%";
+      if (status) status.textContent = "Scarico " + n + "/" + urls.length + " immagini carte…" +
+        (failed ? " (" + failed + " fallite)" : "");
+      return worker(cache);
+    });
+  }
+  return caches.open(SIM_CACHE).then(function (cache) {
+    var workers = [];
+    for (var w = 0; w < 6; w++) workers.push(worker(cache));
+    return Promise.all(workers);
+  }).then(function () { return verifyOffline(); }).catch(function (err) {
+    if (status) status.textContent = "Download offline non riuscito (" + err.message +
+      "). Le carte restano leggibili in testo completo; riprova con internet stabile.";
+    return 0;
   });
 }
 function initSim() {
@@ -2447,7 +2556,7 @@ if (typeof module !== "undefined" && module.exports) {
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
-    powerOf: powerOf, streetCred: streetCred
+    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, SIM_CACHE: SIM_CACHE
   };
 }
 })();
