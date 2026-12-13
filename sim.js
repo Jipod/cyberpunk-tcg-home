@@ -31,10 +31,11 @@ function visSpeedName() {
   return "normale";
 }
 function visDelay() { return VIS_SPEEDS[visSpeedName()]; }
-function emitVis(kind, text, uidCard, targetUid, zone, human) {
+function emitVis(kind, text, uidCard, targetUid, zone, human, extra) {
   var ev = { kind: kind, text: text, uid: uidCard || null,
              targetUid: targetUid || null, zone: zone || null, lines: [],
              human: !!human };
+  if (extra) for (var k in extra) ev[k] = extra[k];
   VIS.events.push(ev);
   VIS.queue.push(ev);
   return ev;
@@ -232,18 +233,44 @@ function newGame(youSpec, botSpec, opts) {
     shuffle(pl.legends);
     for (var i = 0; i < 6; i++) pl.hand.push(pl.deck.pop());
   });
-  var first = opts.first != null ? opts.first : rnd(2);
-  S.turn = first;
-  S.firstPlayer = first;
-  S.players[first].legends[0].spent = true;
-  S.players[first].legends[1].spent = true;
   log("Partita iniziata: " + youSpec.name + " contro " + botSpec.name + " (bot).");
-  log((first === 0 ? "Inizi tu" : "Inizia il bot") +
-      ": le sue 2 Legends più a sinistra sono spent per il primo turno.");
-  S.pending = { type: "mulligan" };
+  if (opts.first != null) {
+    applyFirstPlayer(opts.first);
+  } else {
+    var youRoll, botRoll, ties = 0;
+    do { youRoll = 1 + rnd(20); botRoll = 1 + rnd(20); if (youRoll === botRoll) ties++; }
+    while (youRoll === botRoll);
+    var winner = youRoll > botRoll ? 0 : 1;
+    S.firstRoll = { you: youRoll, bot: botRoll, winner: winner, ties: ties };
+    S.turn = winner; S.firstPlayer = null;
+    log("Tiro iniziale d20: tu " + youRoll + ", bot " + botRoll +
+        (ties ? " (dopo " + ties + " pareggi rilanciati)" : "") + ". " +
+        (winner === 0 ? "Hai vinto il tiro: scegli chi inizia."
+                      : "Il bot ha vinto il tiro e sceglie chi inizia."));
+    emitVis("firstroll", "Tiro iniziale d20: tu " + youRoll + " \u00b7 bot " + botRoll +
+      ". " + (winner === 0 ? "Scegli chi inizia." : "Il bot sceglie chi inizia."),
+      null, null, null, false, { die: 20, youRoll: youRoll, botRoll: botRoll, winner: winner });
+    if (winner === 0) { S.pending = { type: "firstChoice" }; }
+    else { S.botFirstChoice = botChooseFirst(); S.pending = { type: "firstBotChoice" }; }
+  }
   saveSim();
   return S;
 }
+function applyFirstPlayer(first) {
+  S.turn = first; S.firstPlayer = first;
+  S.players[first].legends[0].spent = true;
+  S.players[first].legends[1].spent = true;
+  log((first === 0 ? "Inizi tu" : "Inizia il bot") +
+      ": chi inizia ha 2 Legends spent per il primo turno; l'altro 0 spent.");
+  S.pending = { type: "mulligan" };
+  saveSim();
+}
+function botChooseFirst() {
+  var costs = S.players[1].hand.map(function (id) { return CARDS[S.cards[id].n].cost || 0; });
+  var avg = costs.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, costs.length);
+  return avg <= 2.6 ? 1 : 0;
+}
+function chooseFirstPlayer(first) { applyFirstPlayer(first); return S; }
 function saveSim() {
   if (typeof localStorage === "undefined") return;
   try { localStorage.setItem(SIM_LS, JSON.stringify(S)); } catch (e) {}
@@ -1286,7 +1313,8 @@ function gainGig(p, die) {
   log(pname(p) + " guadagna un Gig d" + die + " (valore " + value + ", Street Cred " + streetCred(p) + ").");
   emitVis("gig", whoVerb(p, "Il bot guadagna", "Guadagni") + " un Gig d" + die +
     ": valore " + value + " (Street Cred " + streetCred(p) + ", Gig " +
-    pl.gigs.length + "/7).", null, null, "gigs-" + p, !isBotSide(p));
+    pl.gigs.length + "/7).", null, null, "gigs-" + p, !isBotSide(p),
+    { die: die, value: value, side: p });
   S.phase = "main";
   checkOvertime();
 }
@@ -1883,7 +1911,8 @@ function botPlaybackStep() {
 function botPlaybackSkip() {
   if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
   if (typeof document !== "undefined") {
-    document.querySelectorAll(".sim-fly").forEach(function (el) { el.remove(); });
+    document.querySelectorAll(".sim-fly,.sim-dieroll").forEach(function (el) { el.remove(); });
+  if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
     if (document.getAnimations) document.getAnimations().forEach(function (a) {
       try { a.finish(); } catch (e) {}
     });
@@ -2125,74 +2154,103 @@ var SIM_CSS = [
 ".sim-fly .flyback{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fcee0a 0 16px,#0a0a0a 16px 21px)}",
 ".sim-fly .flyback span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:900;font-style:italic;letter-spacing:.22em;color:#0a0a0a;font-family:'Arial Narrow',Arial,sans-serif}",
 "@media (prefers-reduced-motion:reduce){#view-sim .sim-banner{animation:none}#view-sim .sim-card{transition:none}}",
-/* ===== Schermata unica partita: tutto in 100dvh, niente scroll pagina ===== */
-"body.sim-playing{overflow:hidden;height:100dvh;padding-bottom:0}",
+"#view-sim button.sim-stat{font:inherit;cursor:pointer;text-align:center}",
+"#view-sim button.sim-stat:active{border-color:var(--cp-green);color:var(--cp-green)}",
+"#view-sim .sim-trash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:calc(var(--sim-vh,100svh)*.62);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:4px}",
+"#view-sim .sim-trash-grid .sim-card{width:100%}",
+".sim-dieroll{position:fixed;left:50%;top:42%;z-index:130;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);will-change:transform,opacity;font-family:'Arial Narrow',Arial,sans-serif}",
+".sim-dieroll .die{width:104px;height:104px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#123a52,#04101d 70%);border:3px solid #37c8e8;color:#fff;font-size:46px;font-weight:900;text-shadow:0 0 18px rgba(55,200,232,.9);box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(55,200,232,.45)}",
+".sim-dieroll.you .die{border-color:#8dff2e;text-shadow:0 0 18px rgba(141,255,46,.9);box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(141,255,46,.5)}",
+".sim-dieroll .die.d4{clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:34px}",
+".sim-dieroll .die.d6{border-radius:18px}",
+".sim-dieroll .die.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}",
+".sim-dieroll .die.d10{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}",
+".sim-dieroll .die.d12{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}",
+".sim-dieroll .die.d20{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}",
+".sim-dieroll .lbl{color:#eef9ff;font-weight:900;letter-spacing:.14em;text-transform:uppercase;font-size:14px;background:rgba(2,10,18,.85);border:1.5px solid rgba(55,200,232,.7);border-radius:999px;padding:4px 14px}",
+"#view-sim .sim-firstroll{display:flex;gap:28px;justify-content:center;align-items:flex-start;margin:14px 0}",
+"#view-sim .sim-firstroll .who-roll{display:flex;flex-direction:column;align-items:center;gap:8px;color:#cfeef8;text-transform:uppercase;letter-spacing:.12em;font-weight:800}",
+"#view-sim .sim-firstroll .die{width:118px;height:118px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#123a52,#04101d 70%);border:3px solid var(--cp-cyan);color:#fff;font-size:52px;font-weight:900;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);text-shadow:0 0 18px rgba(55,200,232,.9)}",
+"#view-sim .sim-firstroll .who-roll.you .die{border-color:var(--cp-green);text-shadow:0 0 18px rgba(141,255,46,.9)}",
+"#view-sim .sim-firstroll .die.rolling{animation:simDieTumble .55s ease-in-out infinite}",
+"#view-sim .sim-firstroll .die.winner{box-shadow:0 0 44px rgba(252,238,10,.85);border-color:var(--cp-yellow);color:var(--cp-yellow)}",
+"@keyframes simDieTumble{0%{transform:rotate(-16deg) translateY(0) scale(1)}30%{transform:rotate(14deg) translateY(-22px) scale(1.08)}55%{transform:rotate(-10deg) translateY(6px) scale(.96)}80%{transform:rotate(8deg) translateY(-10px) scale(1.04)}100%{transform:rotate(-16deg) translateY(0) scale(1)}}",
+"@media (prefers-reduced-motion:reduce){#view-sim .sim-firstroll .die.rolling{animation:none}}",
+/* ===== Schermata unica compatta v9: zero scroll, viewport reale iOS ===== */
+"html.sim-playing,body.sim-playing{position:fixed;inset:0;width:100%;height:var(--sim-vh,100svh);overflow:hidden;overscroll-behavior:none}",
+"body.sim-playing{padding:0!important;margin:0;touch-action:none}",
 "body.sim-playing header.top,body.sim-playing footer,body.sim-playing nav.bottom{display:none!important}",
-"body.sim-playing main.wrap{max-width:none;padding:0}",
-"body.sim-playing #view-sim{padding-top:0}",
-"#view-sim .sim-stage{position:fixed;inset:0;height:100dvh;height:100svh;display:flex;flex-direction:column;overflow:hidden;background:#04101d;padding:calc(4px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) calc(6px + env(safe-area-inset-left,0px));z-index:45}",
-"#view-sim .sim-stage .sim-controls{flex:0 0 auto;margin:0 0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}",
-"#view-sim .sim-stage .sim-controls::-webkit-scrollbar{display:none}",
-"#view-sim .sim-stage .sim-controls .btn{min-height:38px;padding:5px 11px;font-size:13px;white-space:nowrap}",
-"#view-sim .sim-stage .sim-banner{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:65;width:min(680px,92vw);padding:8px 14px;pointer-events:none}",
-"#view-sim .sim-stage .sim-banner img{width:52px}",
-"#view-sim .sim-stage .sim-banner .bt{font-size:17px}",
-"#view-sim .sim-stage .sim-board{flex:1 1 auto;width:100%;margin:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.28fr);gap:4px;padding:6px;border-radius:12px}",
-"#view-sim .sim-stage .sim-side{display:grid;grid-template-columns:clamp(252px,27vw,368px) minmax(0,1fr) 88px;grid-template-rows:auto minmax(0,1fr);gap:2px 8px;height:100%;min-height:0;overflow:hidden;padding:2px 4px}",
-"#view-sim .sim-stage .sim-side.you{grid-template-rows:auto minmax(0,1fr) auto}",
-"#view-sim .sim-stage .sim-side .who{font-size:12px;gap:2px 12px;line-height:1.2}",
-"#view-sim .sim-stage .sim-side .who b{font-size:14px}",
-"#view-sim .sim-stage .sim-leftcol{display:flex;flex-direction:column;justify-content:flex-start;min-height:0}",
-"#view-sim .sim-stage .sim-legends{min-height:0;align-items:flex-start}",
+"body.sim-playing main.wrap{max-width:none;padding:0;margin:0;height:var(--sim-vh,100svh);overflow:hidden}",
+"body.sim-playing #view-sim{padding:0;height:var(--sim-vh,100svh);overflow:hidden}",
+"body.sim-playing #simRoot{height:var(--sim-vh,100svh);overflow:hidden}",
+"#view-sim .sim-stage{position:fixed;left:0;top:0;width:var(--sim-vw,100vw);height:var(--sim-vh,100svh);max-height:var(--sim-vh,100svh);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#04101d;padding:calc(2px + env(safe-area-inset-top,0px)) calc(4px + env(safe-area-inset-right,0px)) calc(2px + env(safe-area-inset-bottom,0px)) calc(4px + env(safe-area-inset-left,0px));z-index:45;box-sizing:border-box}",
+"#view-sim .sim-stage .sim-controls{flex:0 0 32px;height:32px;margin:0 0 2px;flex-wrap:nowrap;overflow:hidden;gap:4px;align-items:center}",
+"#view-sim .sim-stage .sim-controls .lbl{display:none}",
+"#view-sim .sim-stage .sim-controls .btn{min-height:30px;height:30px;padding:2px 9px;font-size:12px;white-space:nowrap;flex:1 1 auto;min-width:0}",
+"#view-sim .sim-stage .sim-banner{position:absolute;top:calc(40px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:65;width:min(620px,92vw);padding:6px 12px;pointer-events:none}",
+"#view-sim .sim-stage .sim-banner img{width:44px}",
+"#view-sim .sim-stage .sim-banner .bt{font-size:15px}",
+"#view-sim .sim-stage .sim-banner .bl{font-size:11px}",
+"#view-sim .sim-stage .sim-board{flex:1 1 auto;width:100%;margin:0;min-height:0;display:grid;grid-template-rows:minmax(0,.92fr) minmax(0,1.08fr);gap:2px;padding:3px;border-radius:10px;overflow:hidden}",
+"#view-sim .sim-stage .sim-side{display:grid;grid-template-columns:clamp(186px,23.5vw,292px) minmax(0,1fr) 62px;grid-template-rows:14px minmax(0,1fr);gap:1px 6px;height:100%;min-height:0;overflow:hidden;padding:1px 3px}",
+"#view-sim .sim-stage .sim-side.you{grid-template-rows:14px minmax(0,1fr) auto}",
+"#view-sim .sim-stage .sim-side .who{font-size:10px;gap:2px 10px;line-height:14px;height:14px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}",
+"#view-sim .sim-stage .sim-side .who b{font-size:12px}",
+"#view-sim .sim-stage .sim-leftcol{display:flex;flex-direction:column;justify-content:flex-start;min-height:0;overflow:hidden}",
+"#view-sim .sim-stage .sim-legends{min-height:0;align-items:flex-start;gap:4px}",
 "#view-sim .sim-stage .sim-card{padding:0;border-width:1.5px;overflow:hidden}",
 "#view-sim .sim-stage .sim-card img{height:100%;aspect-ratio:auto}",
 "#view-sim .sim-stage .sim-card .nm,#view-sim .sim-stage .sim-card .meta{display:none}",
-"#view-sim .sim-stage .sim-card.noimg .nm,#view-sim .sim-stage .sim-card.noimg .meta{display:block;font-size:10px;padding:0 4px}",
-"#view-sim .sim-stage .sim-card .gearmeta{display:block;position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);color:#cfeef8;font-size:10px;padding:2px 4px;z-index:2}",
-"#view-sim .sim-stage .sim-legends .sim-card{height:min(17.5dvh,168px);width:auto;aspect-ratio:63/88;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-card.noimg .nm,#view-sim .sim-stage .sim-card.noimg .meta{display:block;font-size:9px;padding:0 3px}",
+"#view-sim .sim-stage .sim-card .gearmeta{display:block;position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);color:#cfeef8;font-size:9px;padding:1px 3px;z-index:2}",
+"#view-sim .sim-stage .sim-legends .sim-card{height:min(calc(var(--sim-vh,100svh)*.112),118px);width:auto;aspect-ratio:63/88;flex:0 0 auto}",
 "#view-sim .sim-stage .sim-card.facedown{min-height:0}",
-"#view-sim .sim-stage .sim-card.facedown .nm{display:block;font-size:9px;bottom:20px}",
-"#view-sim .sim-stage .sim-card.facedown .meta{display:block;font-size:9px}",
-"#view-sim .sim-stage .sim-card.facedown.spent{margin:auto -14px}",
-"#view-sim .sim-stage .sim-dice{margin-top:4px;gap:5px}",
-"#view-sim .sim-stage .sim-die{width:27px;height:27px;font-size:9px}",
-"#view-sim .sim-stage .sim-fieldzone{min-height:0;height:100%;display:flex;flex-direction:column;padding:4px 6px;overflow:hidden}",
-"#view-sim .sim-stage .sim-gigbar{margin-bottom:2px;gap:8px;flex:0 0 auto}",
-"#view-sim .sim-stage .sim-gigcount{font-size:19px;padding:2px 12px}",
-"#view-sim .sim-stage .sim-gig{width:38px;height:38px;font-size:16px}",
-"#view-sim .sim-stage .sim-fieldrow{flex:1 1 auto;min-height:0;display:flex;flex-wrap:nowrap;gap:7px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:2px}",
-"#view-sim .sim-stage .sim-fieldrow::-webkit-scrollbar{display:none}",
-"#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(16.5dvh,158px);width:auto;aspect-ratio:63/88;flex:0 0 auto}",
-"#view-sim .sim-stage .sim-rail{gap:5px;min-height:0}",
-"#view-sim .sim-stage .sim-stat{padding:4px 6px;font-size:10px}",
-"#view-sim .sim-stage .sim-rail .sim-stat b{font-size:20px;line-height:1.1}",
-"#view-sim .sim-stage .sim-fan.opp{min-height:0;height:8.5dvh;padding:0 6px}",
-"#view-sim .sim-stage .sim-fan.opp .sim-back{height:8dvh;width:auto;aspect-ratio:63/88;margin-left:-26px}",
-"#view-sim .sim-stage .sim-handwrap{grid-column:1/-1;min-height:0}",
-"#view-sim .sim-stage .sim-handwrap .sim-label{margin:0;text-align:center}",
-"#view-sim .sim-stage .sim-fan{height:20.5dvh;min-height:0;padding:6px 6px 0;align-items:flex-end}",
-"#view-sim .sim-stage .sim-fan .sim-card{height:19.5dvh;width:auto;aspect-ratio:63/88;margin-left:-3.2dvh;flex:0 0 auto}",
+"#view-sim .sim-stage .sim-card.facedown .nm{display:block;font-size:8px;bottom:16px}",
+"#view-sim .sim-stage .sim-card.facedown .meta{display:block;font-size:8px}",
+"#view-sim .sim-stage .sim-card.facedown.spent{margin:auto -12px}",
+"#view-sim .sim-stage .sim-dice{margin-top:2px;gap:4px}",
+"#view-sim .sim-stage .sim-die{width:20px;height:20px;font-size:7px}",
+"#view-sim .sim-stage .sim-fieldzone{min-height:0;height:100%;display:flex;flex-direction:column;padding:2px 4px;overflow:hidden}",
+"#view-sim .sim-stage .sim-gigbar{margin-bottom:1px;gap:6px;flex:0 0 auto;min-height:0}",
+"#view-sim .sim-stage .sim-gigcount{font-size:15px;padding:1px 9px}",
+"#view-sim .sim-stage .sim-gigcount small{font-size:8px}",
+"#view-sim .sim-stage .sim-gig{width:28px;height:28px;font-size:13px}",
+"#view-sim .sim-stage .sim-gig small{font-size:7px}",
+"#view-sim .sim-stage .sim-fieldrow{flex:1 1 auto;min-height:0;display:flex;flex-wrap:nowrap;gap:0;align-items:flex-start;overflow:hidden;padding-top:1px}",
+"#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(calc(var(--sim-vh,100svh)*.104),112px);width:auto;aspect-ratio:63/88;flex:0 1 auto;margin-left:-8px}",
+"#view-sim .sim-stage .sim-fieldrow .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-stage .sim-fieldrow .muted{font-size:11px}",
+"#view-sim .sim-stage .sim-rail{gap:3px;min-height:0;overflow:hidden}",
+"#view-sim .sim-stage .sim-stat{padding:2px 4px;font-size:8px;border-radius:8px}",
+"#view-sim .sim-stage .sim-rail .sim-stat b{font-size:15px;line-height:1.05}",
+"#view-sim .sim-stage .sim-fan.opp{min-height:0;height:calc(var(--sim-vh,100svh)*.052);padding:0 4px;overflow:hidden}",
+"#view-sim .sim-stage .sim-fan.opp .sim-back{height:calc(var(--sim-vh,100svh)*.05);width:auto;aspect-ratio:63/88;margin-left:-20px}",
+"#view-sim .sim-stage .sim-handwrap{grid-column:1/-1;min-height:0;overflow:hidden}",
+"#view-sim .sim-stage .sim-handwrap .sim-label{display:none}",
+"#view-sim .sim-stage .sim-fan{height:calc(var(--sim-vh,100svh)*.142);min-height:0;padding:2px 4px 0;align-items:flex-end;overflow:hidden}",
+"#view-sim .sim-stage .sim-fan .sim-card{height:calc(var(--sim-vh,100svh)*.134);width:auto;aspect-ratio:63/88;margin-left:calc(var(--sim-vh,100svh)*-.028);flex:0 1 auto}",
 "#view-sim .sim-stage .sim-fan .sim-card:first-child{margin-left:0}",
-"#view-sim .sim-actionbar{flex:0 0 auto;display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:5px 2px 1px}",
-"#view-sim .sim-actionbar::-webkit-scrollbar{display:none}",
-"#view-sim .sim-actionbar .btn{min-height:44px;padding:7px 15px;white-space:nowrap}",
-"#view-sim .sim-actionbar .matchup{color:#b9d9e6;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}",
-"#view-sim .sim-drawer{position:absolute;left:8px;right:8px;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:70;background:rgba(3,14,24,.97);border:2px solid var(--cp-cyan);border-radius:16px;padding:12px 14px;max-height:52dvh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.7)}",
-"#view-sim .sim-drawer .sim-log{max-height:38dvh}",
+"#view-sim .sim-actionbar{flex:0 0 40px;height:40px;display:flex;gap:5px;align-items:center;overflow:hidden;padding:3px 1px 1px}",
+"#view-sim .sim-actionbar .btn{min-height:36px;height:36px;padding:4px 11px;white-space:nowrap;font-size:13px;flex:0 1 auto;min-width:0}",
+"#view-sim .sim-actionbar .matchup{color:#b9d9e6;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;max-width:24vw}",
+"#view-sim .sim-drawer{position:absolute;left:8px;right:8px;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:70;background:rgba(3,14,24,.97);border:2px solid var(--cp-cyan);border-radius:16px;padding:10px 12px;max-height:calc(var(--sim-vh,100svh)*.62);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 18px 50px rgba(0,0,0,.7)}",
+"#view-sim .sim-drawer .sim-log{max-height:calc(var(--sim-vh,100svh)*.42)}",
 "#view-sim .sim-drawer-head{display:flex;justify-content:space-between;align-items:center;gap:10px}",
-"#view-sim .sim-drawer-head .x{min-width:48px;min-height:48px;font-size:22px}",
+"#view-sim .sim-drawer-head .x{min-width:44px;min-height:44px;font-size:20px}",
+"#view-sim .sim-modal{height:var(--sim-vh,100svh);max-height:var(--sim-vh,100svh);overflow:hidden;touch-action:none}",
+"#view-sim .sim-modal .box{max-height:calc(var(--sim-vh,100svh)*.94);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}",
 "#view-sim #simZoom{z-index:200;cursor:pointer}",
-"#view-sim #simZoom .box{position:relative;max-height:94dvh;cursor:default}",
+"#view-sim #simZoom .box{position:relative;cursor:default}",
 "#view-sim .sim-zoom-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:210;width:64px;height:64px;border-radius:50%;border:3px solid var(--cp-green);background:rgba(3,14,8,.95);color:var(--cp-green);font-size:34px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(141,255,46,.55)}",
 "#view-sim .sim-zoom-hint{text-align:center;color:#b9d9e6;font-size:14px;margin:10px 0 0;text-transform:uppercase;letter-spacing:.1em}",
-"#view-sim .sim-zoom img{width:min(66vw,400px);max-height:62dvh;object-fit:contain}",
+"#view-sim .sim-zoom img{width:min(66vw,400px);max-height:calc(var(--sim-vh,100svh)*.6);object-fit:contain}",
 "#view-sim #simMenu{z-index:190}",
 "#view-sim #simMenu .box{position:relative}",
 "#view-sim #simMenu .sim-zoom-x{position:absolute;top:8px;right:8px;width:56px;height:56px;font-size:30px}",
-"#view-sim .sim-modal .box .sim-hand .sim-card.big{width:auto;height:min(30dvh,240px);aspect-ratio:63/88}",
+"#view-sim .sim-modal .box .sim-hand .sim-card.big{width:auto;height:min(calc(var(--sim-vh,100svh)*.26),220px);aspect-ratio:63/88}",
 "#view-sim .sim-modal .box .sim-hand .sim-card.big img{height:100%}",
-"@media (orientation:portrait){#view-sim .sim-stage .sim-side{grid-template-columns:clamp(196px,36vw,300px) minmax(0,1fr) 72px}#view-sim .sim-stage .sim-legends .sim-card{height:min(16dvh,210px)}#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(15dvh,200px)}#view-sim .sim-stage .sim-fan{height:20dvh}#view-sim .sim-stage .sim-fan .sim-card{height:19dvh;margin-left:-2.4dvh}#view-sim .sim-stage .sim-fan.opp{height:6.5dvh}#view-sim .sim-stage .sim-fan.opp .sim-back{height:6dvh}#view-sim .sim-stage .sim-die{width:23px;height:23px;font-size:8px}#view-sim .sim-stage .sim-rail .sim-stat b{font-size:17px}}",
-"@media (max-height:520px){#view-sim .sim-stage .sim-controls .btn{min-height:32px;font-size:12px;padding:3px 9px}#view-sim .sim-actionbar .btn{min-height:38px}#view-sim .sim-stage .sim-side .who{font-size:11px}#view-sim .sim-stage .sim-legends .sim-card{height:16dvh}#view-sim .sim-stage .sim-fieldrow .sim-card{height:15dvh}#view-sim .sim-stage .sim-fan{height:19dvh}#view-sim .sim-stage .sim-fan .sim-card{height:18dvh}}",
+"@media (orientation:portrait){#view-sim .sim-stage .sim-side{grid-template-columns:clamp(148px,33vw,238px) minmax(0,1fr) 52px}#view-sim .sim-stage .sim-legends .sim-card{height:min(calc(var(--sim-vh,100svh)*.088),150px)}#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(calc(var(--sim-vh,100svh)*.082),142px)}#view-sim .sim-stage .sim-fan{height:calc(var(--sim-vh,100svh)*.122)}#view-sim .sim-stage .sim-fan .sim-card{height:calc(var(--sim-vh,100svh)*.115);margin-left:calc(var(--sim-vh,100svh)*-.02)}#view-sim .sim-stage .sim-fan.opp{height:calc(var(--sim-vh,100svh)*.04)}#view-sim .sim-stage .sim-fan.opp .sim-back{height:calc(var(--sim-vh,100svh)*.038)}#view-sim .sim-stage .sim-die{width:17px;height:17px;font-size:6px}#view-sim .sim-stage .sim-rail .sim-stat b{font-size:13px}#view-sim .sim-actionbar .matchup{display:none}}",
+"@media (max-height:520px){#view-sim .sim-stage .sim-controls{flex-basis:28px;height:28px}#view-sim .sim-stage .sim-controls .btn{min-height:26px;height:26px;font-size:11px}#view-sim .sim-actionbar{flex-basis:36px;height:36px}#view-sim .sim-actionbar .btn{min-height:32px;height:32px;font-size:12px}}",
 
 ].join("\n");
 function escHtml(s) {
@@ -2332,7 +2390,10 @@ function sideHtml(p) {
       '<div class="sim-stat' + (VIS.current && VIS.current.zone === "eddies-" + p ? " vis-zone" : "") +
       '" data-zone="eddies-' + p + '"><b>' + availableEddies(p) + " / " + eddiesMax + "</b>Eddies</div>" +
       '<div class="sim-stat" data-zone="deck-' + p + '"><b>' + pl.deck.length + "</b>Deck</div>" +
-      '<div class="sim-stat" data-zone="trash-' + p + '"><b>' + pl.trash.length + "</b>Trash</div>" +
+      '<button type="button" class="sim-stat" data-zone="trash-' + p +
+      '" data-sim-act="trash" data-v="' + p + '" aria-label="Vedi Trash ' +
+      (p === 0 ? "tuo" : "avversario") + ' (' + pl.trash.length + ' carte)"><b>' +
+      pl.trash.length + "</b>Trash \u{1F441}</button>" +
       '<div class="sim-stat" data-zone="handcount-' + p + '"><b>' + pl.hand.length + "</b>Mano</div>" +
     "</div>";
   if (p === 0) {
@@ -2343,11 +2404,54 @@ function sideHtml(p) {
   }
   return html + "</div>";
 }
+function trashHtml(p) {
+  var pl = S.players[p];
+  var title = p === 0 ? "Il tuo Trash" : "Trash avversario";
+  var cards = pl.trash.slice().reverse().map(function (id) {
+    return tileHtml(p, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
+  }).join("");
+  return '<div class="sim-modal" id="simTrash" role="dialog" aria-modal="true" aria-label="' + title + '">' +
+    '<button type="button" class="sim-zoom-x" data-sim-act="trash-close" aria-label="Chiudi Trash">\u2715</button>' +
+    '<div class="box"><h3>' + title + " \u00b7 " + pl.trash.length +
+    (pl.trash.length === 1 ? " carta" : " carte") + "</h3>" +
+    "<p>Solo consultazione: tocca una carta per ingrandirla. Tocca \u2715 o lo sfondo per chiudere.</p>" +
+    (pl.trash.length ? '<div class="sim-trash-grid">' + cards + "</div>"
+                     : "<p>Il Trash \u00e8 vuoto.</p>") +
+    '<div class="sim-actions"><button class="btn primary" data-sim-act="trash-close">\u2715 Chiudi</button></div>' +
+    "</div></div>";
+}
+function firstRollHtml(pend) {
+  var r = S.firstRoll || { you: 0, bot: 0, winner: 0 };
+  var die = function (who, val, label) {
+    return '<div class="who-roll ' + who + '"><div class="die rolling' +
+      ((who === "you" ? r.winner === 0 : r.winner === 1) ? " winner" : "") +
+      '" data-roll-die="' + val + '">' + val + "</div><span>" + label + "</span></div>";
+  };
+  var inner = "<h3>Tiro iniziale \u00b7 d20</h3>" +
+    "<p>Entrambi lanciate un d20: chi ottiene il valore pi\u00f9 alto sceglie chi inizia. " +
+    "Chi inizia ha <b>2 Legends spent</b> nel primo turno, l'altro 0 spent.</p>" +
+    '<div class="sim-firstroll">' + die("you", r.you, "Tu \u00b7 " + r.you) +
+    die("bot", r.bot, "Bot \u00b7 " + r.bot) + "</div>";
+  if (pend.type === "firstChoice") {
+    inner += "<p><b>Hai vinto il tiro (" + r.you + " a " + r.bot + "): scegli chi inizia.</b></p>" +
+      '<div class="sim-actions">' +
+      '<button class="btn primary" data-sim-act="first-choice" data-v="0">Inizi tu (2 Legends spent)</button>' +
+      '<button class="btn" data-sim-act="first-choice" data-v="1">Inizia il bot (sue 2 Legends spent)</button></div>';
+  } else {
+    var choice = S.botFirstChoice;
+    inner += "<p><b>Il bot ha vinto il tiro (" + r.bot + " a " + r.you + ") e decide: " +
+      (choice === 1 ? "inizia il bot (sue 2 Legends spent)." : "inizi tu (2 Legends spent).") + "</b></p>" +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="first-bot-ok">Continua</button></div>';
+  }
+  return inner;
+}
 function pendingHtml() {
   var pend = S.pending;
   if (!pend) return "";
   var inner = "";
-  if (pend.type === "mulligan") {
+  if (pend.type === "firstChoice" || pend.type === "firstBotChoice") {
+    inner = firstRollHtml(pend);
+  } else if (pend.type === "mulligan") {
     inner = "<h3>Mano iniziale — guarda le tue 6 carte</h3><p>Tocca una carta per ingrandirla e leggere l'effetto. Poi decidi: tieni la mano o fai un mulligan (rimescola e pesca 6 nuove).</p>" +
       '<div class="sim-hand">' + S.players[0].hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
@@ -2512,7 +2616,7 @@ function setupHtml() {
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Chi inizia</label><select id="simFirst">' +
-    '<option value="random">Casuale (d20)</option><option value="0">Io</option><option value="1">Bot</option></select>' +
+    '<option value="random" selected>Casuale (tiro d20, chi vince sceglie)</option><option value="0">Io</option><option value="1">Bot</option></select>' +
     '<details><summary>Oppure incolla una decklist</summary>' +
     '<textarea id="simImport" rows="8" placeholder="Legends&#10;1x Jackie Welles: Mama\'s Favorite (MS01-073)&#10;...&#10;&#10;Main (40)&#10;3x ..."></textarea>' +
     '<label><input type="checkbox" id="simImportUse"> Usa la decklist incollata come tuo mazzo</label></details>' +
@@ -2574,13 +2678,14 @@ function boardHtml() {
     "</span>" +
     (humanTurn ? '<button class="btn" data-sim-act="call">Chiama Legend (1 €$)</button>' +
       '<button class="btn primary" data-sim-act="end-turn">Fine turno ▸</button>' : "") +
-    '<button class="btn" data-sim-act="drawer" data-v="tools">Strumenti</button>' +
-    '<button class="btn" data-sim-act="drawer" data-v="log">Registro</button>' +
+    '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti manuali" title="Strumenti manuali">⚙</button>' +
+    '<button class="btn" data-sim-act="drawer" data-v="log" aria-label="Registro" title="Registro">☰</button>' +
     '<button class="btn" data-sim-act="jackie">Jackie: ' +
       (S.players[0].jackieProtect === false ? "OFF" : "ON") + "</button>" +
     '<button class="btn" data-sim-act="new">Nuova partita</button>' +
     "</div></div>";
   html += pendingHtml();
+  if (uiDrawer === "trash0" || uiDrawer === "trash1") html += trashHtml(+uiDrawer.slice(5));
   return html;
 }
 
@@ -2682,6 +2787,47 @@ function pulseEl(el) {
               { transform: "scale(1)" }],
              { duration: Math.min(800, Math.max(360, visDelay() * 0.6)), easing: "ease-out" });
 }
+function animateDieRoll(die, value, side, human, targetRect) {
+  if (typeof document === "undefined" || visReducedMotion()) return;
+  document.querySelectorAll(".sim-dieroll").forEach(function (el) { el.remove(); });
+  if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
+  var dur = Math.min(1500, Math.max(650, visDelay() * 0.95));
+  if (human) dur = Math.round(dur * 0.72);
+  var el = document.createElement("div");
+  el.className = "sim-dieroll" + (side === 0 ? " you" : "");
+  el.innerHTML = '<div class="die d' + die + '">' + value + '</div>' +
+    '<div class="lbl">' + (side === 0 ? "Tuo Gig" : "Gig bot") + " \u00b7 d" + die + "</div>";
+  document.body.appendChild(el);
+  var dieEl = el.querySelector(".die");
+  var started = Date.now();
+  VIS.dieTimer = setInterval(function () {
+    if (VIS.paused) return;
+    var t = (Date.now() - started) / dur;
+    if (t >= 0.72) {
+      dieEl.textContent = value;
+      clearInterval(VIS.dieTimer); VIS.dieTimer = null;
+    } else dieEl.textContent = 1 + Math.floor(Math.random() * die);
+  }, 70);
+  var dx = 0, dy = 0;
+  if (targetRect) {
+    dx = (targetRect.left + targetRect.width / 2) - window.innerWidth / 2;
+    dy = (targetRect.top + targetRect.height / 2) - window.innerHeight * 0.42;
+  }
+  var anim = el.animate([
+    { transform: "translate(-50%,-50%) translate(-160px,-190px) rotate(-260deg) scale(.55)", opacity: 0 },
+    { transform: "translate(-50%,-50%) translate(-50px,-60px) rotate(120deg) scale(1.12)", opacity: 1, offset: 0.34 },
+    { transform: "translate(-50%,-50%) translate(28px,26px) rotate(-38deg) scale(.94)", opacity: 1, offset: 0.58 },
+    { transform: "translate(-50%,-50%) translate(0,0) rotate(0deg) scale(1.18)", opacity: 1, offset: 0.76 },
+    { transform: "translate(-50%,-50%) translate(0,0) rotate(0deg) scale(1)", opacity: 1, offset: 0.86 },
+    { transform: "translate(-50%,-50%) translate(" + dx + "px," + dy + "px) rotate(24deg) scale(.34)", opacity: 0 }
+  ], { duration: dur, easing: "cubic-bezier(.2,.85,.3,1)", fill: "forwards" });
+  var done = function () {
+    if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
+    el.remove();
+  };
+  if (anim.finished && anim.finished.then) anim.finished.then(done).catch(done);
+  else setTimeout(done, dur + 60);
+}
 function animateEvent(ev, before) {
   if (!ev || typeof document === "undefined" || visReducedMotion()) return;
   before = before || { uid: {}, zone: {}, spent: {} };
@@ -2757,12 +2903,22 @@ function animateEvent(ev, before) {
       var gz = document.querySelector('[data-zone="gigs-' + side + '"]');
       var chips = gz ? gz.querySelectorAll(".sim-gig") : [];
       var chip = chips[chips.length - 1];
+      var gigSide = ev.side != null ? ev.side : side;
+      var lastGig = S.players[gigSide].gigs[S.players[gigSide].gigs.length - 1];
+      animateDieRoll(ev.die || (lastGig && lastGig.die) || 6,
+                     ev.value != null ? ev.value : (lastGig && lastGig.value),
+                     gigSide, ev.human,
+                     chip ? chip.getBoundingClientRect() : null);
       if (chip) chip.animate(
-        [{ transform: "translateY(-70px) rotate(-320deg) scale(.4)", opacity: 0 },
-         { transform: "translateY(8px) rotate(24deg) scale(1.35)", opacity: 1, offset: 0.62 },
-         { transform: "translateY(0) rotate(0deg) scale(1)", opacity: 1 }],
-        { duration: Math.min(950, Math.max(450, visDelay() * 0.72)),
+        [{ transform: "scale(.4)", opacity: 0 },
+         { transform: "scale(1.35)", opacity: 1, offset: 0.75 },
+         { transform: "scale(1)", opacity: 1 }],
+        { duration: Math.min(1300, Math.max(650, visDelay() * 0.9)),
           easing: "cubic-bezier(.2,.9,.3,1.2)" });
+      break;
+    }
+    case "firstroll": {
+      animateDieRoll(20, ev.winner === 0 ? ev.youRoll : ev.botRoll, ev.winner, false, null);
       break;
     }
     case "mulligan": {
@@ -2794,12 +2950,40 @@ function animateEvent(ev, before) {
       if (now) pulseEl(now.el);
   }
 }
+function updateSimViewport() {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+  var vv = window.visualViewport;
+  var h = Math.round((vv && vv.height) || window.innerHeight || 0);
+  var w = Math.round((vv && vv.width) || window.innerWidth || 0);
+  if (h > 0) document.documentElement.style.setProperty("--sim-vh", h + "px");
+  if (w > 0) document.documentElement.style.setProperty("--sim-vw", w + "px");
+}
 function renderSim() {
   if (typeof document === "undefined") return;
   var el = document.getElementById("simRoot");
   if (!el) return;
+  updateSimViewport();
+  document.documentElement.classList.toggle("sim-playing", !!S);
   if (document.body) document.body.classList.toggle("sim-playing", !!S);
+  if (S && typeof window !== "undefined" && window.scrollY) window.scrollTo(0, 0);
   el.innerHTML = S ? boardHtml() : setupHtml();
+  if (S && S.pending && (S.pending.type === "firstChoice" ||
+      S.pending.type === "firstBotChoice") && !visReducedMotion()) {
+    el.querySelectorAll("[data-roll-die]").forEach(function (dieEl) {
+      var finalVal = +dieEl.dataset.rollDie;
+      var ticks = 0;
+      var iv = setInterval(function () {
+        if (!document.body.contains(dieEl)) { clearInterval(iv); return; }
+        if (VIS.paused) return;
+        ticks++;
+        if (ticks >= 14) {
+          dieEl.textContent = finalVal;
+          dieEl.classList.remove("rolling");
+          clearInterval(iv);
+        } else dieEl.textContent = 1 + Math.floor(Math.random() * 20);
+      }, 75);
+    });
+  }
   var logEl = el.querySelector(".sim-log");
   if (logEl) logEl.scrollTop = logEl.scrollHeight;
 }
@@ -2887,8 +3071,11 @@ function handleSimClick(ev) {
   /* Menu carta: tocco sullo sfondo fuori dal box lo chiude */
   var menuEl = document.getElementById("simMenu");
   if (menuEl && ev.target === menuEl) { uiSel = null; renderSim(); return; }
+  var trashEl = document.getElementById("simTrash");
+  if (trashEl && ev.target === trashEl) { uiDrawer = null; renderSim(); return; }
   /* Tocco durante un'animazione: la salta subito, senza bloccare l'input */
-  document.querySelectorAll(".sim-fly").forEach(function (el) { el.remove(); });
+  document.querySelectorAll(".sim-fly,.sim-dieroll").forEach(function (el) { el.remove(); });
+  if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
   var actEl = ev.target.closest("[data-sim-act]");
   var cardEl = ev.target.closest("[data-sim-card],[data-sim-legend]");
   if (actEl) {
@@ -2921,7 +3108,8 @@ function handleSimClick(ev) {
     var uidCard = cardEl.dataset.simCard || cardEl.dataset.simLegend;
     var known = S.cards[uidCard] && CARDS[S.cards[uidCard].n];
     if (!known) return;
-    if (S.pending || cardEl.dataset.simSide !== "0") {
+    if (S.pending || cardEl.dataset.simSide !== "0" ||
+        (ev.target.closest && ev.target.closest("#simTrash"))) {
       var root = document.getElementById("simRoot");
       var old = document.getElementById("simZoom"); if (old) old.remove();
       root.insertAdjacentHTML("beforeend", zoomCardHtml(uidCard));
@@ -2941,7 +3129,7 @@ function handleAction(act, el) {
     }
     if (!bot) { alert("Scegli il mazzo del bot."); return; }
     var firstVal = document.getElementById("simFirst").value;
-    newGame(you, bot, { first: firstVal === "random" ? null : +firstVal });
+    newGame(you, bot, firstVal === "random" ? {} : { first: +firstVal });
     renderSim();
     return;
   }
@@ -2959,6 +3147,10 @@ function handleAction(act, el) {
   if (act === "close-zoom") { closeZoom(); return; }
   if (act === "drawer") { uiDrawer = el.dataset.v || null; renderSim(); return; }
   if (!S) return;
+  if (act === "trash") { uiDrawer = "trash" + el.dataset.v; renderSim(); return; }
+  if (act === "trash-close") { uiDrawer = null; renderSim(); return; }
+  if (act === "first-choice") { chooseFirstPlayer(+el.dataset.v); renderSim(); return; }
+  if (act === "first-bot-ok") { chooseFirstPlayer(S.botFirstChoice); renderSim(); return; }
   if (act === "keep" || act === "mulligan") {
     if (act === "mulligan") doMulligan(0);
     if (botMulligan(1)) doMulligan(1);
@@ -3170,7 +3362,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v8";
+var SIM_CACHE = "cyberpunk-tcg-v10";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -3223,6 +3415,15 @@ function initSim() {
   catalog.cards.forEach(function (c) { CARDS[c.n] = c; });
   var root = document.getElementById("simRoot");
   if (root) root.addEventListener("click", handleSimClick);
+  updateSimViewport();
+  window.addEventListener("resize", updateSimViewport);
+  window.addEventListener("orientationchange", function () {
+    updateSimViewport(); setTimeout(updateSimViewport, 120); setTimeout(updateSimViewport, 400);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", updateSimViewport);
+    window.visualViewport.addEventListener("scroll", updateSimViewport);
+  }
   /* Swipe giù sullo zoom = chiudi; Esc = chiudi zoom/menu */
   var zoomTouchY = null;
   document.addEventListener("touchstart", function (ev) {
@@ -3237,6 +3438,7 @@ function initSim() {
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     if (closeZoom()) return;
+    if (document.getElementById("simTrash")) { uiDrawer = null; renderSim(); return; }
     if (document.getElementById("simMenu")) { uiSel = null; renderSim(); }
   });
   function loadArch() {
@@ -3266,7 +3468,10 @@ if (typeof module !== "undefined" && module.exports) {
     getVis: function () { return VIS; }, visBannerHtml: visBannerHtml,
     playCard: playCard, sellCard: sellCard, callLegend: callLegend,
     goSolo: goSolo, spendAbility: spendAbility, declareAttack: declareAttack,
-    gainGig: gainGig,
+    gainGig: gainGig, chooseFirstPlayer: chooseFirstPlayer,
+    applyFirstPlayer: applyFirstPlayer, botChooseFirst: botChooseFirst,
+    trashHtml: trashHtml, firstRollHtml: firstRollHtml,
+    setDrawer: function (d) { uiDrawer = d; },
     archetypeDeck: archetypeDeck, parseDecklist: parseDecklist,
     getState: function () { return S; },
     setState: function (s) { S = s; },
