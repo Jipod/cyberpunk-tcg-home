@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#07090f" />
+<link rel="manifest" href="manifest.webmanifest" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -239,6 +240,13 @@ ol.steps b{color:var(--text)}
 .warnbox{background:rgba(255,176,46,.09);border:1px solid rgba(255,176,46,.45);color:#ffd9a0;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:.93rem}
 footer{color:var(--faint);font-size:.8rem;text-align:center;padding:18px 16px 6px}
 footer a{color:var(--muted)}
+.statbar{height:10px;background:#141c33;border-radius:99px;overflow:hidden;margin:6px 0 4px}
+.statbar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--yellow));border-radius:99px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.handgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.handgrid figure{margin:0}
+.handgrid img{width:100%;border-radius:10px;display:block}
+.handgrid figcaption{font-size:.72rem;color:var(--muted);margin-top:4px;line-height:1.25}
 .hidden{display:none!important}
 .sheet-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,var(--bg2) 32%);padding:18px 0 2px;margin-top:6px}
 </style>
@@ -247,7 +255,7 @@ footer a{color:var(--muted)}
 <header class="top wrap">
   <div class="brand">
     <span class="logo">Cyberpunk <b>TCG</b></span>
-    <span class="sub">Collezione e deck, sul tuo iPhone</span>
+    <span class="sub">Collezione e deck, ovunque</span>
   </div>
   <div class="stats" aria-label="Statistiche collezione">
     <div class="stat hl"><div class="n" id="statCopies">0</div><div class="l">Copie</div></div>
@@ -306,7 +314,7 @@ footer a{color:var(--muted)}
         <li>Tocca <b>Condividi</b> (il quadrato con la freccia in su).</li>
         <li>Scegli <b>Aggiungi alla schermata Home</b> e conferma.</li>
       </ol>
-      <p class="small muted" style="margin:12px 0 0">Fallo <b>prima</b> di caricare la collezione: l'app dalla Home ha il suo archivio separato da Safari, e i dati restano solo sul tuo iPhone. Se hai già inserito carte in Safari, esporta il backup da <b>Dati</b> e reimportalo nell'app dalla Home.</p>
+      <p class="small muted" style="margin:12px 0 0">Con l'<b>archivio online</b> (sezione Dati) collezione e deck si sincronizzano tra Home, Safari, iPad e PC: accedi con lo stesso account ovunque.</p>
     </div>
 
     <div class="panel">
@@ -325,6 +333,7 @@ footer a{color:var(--muted)}
   <section class="view" id="view-collection">
     <div class="panel">
       <h2>Collezione</h2>
+      <div id="collStats"></div>
       <div class="filters">
         <input type="search" id="q" placeholder="Cerca per nome o codice…" autocomplete="off" />
         <div class="filter-row">
@@ -385,8 +394,19 @@ footer a{color:var(--muted)}
       <ol class="steps">
         <li>Apri il link dell'app in <b>Safari</b> (non dentro altre app).</li>
         <li>Tocca <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>.</li>
-        <li>Da quel momento apri sempre l'icona sulla Home: è lì che vivono i tuoi dati.</li>
+        <li>Accedi all'archivio online in <b>Dati</b>: ritroverai gli stessi dati su ogni dispositivo.</li>
       </ol>
+    </div>
+
+    <div class="panel">
+      <h3>Funzionamento offline</h3>
+      <p class="small muted" style="margin-top:0">L'app e il catalogo restano disponibili senza connessione. Qui puoi scaricare in anticipo anche le immagini delle carte: quelle già viste vengono comunque conservate automaticamente.</p>
+      <div class="small muted" id="offlineStatus">Controllo spazio offline…</div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn primary" type="button" data-action="offline-mine">Immagini delle mie carte</button>
+        <button class="btn" type="button" data-action="offline-all">Tutto il catalogo</button>
+      </div>
+      <div class="progress" id="offlineProgress"><i></i></div>
     </div>
 
     <div class="panel">
@@ -634,7 +654,131 @@ function fillFilterOptions() {
   }).join("");
   fType.value = keep.t; fColor.value = keep.c; fSet.value = keep.s;
 }
+
+/* ---------- Statistiche collezione ---------- */
+function pct(n, d) { return d ? Math.round(n / d * 100) : 0; }
+function statBar(label, n, d) {
+  return '<div class="kv"><span>' + esc(label) + '</span><b>' + n + '/' + d + ' · ' + pct(n, d) + '%</b></div>' +
+    '<div class="statbar"><i style="width:' + pct(n, d) + '%"></i></div>';
+}
+function collectionStatsData() {
+  var byPrint = ownedByPrint();
+  var ownedCards = CATALOG.cards.filter(function (c) { return ownedQtyCard(c, byPrint) > 0; });
+  var missing = CATALOG.cards.filter(function (c) { return ownedQtyCard(c, byPrint) === 0; });
+  var sets = {};
+  CATALOG.cards.forEach(function (c) {
+    var seen = {};
+    (c.p || []).forEach(function (pr) {
+      if (seen[pr.s]) return; seen[pr.s] = true;
+      if (!sets[pr.s]) sets[pr.s] = { name: pr.sn || pr.s, total: 0, owned: 0 };
+      sets[pr.s].total++;
+      if (ownedQtyCard(c, byPrint) > 0) sets[pr.s].owned++;
+    });
+  });
+  var rarities = {};
+  DB.owned.forEach(function (o) {
+    var hit = printById[o.cardId];
+    var r = hit ? (hit.print.r || "—") : "—";
+    rarities[r] = (rarities[r] || 0) + o.quantity;
+  });
+  var dupes = ownedCards.map(function (c) { return { card: c, qty: ownedQtyCard(c, byPrint) }; })
+    .filter(function (r) { return r.qty > 3; })
+    .sort(function (a, b) { return b.qty - a.qty || a.card.name.localeCompare(b.card.name); });
+  var foil = DB.owned.filter(function (o) { return o.finish === "foil"; })
+    .reduce(function (sum, o) { return sum + o.quantity; }, 0);
+  return { ownedCards: ownedCards, missing: missing, sets: sets, rarities: rarities, dupes: dupes, foil: foil };
+}
+function renderCollectionStats() {
+  var el = document.getElementById("collStats");
+  if (!el) return;
+  var d = collectionStatsData();
+  var setHtml = Object.keys(d.sets).sort().map(function (code) {
+    var st = d.sets[code];
+    return statBar(code + " — " + st.name, st.owned, st.total);
+  }).join("");
+  var rarityHtml = Object.keys(d.rarities).sort(function (a, b) { return d.rarities[b] - d.rarities[a]; })
+    .map(function (r) { return esc(r) + " <b>" + d.rarities[r] + "</b>"; }).join(" · ");
+  var dupeHtml = d.dupes.length
+    ? d.dupes.slice(0, 8).map(function (r) {
+        return '<div class="kv"><span>' + esc(r.card.name) + '</span><b>×' + r.qty + ' (' + (r.qty - 3) + ' scambiabili)</b></div>';
+      }).join("")
+    : '<div class="small muted">Nessun doppione oltre le 3 copie utili in un deck.</div>';
+  el.innerHTML =
+    '<div class="small muted" style="margin-bottom:4px">Completamento catalogo</div>' +
+    statBar("Carte uniche possedute", d.ownedCards.length, CATALOG.cards.length) +
+    '<div class="kv"><span>Mancanti</span><b>' + d.missing.length + '</b></div>' +
+    '<div class="kv"><span>Copie foil</span><b>' + d.foil + '</b></div>' +
+    '<h3 style="margin-top:16px">Completamento per set</h3>' + setHtml +
+    (rarityHtml ? '<h3 style="margin-top:16px">Copie per rarità</h3><div class="small muted">' + rarityHtml + '</div>' : "") +
+    '<h3 style="margin-top:16px">Doppioni scambiabili (oltre 3 copie)</h3>' + dupeHtml +
+    '<div class="btnrow" style="margin-top:12px">' +
+      '<button class="btn" type="button" data-action="copy-dupes">Copia doppioni</button>' +
+      '<button class="btn" type="button" data-action="copy-missing">Copia mancanti</button>' +
+    '</div><hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:18px 0 4px" />';
+}
+
+/* ---------- Offline: immagini in cache ---------- */
+var OFFLINE_CACHE = "cyberpunk-tcg-v1";
+function updateOfflineStatus() {
+  var el = document.getElementById("offlineStatus");
+  if (!el) return;
+  var base = ("serviceWorker" in navigator)
+    ? "App salvata per l'uso offline su questo dispositivo."
+    : "Questo browser non supporta la cache offline dell'app.";
+  if (navigator.storage && navigator.storage.estimate) {
+    navigator.storage.estimate().then(function (est) {
+      var mb = est && est.usage ? (est.usage / 1048576).toFixed(1) : "0";
+      el.textContent = base + " Spazio usato dai dati dell'app: circa " + mb + " MB.";
+    }).catch(function () { el.textContent = base; });
+  } else el.textContent = base;
+}
+function cacheCardImages(scope) {
+  if (!("caches" in window)) { toast("Cache offline non disponibile in questo browser."); return; }
+  var urls = {};
+  function addPrint(pr) { var u = printImg(pr); if (u) urls[u] = true; }
+  if (scope === "all") {
+    CATALOG.cards.forEach(function (c) { (c.p || []).forEach(addPrint); });
+  } else {
+    DB.owned.forEach(function (o) { var hit = printById[o.cardId]; if (hit) addPrint(hit.print); });
+    DB.decks.forEach(function (deck) {
+      deck.cards.forEach(function (e) {
+        var card = cardByNumber[e.cardNumber];
+        if (card) (card.p || []).forEach(addPrint);
+      });
+    });
+  }
+  var list = Object.keys(urls);
+  if (!list.length) { toast("Nessuna immagine da scaricare: aggiungi prima qualche carta."); return; }
+  var bar = document.querySelector("#offlineProgress i");
+  var status = document.getElementById("offlineStatus");
+  var done = 0, failed = 0, idx = 0;
+  toast("Scarico " + list.length + " immagini per l'offline…");
+  caches.open(OFFLINE_CACHE).then(function (cache) {
+    function next() {
+      if (idx >= list.length) {
+        if (bar) bar.style.width = "100%";
+        toast("Offline pronto: " + (list.length - failed) + "/" + list.length + " immagini salvate.");
+        updateOfflineStatus();
+        return;
+      }
+      var url = list[idx++];
+      cache.match(url).then(function (hit) {
+        if (hit) { done++; }
+        return hit ? null : fetch(url, { mode: "no-cors" }).then(function (res) { return cache.put(url, res); })
+          .then(function () { done++; }).catch(function () { failed++; });
+      }).then(function () {
+        var n = done + failed;
+        if (bar) bar.style.width = Math.round(n / list.length * 100) + "%";
+        if (status) status.textContent = "Download immagini offline: " + n + "/" + list.length + "…";
+        next();
+      });
+    }
+    next();
+  });
+}
+
 function renderCollection() {
+  renderCollectionStats();
   var q = document.getElementById("q").value;
   var filters = {
     type: document.getElementById("fType").value || null,
@@ -961,6 +1105,67 @@ function zoneSection(deck, title, entries, countLabel) {
     (entries.length ? entries.map(function (e) { return deckEntryRow(deck, e); }).join("")
       : '<div class="small muted" style="padding:4px 0 8px">Vuota.</div>');
 }
+
+/* ---------- Test mano iniziale ---------- */
+var handTest = { deckId: null, size: 6, hand: [], library: [], mulligans: 0 };
+function shuffledMain(deck) {
+  var cards = [];
+  deck.cards.filter(function (e) { return e.zone === "main"; }).forEach(function (e) {
+    var card = cardByNumber[e.cardNumber];
+    for (var i = 0; i < e.quantity; i++) if (card) cards.push(card);
+  });
+  for (var j = cards.length - 1; j > 0; j--) {
+    var k = Math.floor(Math.random() * (j + 1));
+    var tmp = cards[j]; cards[j] = cards[k]; cards[k] = tmp;
+  }
+  return cards;
+}
+function drawHand(deck, isMulligan) {
+  var lib = shuffledMain(deck);
+  handTest.deckId = deck.id;
+  handTest.hand = lib.slice(0, handTest.size);
+  handTest.library = lib.slice(handTest.size);
+  handTest.mulligans = isMulligan ? handTest.mulligans + 1 : 0;
+}
+function probAtLeastOne(total, copies, draws) {
+  if (!total || !copies || !draws) return 0;
+  draws = Math.min(draws, total);
+  var miss = 1;
+  for (var i = 0; i < draws; i++) miss *= (total - copies - i) / (total - i);
+  return Math.max(0, Math.min(1, 1 - miss));
+}
+function handToolsHtml(deck, a) {
+  var total = a.mainCount;
+  var probRows = a.main.slice().sort(function (x, y) { return y.quantity - x.quantity || x.card.name.localeCompare(y.card.name); })
+    .map(function (e) {
+      var p = Math.round(probAtLeastOne(total, e.quantity, handTest.size) * 100);
+      return '<div class="kv"><span>' + esc(e.card.name) + ' ×' + e.quantity + '</span><b>' + p + '%</b></div>';
+    }).join("");
+  var handHtml = "";
+  if (handTest.deckId === deck.id && handTest.hand.length) {
+    handHtml = '<div class="handgrid">' + handTest.hand.map(function (card) {
+      var img = cardImg(card);
+      return '<figure>' + (img ? '<img src="' + esc(img) + '" alt="' + esc(card.name) + '" loading="lazy" />' : "") +
+        '<figcaption>' + esc(card.name) + (card.cost != null ? " · costo " + card.cost : "") + '</figcaption></figure>';
+    }).join("") + '</div>' +
+    '<div class="small muted" style="margin-top:10px">In mano ' + handTest.hand.length + ' carte · nel deck ' + handTest.library.length +
+      (handTest.mulligans ? ' · mulligan ' + handTest.mulligans : "") + '</div>';
+  }
+  return '<div class="panel"><h3>Test mano iniziale</h3>' +
+    '<p class="small muted" style="margin-top:0">Pesca mani di prova dal main deck e controlla le probabilità di vedere ogni carta nella mano iniziale.</p>' +
+    '<label class="flabel" for="handSize">Carte in mano</label>' +
+    '<select id="handSize">' + [5, 6, 7].map(function (n) {
+      return '<option value="' + n + '"' + (handTest.size === n ? " selected" : "") + '>' + n + ' carte</option>';
+    }).join("") + '</select>' +
+    '<div class="btnrow" style="margin-top:12px">' +
+      '<button type="button" class="btn primary" data-action="hand-draw">Pesca mano</button>' +
+      '<button type="button" class="btn" data-action="hand-mulligan">Mulligan</button>' +
+      '<button type="button" class="btn cyan" data-action="hand-draw-one">Pesca 1</button>' +
+    '</div>' + handHtml +
+    (probRows ? '<h3 style="margin-top:16px">Probabilità in mano iniziale (' + handTest.size + ' carte su ' + total + ')</h3>' + probRows : "") +
+    '</div>';
+}
+
 function renderDeckDetail(wrap, deck) {
   var a = analyzeDeck(deck);
   var colors = ["red", "blue", "green", "yellow"].filter(function (c) {
@@ -1027,6 +1232,7 @@ function renderDeckDetail(wrap, deck) {
     '<div class="panel"><h3>Statistiche main deck</h3>' +
       '<div class="small muted">Curva dei costi</div>' + curveHtml +
       (breakdown ? '<div class="small muted" style="margin-top:10px">' + esc(breakdown) + "</div>" : "") + "</div>" +
+    handToolsHtml(deck, a) +
     '<div class="panel"><h3>Decklist</h3>' +
       '<div class="btnrow"><button type="button" class="btn primary" data-action="copy-decklist">Copia decklist</button>' +
       '<button type="button" class="btn" data-action="download-decklist">Scarica .txt</button></div>' +
@@ -1797,7 +2003,7 @@ function showView(name) {
   document.querySelectorAll("nav.bottom button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name); });
   window.scrollTo({ top: 0 });
   if (name === "decks") renderDecks();
-  if (name === "data") renderData();
+  if (name === "data") { renderData(); updateOfflineStatus(); }
   if (name === "collection") renderCollection();
 }
 function renderAll() { renderStats(); renderRecent(); renderCollection(); renderDecks(); renderData(); }
@@ -1923,6 +2129,28 @@ document.addEventListener("click", function (ev) {
       return r.missing + "x " + r.card.name + " (" + r.card.n + ")";
     }).join("\n"), "Lista da recuperare copiata.");
   }
+  else if (action === "copy-dupes") {
+    var dd = collectionStatsData();
+    copyText("Doppioni scambiabili:\n" + (dd.dupes.length ? dd.dupes.map(function (r) {
+      return (r.qty - 3) + "x " + r.card.name + " (" + r.card.n + ") — ne ho " + r.qty;
+    }).join("\n") : "Nessuno"), "Doppioni copiati.");
+  }
+  else if (action === "copy-missing") {
+    var dm = collectionStatsData();
+    copyText("Carte mancanti (" + dm.missing.length + "):\n" + dm.missing.map(function (c) {
+      return c.name + " (" + c.n + ")";
+    }).join("\n"), "Mancanti copiate.");
+  }
+  else if (action === "offline-mine") cacheCardImages("mine");
+  else if (action === "offline-all") cacheCardImages("all");
+  else if (action === "hand-draw" && deck) { drawHand(deck, false); renderDecks(); }
+  else if (action === "hand-mulligan" && deck) { drawHand(deck, true); renderDecks(); }
+  else if (action === "hand-draw-one" && deck) {
+    if (handTest.deckId !== deck.id || !handTest.hand.length) drawHand(deck, false);
+    else if (handTest.library.length) handTest.hand.push(handTest.library.shift());
+    else toast("Deck esaurito.");
+    renderDecks();
+  }
   else if (action === "duplicate-deck" && deck) {
     var copy = JSON.parse(JSON.stringify(deck));
     copy.id = uid(); copy.name = deck.name + " (copia)";
@@ -1964,6 +2192,11 @@ document.addEventListener("input", function (ev) {
 });
 document.addEventListener("change", function (ev) {
   if (["fType", "fColor", "fSet"].indexOf(ev.target.id) >= 0) { collState.limit = 60; renderCollection(); }
+  else if (ev.target.id === "handSize") {
+    handTest.size = parseInt(ev.target.value, 10) || 6;
+    handTest.hand = []; handTest.library = []; handTest.deckId = null;
+    renderDecks();
+  }
 });
 
 /* ---------- Init ---------- */
@@ -1976,8 +2209,12 @@ function init() {
   if (!storageOK) document.getElementById("storageWarn").classList.remove("hidden");
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
   fillFilterOptions();
   renderAll();
+  updateOfflineStatus();
   initCloud();
 
   document.getElementById("btnLive").addEventListener("click", startLiveScanner);
