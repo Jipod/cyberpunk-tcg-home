@@ -459,7 +459,7 @@ function primaryPrint(card) {
   });
   return prints[0];
 }
-function printImg(print) { if (!print || !print.img) return null; if (print.img === "MS01-024-a1.webp" || print.img === "MS01-109-a1.webp") return null; return "assets/cards/" + print.img; }
+function printImg(print) { if (!print || !print.img) return null; if (/^https?:\/\//.test(print.img)) return print.img; return "https://img.deckodex.com/" + print.img; }
 function cardImg(card) { var p = primaryPrint(card); return p ? printImg(p) : null; }
 
 /* ---------- Quantità possedute ---------- */
