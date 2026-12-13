@@ -228,6 +228,7 @@ function newGame(youSpec, botSpec, opts) {
     log: [], pending: null, attack: null, queue: [], startedAt: Date.now(),
     youDeckName: youSpec.name, botDeckName: botSpec.name
   };
+  BOTSEQ = null;
   S.players = [newPlayer("Tu", false, youSpec), newPlayer("Bot", true, botSpec)];
   S.players.forEach(function (pl) {
     shuffle(pl.legends);
@@ -266,9 +267,14 @@ function applyFirstPlayer(first) {
   saveSim();
 }
 function botChooseFirst() {
-  var costs = S.players[1].hand.map(function (id) { return CARDS[S.cards[id].n].cost || 0; });
-  var avg = costs.reduce(function (a, b) { return a + b; }, 0) / Math.max(1, costs.length);
-  return avg <= 2.6 ? 1 : 0;
+  /* Inizia chi ha mano curva/sellabile: il primo turno ha 1 sola Legend
+     utilizzabile, quindi una mano pesante preferisce andare secondo. */
+  var score = botHandScore(1);
+  var cheap = S.players[1].hand.filter(function (id) {
+    var c = CARDS[S.cards[id].n];
+    return c.type === "Unit" && (c.cost || 9) <= 3;
+  }).length;
+  return score >= 26 && cheap >= 1 ? 1 : 0;
 }
 function chooseFirstPlayer(first) { applyFirstPlayer(first); return S; }
 function saveSim() {
@@ -521,15 +527,264 @@ function applyTargetAction(step, cand) {
     log(cardOf(inst).name + " non può attaccare fino al prossimo turno di " + pname(step.p) + ".");
   }
 }
+/* ---------- Cervello del bot: valutazione e scelte sensate ----------
+   Il bot non "gioca tutto quello che può": valuta stato (Gig, race,
+   Street Cred, Eddies, mano, campo, Legends, minacce), protegge le
+   carte chiave, riserva risposte difensive e sceglie l'azione con
+   utilità maggiore a ogni passo. Profili per archetipo dai Legends. */
+var BOT_KEY_VALUE = {
+  "MS01-001": 7, "MS01-005A": 5, "MS01-011": 7, "MS01-013": 4,
+  "MS01-014": 5, "MS01-022": 7, "MS01-029": 7, "MS01-030": 7,
+  "MS01-041": 8, "MS01-042": 7, "MS01-046": 6, "MS01-048": 6,
+  "MS01-050": 5, "MS01-067": 5, "MS01-068": 5, "MS01-069": 5,
+  "MS01-072": 6, "MS01-073": 7, "MS01-074": 6, "MS01-079": 4,
+  "MS01-080": 5, "MS01-082": 5, "MS01-086": 6, "MS01-088": 7,
+  "MS01-089": 8, "MS01-093": 7, "MS01-098": 8, "MS01-100": 6,
+  "MS01-102": 4, "MS01-103": 6, "MS01-105": 6, "MS01-106": 6,
+  "MS01-117": 5, "MS01-118": 5, "MS01-123": 6, "MS01-131": 6,
+  "MS01-132": 4, "MS01-133": 6, "MS01-134": 6, "MS01-135": 5,
+  "MS01-136": 5, "MS01-137": 5, "MS01-138": 6, "MS01-140": 5,
+  "SD01-001": 5, "SD01-012": 5, "SD02-013": 5, "MS01-038": 5,
+  "MS01-039": 5, "MS01-040": 5, "SD01-011": 5
+};
+var BOT_REMOVAL = {
+  "MS01-029": 1, "MS01-030": 1, "MS01-034": 1, "MS01-098": 1,
+  "MS01-105": 1, "MS01-133": 1, "MS01-140": 1, "MS01-001": 1,
+  "MS01-016": 1, "SD02-003": 1, "MS01-041": 1
+};
+var BOT_QUICK_DEFENSE = {
+  "MS01-031": 1, "MS01-067": 1, "MS01-069": 1, "MS01-102": 1,
+  "MS01-103": 1, "MS01-132": 1, "MS01-136": 1
+};
+function botProfile(p) {
+  var codes = S.players[p].legends.map(function (l) { return l.n; });
+  function has(n) { return codes.indexOf(n) >= 0; }
+  if (has("MS01-106") && has("MS01-072"))
+    return { name: "BGB Alt/Hanako/Jackie", aggro: 0.45, control: 0.9, gear: 0.3, gig: 0.9, program: 1 };
+  if (has("MS01-073") && has("MS01-074"))
+    return { name: "GGR Jackie/Padre/V", aggro: 0.6, control: 0.75, gear: 0.55, gig: 0.95, program: 0.5 };
+  if (has("MS01-001") && has("SD02-013"))
+    return { name: "RRG Adam/Saburo/V", aggro: 0.85, control: 0.65, gear: 0.6, gig: 0.6, program: 0.45 };
+  if (has("MS01-001") && has("MS01-074"))
+    return { name: "RRG Adam/Padre/V", aggro: 0.8, control: 0.7, gear: 0.6, gig: 0.75, program: 0.45 };
+  if (has("MS01-001") && has("MS01-039"))
+    return { name: "RYY Adam/River", aggro: 0.8, control: 0.45, gear: 1, gig: 0.5, program: 0.35 };
+  if (has("MS01-040") && has("MS01-039"))
+    return { name: "Rogue/River", aggro: 0.7, control: 0.5, gear: 0.9, gig: 0.55, program: 0.4 };
+  if (has("SD01-012"))
+    return { name: "V Corporate/River", aggro: 0.65, control: 0.65, gear: 0.8, gig: 0.6, program: 0.65 };
+  return { name: "generico", aggro: 0.6, control: 0.6, gear: 0.6, gig: 0.6, program: 0.55 };
+}
+function botStealCount(pow) { return pow <= 0 ? 0 : 1 + Math.floor(pow / 10); }
+function botCardValue(p, c) {
+  if (!c) return 0;
+  var v = BOT_KEY_VALUE[c.n] || 0;
+  var kw = c.keywords || [];
+  if (c.type === "Unit") {
+    v += (c.power || 0) * 1.05 + (c.cost || 0) * 0.3;
+    if (kw.indexOf("Blocker") >= 0) v += 3.2;
+    if (kw.indexOf("Adrenaline") >= 0) v += 2.2;
+    if (triggerSegment(c, "Play")) v += 2;
+    if ((c.power || 0) >= 10) v += 2.5;
+  } else if (c.type === "Gear") {
+    v += (c.power || 0) * 1.5 + 1.5;
+    if (kw.indexOf("Blocker") >= 0) v += 2.5;
+    if (kw.indexOf("Adrenaline") >= 0) v += 2;
+    if (triggerSegment(c, "Spend")) v += 3;
+  } else if (c.type === "Program") {
+    v += 4 + (c.cost || 0) * 0.25;
+    if (BOT_REMOVAL[c.n]) v += 3;
+    if (kw.indexOf("Quick") >= 0) v += 2.5;
+  } else if (c.type === "Legend") {
+    v += 5 + (c.power || 0) * 0.6;
+  }
+  if (kw.indexOf("Sell") >= 0) v += 0.4;
+  return v;
+}
+function botUnitThreat(side, inst) {
+  if (!inst) return 0;
+  var c = cardOf(inst);
+  var pow = powerOf(side, inst);
+  var v = pow * 1.15 + (c.cost || 0) * 0.45 + (inst.gear || []).length * 2.2;
+  v += (BOT_KEY_VALUE[c.n] || 0) * 0.55;
+  if (hasKeyword(inst, "Blocker")) v += 3;
+  if (inst.isLegend) v += 4;
+  if (!inst.spent && pow > 0) v += 2 + (botStealCount(pow) - 1) * 4;
+  if (inst.spent) v -= 1.2;
+  if (c.n === "MS01-089" || c.n === "MS01-042" || c.n === "MS01-050") v += 3;
+  return Math.max(0, v);
+}
+function botFieldThreat(side) {
+  return S.players[side].field.reduce(function (s, f) {
+    return s + botUnitThreat(side, f);
+  }, 0);
+}
+function botRace(p) {
+  var mine = S.players[p].gigs.length, theirs = S.players[opp(p)].gigs.length;
+  return {
+    mine: mine, theirs: theirs,
+    /* Se il rivale inizia il prossimo turno a 7 Gig vince: a 6 Gig
+       guadagna il settimo, quindi vanno rubati almeno theirs-5 Gig. */
+    mustSteal: Math.max(0, theirs - 5),
+    closeToWin: mine >= 5, defendLead: mine >= 6,
+    behind: theirs - mine >= 2, ahead: mine - theirs >= 2
+  };
+}
+function botEval(p) {
+  var pl = S.players[p], rv = S.players[opp(p)];
+  var v = (pl.gigs.length - rv.gigs.length) * 24;
+  v += (streetCred(p) - streetCred(opp(p))) * 0.35;
+  v += botFieldThreat(p) - botFieldThreat(opp(p));
+  v += (pl.hand.length - rv.hand.length) * 2.6;
+  v += (pl.eddies.length - rv.eddies.length) * 1.4;
+  v += (pl.legends.filter(function (l) { return l.faceUp && !l.removed; }).length -
+        rv.legends.filter(function (l) { return l.faceUp && !l.removed; }).length) * 1.8;
+  if (pl.gigs.length >= 7) v += 500;
+  if (rv.gigs.length >= 7) v -= 500;
+  return v;
+}
+function botGigUtility(p, gigs) {
+  var prof = botProfile(p);
+  var counts = {}, vals = [];
+  gigs.forEach(function (g) { counts[g.value] = (counts[g.value] || 0) + 1; vals.push(g.value); });
+  var pairs = Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).length;
+  var v = gigs.length * 20 + vals.reduce(function (a, b) { return a + b; }, 0) * 0.32;
+  v += pairs * (4 + prof.gig * 5);
+  if (vals.indexOf(1) >= 0) v += prof.program > 0.7 ? 11 : 2.5;
+  if (vals.some(function (x) { return x >= 8; })) v += 3;
+  if (vals.some(function (x) { return x % 2 === 0; }) &&
+      vals.some(function (x) { return x % 2 === 1; })) v += 2;
+  var cred = vals.reduce(function (a, b) { return a + b; }, 0);
+  if (cred % 2 === 0) v += 1.6; // Field Operator / Memory Relapse
+  if (cred > streetCred(opp(p))) v += 1.5;
+  return v;
+}
+function botChooseGig(p) {
+  var pl = S.players[p];
+  var dice = pl.fixer.slice();
+  if (!dice.length) return null;
+  /* d20 per ultimo, salvo sia l'unico rimasto. */
+  var options = dice.length > 1 ? dice.filter(function (d) { return d !== 20; }) : dice;
+  var best = null, bestScore = -1e9;
+  options.forEach(function (die) {
+    var total = 0;
+    for (var value = 1; value <= die; value++) {
+      total += botGigUtility(p, pl.gigs.concat([{ die: die, value: value }]));
+    }
+    var score = total / die;
+    /* A parità di utilità preferisci conservare i dadi grandi per dopo,
+       ma a fine partita il valore atteso/Street Cred conta di più. */
+    score -= die * (pl.turns >= 5 ? 0.02 : 0.2);
+    if (score > bestScore) { bestScore = score; best = die; }
+  });
+  return best;
+}
+function botBestGigAdjust(p, mode, amount) {
+  var pl = S.players[p], best = null, bestGain = 0.01;
+  var base = botGigUtility(p, pl.gigs);
+  pl.gigs.forEach(function (g, idx) {
+    for (var d = -amount; d <= amount; d++) {
+      if (!d) continue;
+      if (mode === "increase" && d < 0) continue;
+      if (mode === "decrease" && d > 0) continue;
+      var copy = pl.gigs.map(function (x, j) {
+        return { die: x.die, value: j === idx ? Math.max(1, Math.min(x.die, x.value + d)) : x.value };
+      });
+      var gain = botGigUtility(p, copy) - base;
+      if (gain > bestGain) { bestGain = gain; best = { idx: idx, delta: d, gain: gain }; }
+    }
+  });
+  return best;
+}
+function botChoiceScore(p, opt) {
+  var label = (opt.label || "").toLowerCase();
+  var pl = S.players[p], rv = S.players[opp(p)];
+  var race = botRace(p);
+  var readyThreat = rv.field.filter(function (f) {
+      return !f.spent && !(f.cantAttackUntil != null &&
+        S.players[f.cantAttackOwner].turns < f.cantAttackUntil);
+    })
+    .reduce(function (m, f) { return Math.max(m, botUnitThreat(opp(p), f)); }, 0);
+  var drawM = label.match(/pesca (\d+)|draw (\d+)/);
+  if (drawM) return 4 + (+(drawM[1] || drawM[2])) * (pl.hand.length <= 3 ? 3.2 : 2.2);
+  if (/spend una unit rivale|spend a rival/.test(label))
+    return readyThreat ? 3 + readyThreat * 0.55 : -5;
+  if (/non può attaccare|can't attack/.test(label))
+    return readyThreat ? 2.5 + readyThreat * 0.6 + (race.theirs >= 5 ? 4 : 0) : -5;
+  if (/attaccare unit ready/.test(label)) {
+    var killable = rv.field.some(function (f) {
+      return !f.spent && pl.field.some(function (a) {
+        return canAttack(p, a) && powerOf(p, a, { attacking: true }) > powerOf(opp(p), f);
+      });
+    });
+    return killable ? 9 : 0.5;
+  }
+  if (/\+3 potenza|\+2 potenza/.test(label)) {
+    var crosses = pl.field.some(function (a) {
+      var pow = powerOf(p, a, { attacking: true });
+      return canAttack(p, a) && botStealCount(pow + 3) > botStealCount(pow);
+    });
+    return crosses ? 9 : 4;
+  }
+  if (/go solo/.test(label)) {
+    var solo = pl.legends.some(function (l) {
+      var c = CARDS[l.n];
+      return !l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0 &&
+             availableEddies(p) >= Math.max(1, (c.cost || 99) - 2);
+    });
+    return solo ? 8 : -2;
+  }
+  if (/sconfitta in combattimento|protezione/.test(label))
+    return pl.field.some(function (a) { return canAttack(p, a); }) ? 5 : 1;
+  if (/bottom-deck.*potenza 0/.test(label))
+    return rv.field.filter(function (f) { return powerOf(opp(p), f) === 0; }).length * 5;
+  if (/-4 potenza|-5 potenza/.test(label))
+    return rv.field.length ? 3 + rv.field.length * 1.5 : -3;
+  return opt.score || 0;
+}
 function botPickTarget(step, cands) {
-  // Sceglie il bersaglio più prezioso per azioni ostili, il migliore per i buff.
-  var scored = cands.map(function (cand) {
+  var p = step.p;
+  function score(cand) {
     var inst = findField(cand.side, cand.uid);
-    var val = inst ? powerOf(cand.side, inst) + (cardOf(inst).cost || 0) : 0;
-    if (step.action === "tempPow" && step.amount > 0) val = inst && !inst.spent ? val : val - 5;
-    return { cand: cand, val: val };
-  }).sort(function (a, b) { return b.val - a.val; });
-  return scored[0].cand;
+    if (step.action === "defeatGear") {
+      var gc = CARDS[S.cards[cand.uid].n];
+      var host = findField(cand.side, cand.hostUid);
+      return botCardValue(p, gc) + (host ? botUnitThreat(cand.side, host) * 0.3 : 0);
+    }
+    if (!inst) return -99;
+    var threat = botUnitThreat(cand.side, inst);
+    var pow = powerOf(cand.side, inst);
+    switch (step.action) {
+      case "defeat": case "bottom":
+        return cand.side === p ? -threat : threat +
+          (hasKeyword(inst, "Blocker") && !inst.spent ? 4 : 0) +
+          (!inst.spent && pow > 0 ? 2 : 0);
+      case "spend": case "spendCantReady": case "cantAttack":
+        return threat + (hasKeyword(inst, "Blocker") ? 4 : 0) + (!inst.spent ? 3 : -6) -
+          (inst.cantAttackUntil != null &&
+           S.players[inst.cantAttackOwner].turns < inst.cantAttackUntil ? 8 : 0);
+      case "tempPow":
+        if (step.amount > 0) {
+          var atkPow = powerOf(cand.side, inst, { attacking: true });
+          return (canAttack(cand.side, inst) ? 6 : -4) + threat * 0.4 +
+            (botStealCount(atkPow + step.amount) > botStealCount(atkPow) ? 7 : 0);
+        }
+        return threat + (!inst.spent ? 3 : 0) +
+          (botStealCount(pow + step.amount) < botStealCount(pow) ? 6 : 0);
+      case "ready":
+        return threat + (hasKeyword(inst, "Blocker") ? 4 : 0);
+      case "adrenaline":
+        return pow * 1.2 + (pow > 0 ? 4 : -6);
+      case "attackReady": {
+        var killable = S.players[opp(p)].field.some(function (t) {
+          return !t.spent && powerOf(p, inst, { attacking: true }) > powerOf(opp(p), t);
+        });
+        return threat + (killable ? 8 : -4);
+      }
+      default: return threat;
+    }
+  }
+  return cands.slice().sort(function (a, b) { return score(b) - score(a); })[0];
 }
 
 function adjustGig(p, gigIdx, delta, byPlayer) {
@@ -577,8 +832,19 @@ function stealGigs(p, count, attackerInst) {
 }
 function botAutoPick(pend) {
   var p = pend.p, pl = S.players[p];
+  function pickScore(id) {
+    var c = CARDS[S.cards[id].n];
+    var v = botCardValue(p, c);
+    if (pend.action === "playFreeUnit") v += (c.power || 0) * 0.8;
+    if (c.type === "Unit" && (c.cost || 0) <= availableEddies(p) + 2) v += 3;
+    if (c.type === "Gear" && !pl.field.length) v -= 5;
+    if (BOT_REMOVAL[c.n] && S.players[opp(p)].field.length) v += 4;
+    var inHand = pl.hand.filter(function (x) { return S.cards[x].n === c.n; }).length;
+    if (inHand >= 2) v -= 4;
+    return v;
+  }
   var opts = pend.options.slice().sort(function (a, b) {
-    return (CARDS[S.cards[b.uid].n].cost || 0) - (CARDS[S.cards[a.uid].n].cost || 0);
+    return pickScore(b.uid) - pickScore(a.uid);
   });
   var id = opts[0].uid;
   if (pend.action === "trashToHand") {
@@ -659,7 +925,7 @@ function executeStep(step) {
     case "choice": {
       if (pl.isBot) {
         var best = step.options.slice().sort(function (a, b) {
-          return (b.score || 0) - (a.score || 0);
+          return botChoiceScore(p, b) - botChoiceScore(p, a);
         })[0];
         log("Bot sceglie: " + best.label);
         S.queue = best.steps.concat(S.queue);
@@ -691,12 +957,8 @@ function executeStep(step) {
       var ownGigs = pl.gigs;
       if (!ownGigs.length) { log("Nessun Gig da modificare."); break; }
       if (pl.isBot) {
-        var idx = 0;
-        ownGigs.forEach(function (g, j) {
-          if (step.mode === "decrease" ? g.value > ownGigs[idx].value
-                                       : g.value < ownGigs[idx].value) idx = j;
-        });
-        adjustGig(p, idx, step.mode === "decrease" ? -step.amount : step.amount, p);
+        var adjBest = botBestGigAdjust(p, step.mode, step.amount);
+        if (adjBest) adjustGig(p, adjBest.idx, adjBest.delta, p);
       } else {
         S.pending = { type: "gigAdjust", p: p, step: step };
       }
@@ -725,7 +987,7 @@ function executeStep(step) {
         if (!f.length) return;
         if (S.players[side].isBot) {
           var weakest = f.slice().sort(function (a, b) {
-            return powerOf(side, a) - powerOf(side, b);
+            return botUnitThreat(side, a) - botUnitThreat(side, b);
           })[0];
           defeatUnit(side, weakest, "Live with the Aftermath");
         } else {
@@ -763,7 +1025,7 @@ function executeStep(step) {
       if (!opts3.length) { log("Nessuna Unit valida nel trash."); break; }
       if (pl.isBot) {
         opts3.sort(function (a, b) {
-          return (CARDS[S.cards[b].n].power || 0) - (CARDS[S.cards[a].n].power || 0);
+          return botCardValue(p, CARDS[S.cards[b].n]) - botCardValue(p, CARDS[S.cards[a].n]);
         }).slice(0, step.count).forEach(function (id) { playUnitFromTrash(p, id); });
       } else {
         S.pending = { type: "pickCard", p: p, label: "Gioca gratis dal trash (fino a " + step.count + ")",
@@ -774,20 +1036,20 @@ function executeStep(step) {
     }
     case "setGigValue": {
       if (pl.isBot) {
-        // Crea una value-pair se possibile, altrimenti alza il Gig più basso.
-        var done = false;
-        pl.gigs.forEach(function (g) {
-          pl.gigs.forEach(function (h) {
-            if (!done && g !== h && g.value < h.value && h.value <= g.die) {
-              g.value = h.value; done = true;
-              log("Bot imposta un Gig a " + h.value + " (value-pair).");
-            }
+        var bestSet = null, bestSetGain = 0.01, baseUtil = botGigUtility(p, pl.gigs);
+        pl.gigs.forEach(function (g, idx) {
+          pl.gigs.concat(S.players[opp(p)].gigs).forEach(function (h) {
+            if (h.value > g.die || h.value === g.value) return;
+            var copy = pl.gigs.map(function (x, j) {
+              return { die: x.die, value: j === idx ? h.value : x.value };
+            });
+            var gain = botGigUtility(p, copy) - baseUtil;
+            if (gain > bestSetGain) { bestSetGain = gain; bestSet = { idx: idx, value: h.value }; }
           });
         });
-        if (!done && pl.gigs.length) {
-          var lowG = pl.gigs.slice().sort(function (a, b) { return a.value - b.value; })[0];
-          lowG.value = lowG.die;
-          log("Bot imposta un Gig al massimo (" + lowG.die + ").");
+        if (bestSet) {
+          pl.gigs[bestSet.idx].value = bestSet.value;
+          log("Bot imposta un Gig a " + bestSet.value + ".");
         }
         if (valuePairs(p) > 0 && step.drawOnPair) drawCards(p, 1);
       } else {
@@ -800,12 +1062,20 @@ function executeStep(step) {
       var mine = pl.gigs, theirs = S.players[opp(p)].gigs;
       if (!mine.length || !theirs.length) break;
       if (pl.isBot) {
-        var myLow = mine.slice().sort(function (a, b) { return a.value - b.value; })[0];
-        var thHigh = theirs.slice().sort(function (a, b) { return b.value - a.value; })[0];
-        if (thHigh.value > myLow.value) {
-          mine.splice(mine.indexOf(myLow), 1); theirs.splice(theirs.indexOf(thHigh), 1);
-          mine.push(thHigh); theirs.push(myLow);
-          log("Bot scambia un Gig " + myLow.value + " con un Gig " + thHigh.value + ".");
+        var bestSwap = null, bestSwapGain = 0.5, baseU = botGigUtility(p, mine);
+        mine.forEach(function (g, gi) {
+          theirs.forEach(function (h, hi) {
+            var copy = mine.map(function (x, j) { return j === gi ? h : x; });
+            var rivalCopy = theirs.map(function (x, j) { return j === hi ? g : x; });
+            var gain = botGigUtility(p, copy) - baseU -
+              (botGigUtility(opp(p), rivalCopy) - botGigUtility(opp(p), theirs)) * 0.7;
+            if (gain > bestSwapGain) { bestSwapGain = gain; bestSwap = { gi: gi, hi: hi }; }
+          });
+        });
+        if (bestSwap) {
+          var myG = mine[bestSwap.gi], thG = theirs[bestSwap.hi];
+          mine[bestSwap.gi] = thG; theirs[bestSwap.hi] = myG;
+          log("Bot scambia un Gig " + myG.value + " con un Gig " + thG.value + ".");
         }
       } else S.pending = { type: "swapGigs", p: p };
       break;
@@ -1095,7 +1365,9 @@ executeStep = function (step) {
       });
       if (!opts.length) { log("Yorinobu: nessuna Unit valida in mano/trash."); break; }
       if (pl.isBot) {
-        opts.sort(function (a, b) { return (CARDS[S.cards[b].n].power || 0) - (CARDS[S.cards[a].n].power || 0); });
+        opts.sort(function (a, b) {
+          return botCardValue(p, CARDS[S.cards[b].n]) - botCardValue(p, CARDS[S.cards[a].n]);
+        });
         playFreeUnit(p, opts[0]);
       } else {
         S.pending = { type: "pickCard", p: p, label: "Yorinobu: gioca gratis una Unit (costo ≤4) da mano o trash",
@@ -1167,7 +1439,9 @@ executeStep = function (step) {
     }
     case "mamanBrigitte": {
       var progs = pl.hand.filter(function (id) { return CARDS[S.cards[id].n].type === "Program"; });
-      progs.slice(0, 2).forEach(function (id) {
+      progs.sort(function (a, b) {
+        return botCardValue(p, CARDS[S.cards[a].n]) - botCardValue(p, CARDS[S.cards[b].n]);
+      }).slice(0, 2).forEach(function (id) {
         pl.hand = pl.hand.filter(function (x) { return x !== id; });
         pl.trash.push(id);
       });
@@ -1245,6 +1519,7 @@ function startTurn(p) {
   pl.turns++;
   pl.soldThisTurn = false;
   pl.calledThisTurn = false;
+  pl.programPlayedThisTurn = false;
   pl.yorinobuDrew = false;
   pl.johnnyReadied = false;
   pl.appetite = false; pl.safetyOverride = false; pl.rebootOptics = false;
@@ -1290,9 +1565,7 @@ function startTurn(p) {
   // Gain Gig: scegli un dado (d20 per ultimo)
   if (pl.fixer.length) {
     if (pl.isBot) {
-      var order = [12, 10, 8, 6, 4, 20];
-      var die = order.filter(function (d) { return pl.fixer.indexOf(d) >= 0; })[0];
-      gainGig(p, die);
+      gainGig(p, botChooseGig(p));
     } else if (pl.fixer.length === 1) {
       gainGig(p, pl.fixer[0]);
     } else {
@@ -1377,6 +1650,7 @@ function playCard(p, uidCard, equipTargetUid) {
                       card.n !== "MS01-088",
                  gear: [], tempPow: 0,
                  canAttackUnitsLag: card.n === "MS01-088" };
+    inst.playedTurn = pl.turns;
     pl.field.push(inst);
     log(pname(p) + " gioca " + card.name + " (" + cost + " €$, potenza " + powerOf(p, inst) + ").");
     emitVis("play", whoVerb(p, "Il bot gioca ", "Giochi ") + card.name + " (" + cost +
@@ -1393,6 +1667,7 @@ function playCard(p, uidCard, equipTargetUid) {
     emitVis("equip", whoVerb(p, "Il bot equipaggia ", "Equipaggi ") + card.name + " a " +
       CARDS[host.n].name + ".", uidCard, equipTargetUid, null, !isBotSide(p));
   } else if (card.type === "Program") {
+    pl.programPlayedThisTurn = true;
     log(pname(p) + " gioca " + card.name + " (" + cost + " €$).");
     emitVis("program", whoVerb(p, "Il bot gioca il Program ", "Giochi il Program ") +
       card.name + " (" + cost + " €$).", uidCard, null, null, !isBotSide(p));
@@ -1483,6 +1758,9 @@ function spendAbility(p, uidCard) {
 }
 function canAttack(p, inst) {
   if (inst.spent) return false;
+  if (inst.n === "MS01-115" && !S.players[p].programPlayedThisTurn) return false;
+  if (inst.playedTurn === S.players[p].turns &&
+      S.players[opp(p)].field.some(function (f) { return f.n === "MS01-050"; })) return false;
   if (cardOf(inst).n === "MS01-076") return false; // Corpo Security
   if (inst.cantAttackUntil != null && inst.cantAttackOwner != null &&
       S.players[inst.cantAttackOwner].turns < inst.cantAttackUntil) return false;
@@ -1620,169 +1898,733 @@ function afterAttack(p) {
 }
 
 /* ---------- Bot euristico (a passi, con eventi visivi) ---------- */
-/* Una singola reazione del bot (Quick oppure Blocker). Ritorna true se ha agito. */
+function botHandCounts(p) {
+  var counts = {};
+  S.players[p].hand.forEach(function (id) {
+    var n = S.cards[id].n; counts[n] = (counts[n] || 0) + 1;
+  });
+  return counts;
+}
+function botReserve(p) {
+  /* Eddies da tenere per risposte difensive / protezione Jackie. */
+  var pl = S.players[p], race = botRace(p), reserve = 0;
+  var quick = pl.hand.filter(function (id) {
+    var c = CARDS[S.cards[id].n];
+    return BOT_QUICK_DEFENSE[c.n] && (c.keywords || []).indexOf("Quick") >= 0;
+  });
+  if (quick.length && (race.theirs >= 4 || race.defendLead ||
+      S.players[opp(p)].field.some(function (f) { return powerOf(opp(p), f) >= 8; }))) {
+    reserve = Math.min.apply(null, quick.map(function (id) {
+      return playCost(p, CARDS[S.cards[id].n]);
+    }));
+  }
+  var jackie = pl.legends.some(function (l) { return l.n === "MS01-073" && !l.removed && !l.inField; });
+  if (jackie && pl.field.some(function (f) { return botUnitThreat(p, f) >= 11; }))
+    reserve = Math.max(reserve, 1);
+  return reserve;
+}
+function botSellChoice(p) {
+  var pl = S.players[p];
+  if (pl.soldThisTurn) return null;
+  var sellable = pl.hand.filter(function (id) {
+    return (CARDS[S.cards[id].n].keywords || []).indexOf("Sell") >= 0;
+  });
+  if (!sellable.length) return null;
+  var counts = botHandCounts(p);
+  var race = botRace(p);
+  /* La vendita deve sbloccare una giocata vera o essere ramp a basso costo. */
+  var avail = availableEddies(p);
+  var enables = pl.hand.some(function (id) {
+    var c = CARDS[S.cards[id].n];
+    return c.type === "Unit" && playCost(p, c) === avail + 1 &&
+           botCardValue(p, c) >= 9;
+  }) || pl.legends.some(function (l) {
+    var c = CARDS[l.n];
+    return !l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0 &&
+           (c.cost || 99) === avail + 1 && (race.closeToWin || race.mustSteal > 0);
+  });
+  var rampValue = pl.turns <= 2 ? 6.5 : pl.turns <= 4 ? 5.2 : 3.4;
+  if (pl.eddies.length >= 7) rampValue -= 2.5;
+  if (pl.hand.length >= 8) rampValue += 2.5;
+  if (enables) rampValue += 6;
+  var best = null, bestScore = 0.8;
+  sellable.forEach(function (id) {
+    var c = CARDS[S.cards[id].n];
+    var loss = botCardValue(p, c);
+    if (counts[c.n] > 1) loss *= 0.45;              // duplicato: vendibile
+    if ((c.keywords || []).indexOf("Quick") >= 0 && race.theirs >= 4) loss += 4;
+    if (BOT_REMOVAL[c.n] && S.players[opp(p)].field.length) loss += 3;
+    if (c.type === "Unit" && (c.cost || 0) <= 4 && pl.turns <= 3) loss += 2.5;
+    var score = rampValue - loss * 0.62;
+    if (score > bestScore) { bestScore = score; best = { uid: id, score: score }; }
+  });
+  return best;
+}
+function botRemovalTarget(p, c) {
+  var rv = S.players[opp(p)];
+  var cands = rv.field.slice();
+  if (c.n === "MS01-029") cands = cands.filter(function (f) { return powerOf(opp(p), f) <= 4; });
+  if (c.n === "MS01-030") {
+    var bestFriendly = Math.max.apply(null, S.players[p].field.map(function (f) {
+      return powerOf(p, f);
+    }).concat([0]));
+    cands = cands.filter(function (f) { return powerOf(opp(p), f) < bestFriendly; });
+  }
+  if (c.n === "MS01-105" || c.n === "MS01-140")
+    cands = cands.filter(function (f) { return f.spent; });
+  if (c.n === "MS01-034") {
+    var d20 = S.players[p].gigs.filter(function (g) { return g.die === 20; })[0];
+    cands = cands.filter(function (f) { return powerOf(opp(p), f) <= (d20 ? d20.value : 0); });
+  }
+  if (!cands.length) return null;
+  return cands.sort(function (a, b) {
+    return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a);
+  })[0];
+}
+function botProgramScore(p, c, postCombat) {
+  var pl = S.players[p], rv = S.players[opp(p)], race = botRace(p);
+  var cost = playCost(p, c);
+  var readyThreats = rv.field.filter(function (f) { return !f.spent && powerOf(opp(p), f) > 0; });
+  var biggest = readyThreats.slice().sort(function (a, b) {
+    return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a);
+  })[0];
+  switch (c.n) {
+    case "MS01-029": case "MS01-030": case "MS01-105": case "MS01-034": {
+      var t = botRemovalTarget(p, c);
+      if (!t) return -99;
+      var threat = botUnitThreat(opp(p), t);
+      /* Non sprecare removal chiave su bersagli irrilevanti. */
+      if (threat < 7 && !hasKeyword(t, "Blocker") && race.theirs < 5 && pl.turns < 6) return -4;
+      return threat * 0.95 - cost * 0.7 + (hasKeyword(t, "Blocker") && !t.spent ? 4 : 0) +
+             (race.mustSteal > 0 ? 4 : 0);
+    }
+    case "MS01-098": { // Reaper: spend all + defeat
+      if (!rv.field.length) return -99;
+      return botFieldThreat(opp(p)) * 0.55 - cost * 0.6 + (readyThreats.length >= 2 ? 6 : 0);
+    }
+    case "MS01-068": { // Live with the Aftermath
+      if (!rv.field.length || !pl.field.length) return -99;
+      var myWeak = Math.min.apply(null, pl.field.map(function (f) { return botUnitThreat(p, f); }));
+      var theirBest = Math.max.apply(null, rv.field.map(function (f) { return botUnitThreat(opp(p), f); }));
+      return (theirBest - myWeak) * 0.9 - cost * 0.5 + (rv.field.length > pl.field.length ? 3 : -3);
+    }
+    case "MS01-133": { // Les Élémens: bottom-deck la più debole
+      if (!rv.field.length) return -99;
+      var low = rv.field.slice().sort(function (a, b) {
+        return powerOf(opp(p), a) - powerOf(opp(p), b);
+      })[0];
+      var lowThreat = botUnitThreat(opp(p), low);
+      if (lowThreat < 6 && rv.field.length > 1 && !hasKeyword(low, "Blocker")) return -3;
+      return lowThreat * 0.85 - cost * 0.6;
+    }
+    case "MS01-140": { // Unlikely Bond
+      var spentT = rv.field.filter(function (f) { return f.spent; });
+      var readyMine = pl.field.filter(function (f) { return !f.spent; });
+      if (!spentT.length || !readyMine.length) return -99;
+      return Math.max.apply(null, spentT.map(function (f) { return botUnitThreat(opp(p), f); })) * 0.8 -
+             Math.min.apply(null, readyMine.map(function (f) { return botUnitThreat(p, f); })) * 0.7 - 1;
+    }
+    case "MS01-097": case "MS01-100": { // Spend / Memory Relapse
+      var cands = readyThreats.filter(function (f) {
+        return c.n !== "MS01-097" || (cardOf(f).cost || 0) <= 4;
+      });
+      if (!cands.length) return -99;
+      var bt = cands.sort(function (a, b) { return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a); })[0];
+      return botUnitThreat(opp(p), bt) * 0.62 - cost * 0.55 +
+             (hasKeyword(bt, "Blocker") ? 4 : 0) + (postCombat ? -2 : 2);
+    }
+    case "MS01-131": // Chrome Reverie
+      if (!biggest) return hasMinGig(p) && !pl.calledThisTurn ? 5 : -99;
+      return botUnitThreat(opp(p), biggest) * 0.6 - cost * 0.5 +
+             (hasMinGig(p) && !pl.calledThisTurn ? 4 : 0);
+    case "MS01-135": case "MS01-138": { // Pyramid Song / Towerfall
+      if (!rv.field.length) return -99;
+      var zero = rv.field.filter(function (f) { return powerOf(opp(p), f) <= (c.n === "MS01-135" ? 4 : 5); }).length;
+      return 2 + rv.field.length * 1.6 + zero * 2 - cost * 0.55 + (postCombat ? -3 : 1);
+    }
+    case "MS01-027": case "MS01-070": case "MS01-137": case "MS01-099":
+      return (pl.hand.length <= 4 ? 8.5 : 5.5) - cost * 0.5;
+    case "MS01-134":
+      return (pl.hand.length <= 4 ? 9 : 6) - cost * 0.5;
+    case "MS01-066": // Bootleg: sell top + eventuale draw 2
+      return 5.5 + (pl.gigs.some(function (g) { return g.value % 2 === 0; }) &&
+                    pl.gigs.some(function (g) { return g.value % 2 === 1; }) ? 6 : 0) - cost * 0.45;
+    case "MS01-033": case "MS01-065": case "MS01-101": case "MS01-139": {
+      var adj = c.n === "MS01-101" ? null :
+        botBestGigAdjust(p, c.n === "MS01-139" ? "decrease" : c.n === "MS01-033" ? "increase" : "adjust",
+                         c.n === "MS01-033" ? 4 : c.n === "MS01-139" ? 3 : 1);
+      var gain = adj ? adj.gain : (valuePairs(p) ? 2 : 4);
+      return 2.5 + gain - cost * 0.4;
+    }
+    case "MS01-104": { // We Gotta Live Together
+      var units = pl.trash.filter(function (id) {
+        var tc = CARDS[S.cards[id].n];
+        return tc.type === "Unit" && (tc.cost || 0) <= 3;
+      });
+      if (!units.length) return -99;
+      return units.slice(0, 2).reduce(function (s, id) {
+        return s + botCardValue(p, CARDS[S.cards[id].n]) * 0.7;
+      }, 0) - cost * 0.5;
+    }
+    case "MS01-035": // Shattered Memories
+      return pl.hand.length <= 3 && rv.hand.length >= 5 ? 7 : -6;
+    case "MS01-028": { // Appetite: serve un fight vinto di 3+
+      var can = pl.field.some(function (a) {
+        return canAttack(p, a) && rv.field.some(function (t) {
+          return t.spent && powerOf(p, a, { attacking: true }) - powerOf(opp(p), t) >= 3;
+        });
+      });
+      return can && !postCombat ? 7 : -99;
+    }
+    case "MS01-032": { // Gunpoint Diplomacy
+      var killReady = pl.field.some(function (a) {
+        return canAttack(p, a) && rv.field.some(function (t) {
+          return !t.spent && powerOf(p, a, { attacking: true }) > powerOf(opp(p), t);
+        });
+      });
+      return killReady && !postCombat ? 8 : -4;
+    }
+    case "MS01-031": { // Detonate (Quick): solo Gear che conta
+      var gears = [];
+      rv.field.forEach(function (f) {
+        (f.gear || []).forEach(function (g) {
+          var gc = CARDS[S.cards[g].n];
+          if ((gc.power || 0) <= 2) gears.push({ host: f, card: gc });
+        });
+      });
+      if (!gears.length) return -99;
+      return Math.max.apply(null, gears.map(function (x) {
+        return botCardValue(p, x.card) + botUnitThreat(opp(p), x.host) * 0.25;
+      })) - 2;
+    }
+    case "MS01-067": { // Cyberpsychosis: solo se ribalta steal/fight
+      var eq = pl.field.filter(function (f) { return (f.gear || []).length && canAttack(p, f); });
+      var flips = eq.some(function (f) {
+        var pow = powerOf(p, f, { attacking: true });
+        return botStealCount(pow + 3 * f.gear.length) > botStealCount(pow) ||
+               rv.field.some(function (t) {
+                 return t.spent && pow <= powerOf(opp(p), t) &&
+                        pow + 3 * f.gear.length > powerOf(opp(p), t);
+               });
+      });
+      return flips && !postCombat ? 8 : -99;
+    }
+    case "MS01-102": { // Synapse Burnout
+      var n = pl.legends.filter(function (l) { return l.faceUp && !l.removed; }).length;
+      var flips2 = n > 0 && pl.field.some(function (a) {
+        return canAttack(p, a) && rv.field.some(function (t) {
+          return t.spent && powerOf(p, a, { attacking: true }) <= powerOf(opp(p), t) &&
+                 powerOf(p, a, { attacking: true }) + n > powerOf(opp(p), t);
+        });
+      });
+      return flips2 && !postCombat ? 7 : -99;
+    }
+    case "MS01-132": // Floor It in proprio turno: cycle solo con Eddies in eccesso
+      return availableEddies(p) >= 6 && pl.hand.length <= 4 ? 3.5 : -99;
+    case "MS01-103": case "MS01-136": case "MS01-069":
+      return -99; // Quick difensivi: si tengono per la reazione
+    default:
+      return botCardValue(p, c) * 0.55 - cost * 0.6;
+  }
+}
+function botUnitPlayScore(p, c, postCombat) {
+  var pl = S.players[p], rv = S.players[opp(p)], race = botRace(p);
+  var cost = playCost(p, c);
+  var score = botCardValue(p, c) * 0.82 - cost * 0.62;
+  var kw = c.keywords || [];
+  if (kw.indexOf("Blocker") >= 0)
+    score += race.theirs >= 4 || race.defendLead ? 5 : 2;
+  if (kw.indexOf("Adrenaline") >= 0 && !postCombat && rv.gigs.length)
+    score += 3 + botProfile(p).aggro * 2;
+  /* Effetti Play condizionali: non giocare removal su campo vuoto. */
+  if (c.n === "MS01-001" || c.n === "MS01-041") {
+    if (!rv.field.length && c.n === "MS01-001") score -= 6;
+    if (c.n === "MS01-041")
+      score += botFieldThreat(opp(p)) * 0.5 - botFieldThreat(p) * 0.45;
+  }
+  if ((c.n === "MS01-016" || c.n === "SD02-003") &&
+      !rv.field.some(function (f) { return powerOf(opp(p), f) <= 5; })) score -= 4;
+  if (c.n === "MS01-118" && pl.hand.filter(function (id) {
+    return CARDS[S.cards[id].n].type === "Program";
+  }).length < 2) score -= 4;
+  if (c.n === "MS01-088") score += valuePairs(p) * 3;
+  if (c.n === "MS01-078") score += streetCred(p) % 2 === 0 ? 2.5 : -1;
+  if (c.n === "MS01-046") score += pl.gigs.length >= 2 ? 3 : 0;
+  if (c.n === "MS01-051" && !rv.field.some(function (f) { return !f.spent; })) score -= 3;
+  if (c.n === "MS01-115")
+    score += pl.programPlayedThisTurn || pl.hand.some(function (id) {
+      return CARDS[S.cards[id].n].type === "Program";
+    }) ? 2.5 : -3.5;
+  if ((c.n === "MS01-118" || c.n === "MS01-123") && rv.field.length)
+    score += Math.max.apply(null, rv.field.map(function (f) {
+      return botUnitThreat(opp(p), f);
+    })) * 0.45;
+  if (pl.field.length >= 4 && !triggerSegment(c, "Play")) score -= 3; // overextend
+  if (postCombat && kw.indexOf("Adrenaline") >= 0) score -= 2;
+  return score;
+}
+function botGearChoice(p, c) {
+  var pl = S.players[p], rv = S.players[opp(p)], race = botRace(p);
+  var best = null, bestScore = -99;
+  pl.field.forEach(function (host) {
+    var pow = powerOf(p, host, { attacking: true });
+    var score = botCardValue(p, c) * 0.7 - playCost(p, c) * 0.55;
+    score += botUnitThreat(p, host) * 0.22;
+    if (canAttack(p, host)) {
+      score += 3;
+      if (botStealCount(pow + (c.power || 0)) > botStealCount(pow)) score += 6;
+      if (rv.field.some(function (t) {
+        return t.spent && pow <= powerOf(opp(p), t) && pow + (c.power || 0) > powerOf(opp(p), t);
+      })) score += 4;
+    }
+    if (hasKeyword(host, "Blocker") && (race.theirs >= 4 || race.defendLead)) score += 3;
+    if ((c.keywords || []).indexOf("Blocker") >= 0 && !host.spent &&
+        (race.theirs >= 4 || race.defendLead)) score += 4;
+    if ((c.keywords || []).indexOf("Adrenaline") >= 0 && host.lag) score += 4;
+    if (host.spent) score -= 2.5;
+    if ((host.gear || []).length >= 2) score -= 1.5;
+    if (score > bestScore) { bestScore = score; best = { host: host, score: score }; }
+  });
+  return best;
+}
+function botCallScore(p) {
+  var pl = S.players[p];
+  if (pl.calledThisTurn || availableEddies(p) < 1) return -99;
+  var faceDown = pl.legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
+  if (!faceDown.length) return -99;
+  var values = faceDown.map(function (l) {
+    switch (l.n) {
+      case "MS01-074": return S.players[opp(p)].field.some(function (f) { return !f.spent; }) ? 9 : 6;
+      case "MS01-072": return 5 + valuePairs(p) * 3;
+      case "MS01-106": return pl.hand.some(function (id) {
+        return CARDS[S.cards[id].n].type === "Program";
+      }) ? 8.5 : 5;
+      case "MS01-038": return 7;
+      case "MS01-039": return pl.hand.some(function (id) {
+        var c = CARDS[S.cards[id].n];
+        return c.type === "Gear" && (c.cost || 0) <= 2;
+      }) ? 8 : 5;
+      case "SD01-001": return 7.5;
+      case "MS01-005A": return pl.trash.some(function (id) {
+        return /BRAINDANCE/i.test(CARDS[S.cards[id].n].name);
+      }) ? 7 : 4.5;
+      case "MS01-073": return 3.5; // protezione già attiva coperta
+      default: return 4.5;         // corpi Go Solo
+    }
+  });
+  var expected = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+  return expected - 1.2 + (pl.turns <= 3 ? 1.2 : 0);
+}
+function botGoSoloCost(p, leg) {
+  var pl = S.players[p], c = CARDS[leg.n];
+  var cost = (c.cost || 0) - (pl.goSoloDiscount || 0);
+  if (S.players[opp(p)].field.some(function (f) {
+    return (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-094"; });
+  })) cost += 2;
+  return Math.max(1, cost);
+}
+function botGoSoloScore(p, leg, postCombat) {
+  var pl = S.players[p], rv = S.players[opp(p)], race = botRace(p);
+  var c = CARDS[leg.n], cost = botGoSoloCost(p, leg);
+  if (availableEddies(p) < cost) return -99;
+  var pow = c.power || 0;
+  var score = pow * 1.05 - cost * 0.72;
+  if (!postCombat && rv.gigs.length && pow > 0) score += 3 + botStealCount(pow) * 2;
+  if (c.n === "MS01-001") { // Adam: defeat a rival Unit
+    var t = rv.field.slice().sort(function (a, b) {
+      return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a);
+    })[0];
+    score += t ? botUnitThreat(opp(p), t) * 0.75 : -7;
+  }
+  if (c.n === "MS01-073") score -= 4; // perdi la protezione Jackie
+  var blockers = rv.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
+  if (blockers.some(function (f) { return powerOf(opp(p), f) >= pow; }) &&
+      c.n !== "MS01-001") score -= 5;
+  if (race.mustSteal > 0 || pl.gigs.length + botStealCount(pow) >= 7) score += 7;
+  /* Un corpo Go Solo generico non vale una Legend a inizio partita:
+     serve race, lethal o un effetto Play che cambia il campo. */
+  else if (c.n !== "MS01-001" && pl.gigs.length + botStealCount(pow) < 6) score -= 4;
+  if (pl.turns <= 2 && cost >= 7) score -= 4;
+  return score;
+}
+function botSpendCandidates(p, postCombat) {
+  var pl = S.players[p], out = [];
+  function consider(uidCard, card, isLegend, inst) {
+    var text = triggerSegment(card, "Spend");
+    if (!text) return;
+    var costM = (card.effect || "").match(/(\d+) €\$, \{Spend\}/);
+    var cost = costM ? +costM[1] : 0;
+    if (availableEddies(p) < cost) return;
+    var score = -99;
+    if (card.n === "MS01-074") { // Padre: set Gig value
+      score = valuePairs(p) ? 2 : 7.5;
+    } else if (card.n === "MS01-072") { // Hanako: swap Gig
+      var mine = pl.gigs, theirs = S.players[opp(p)].gigs;
+      if (mine.length && theirs.length) {
+        var bestGain = -99;
+        mine.forEach(function (g, gi) {
+          theirs.forEach(function (h, hi) {
+            var copy = mine.map(function (x, j) { return j === gi ? h : x; });
+            var rivalCopy = theirs.map(function (x, j) { return j === hi ? g : x; });
+            var gain = botGigUtility(p, copy) - botGigUtility(p, mine) -
+              (botGigUtility(opp(p), rivalCopy) - botGigUtility(opp(p), theirs)) * 0.7;
+            if (gain > bestGain) bestGain = gain;
+          });
+        });
+        score = bestGain > 0.5 ? 3 + bestGain : -99;
+      }
+    } else if (card.n === "MS01-106") { // Alt: sconto Program / replay
+      if (/next Program/.test(text))
+        score = pl.hand.some(function (id) { return CARDS[S.cards[id].n].type === "Program"; }) &&
+                hasMinGig(p) ? 7 : -99;
+      else score = -99; // replay dal trash: non automatizzato in modo affidabile
+    } else if (card.n === "MS01-038") { // Muamar: adjust Gig
+      var adj = botBestGigAdjust(p, "adjust", 1);
+      score = adj ? 3 + adj.gain : 1.5;
+    } else if (card.n === "MS01-039") { // River: Gear gratis
+      score = pl.hand.some(function (id) {
+        var c = CARDS[S.cards[id].n];
+        return c.type === "Gear" && (c.cost || 0) <= 2;
+      }) && pl.field.length ? 7 : -99;
+    } else if (card.n === "MS01-093") { // Overwatch: defeat spent rival
+      var targets = S.players[opp(p)].field.filter(function (f) { return f.spent; });
+      var discards = pl.hand.filter(function (id) { return true; });
+      if (targets.length && discards.length) {
+        var bt = targets.sort(function (a, b) {
+          return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a);
+        })[0];
+        score = botUnitThreat(opp(p), bt) * 0.8 - 4;
+      }
+    } else if (!isLegend && inst) {
+      /* Unit {Spend}: solo se non è un attaccante/blocker utile. */
+      score = canAttack(p, inst) || hasKeyword(inst, "Blocker") ? -99 : 5;
+    } else {
+      score = 4;
+    }
+    if (isLegend) score -= postCombat ? 0.4 : 1.4; // Legend = 1 Eddie
+    if (score > 1) out.push({ uid: uidCard, score: score, kind: "spend" });
+  }
+  pl.legends.forEach(function (l) {
+    if (l.faceUp && !l.spent && !l.removed && !l.inField) consider(l.uid, CARDS[l.n], true, null);
+  });
+  pl.field.forEach(function (f) {
+    if (!f.spent) {
+      consider(f.uid, cardOf(f), false, f);
+      (f.gear || []).forEach(function (g) { consider(g, CARDS[S.cards[g].n], false, f); });
+    }
+  });
+  return out;
+}
+/* Sceglie ed esegue la migliore azione non-attacco. Ritorna true se agito. */
+function botMainAction(p, postCombat) {
+  var pl = S.players[p];
+  var reserve = postCombat ? botReserve(p) : 0;
+  var candidates = [];
+  var sell = botSellChoice(p);
+  if (sell) candidates.push({ kind: "sell", uid: sell.uid, score: sell.score });
+  pl.hand.forEach(function (id) {
+    var c = CARDS[S.cards[id].n];
+    var cost = playCost(p, c);
+    if (availableEddies(p) < cost) return;
+    var score, host = null;
+    if (c.type === "Unit") score = botUnitPlayScore(p, c, postCombat);
+    else if (c.type === "Gear") {
+      var g = botGearChoice(p, c);
+      if (!g) return;
+      score = g.score; host = g.host.uid;
+    } else if (c.type === "Program") score = botProgramScore(p, c, postCombat);
+    else return;
+    /* Riserva difensiva: non spendere gli Eddies delle risposte Quick
+       per una giocata mediocre quando il rivale è vicino a vincere. */
+    if (c.type === "Program" && cost > 1 && hasMinGig(p) &&
+        pl.legends.some(function (l) {
+          return l.n === "MS01-106" && l.faceUp && !l.spent && !l.removed;
+        })) score -= 3.5;
+    if (c.type === "Gear" && cost <= 2 &&
+        pl.legends.some(function (l) {
+          return l.n === "MS01-039" && l.faceUp && !l.spent && !l.removed;
+        })) score -= 3;
+    if (reserve && availableEddies(p) - cost < reserve &&
+        !(c.type === "Unit" && (c.keywords || []).indexOf("Blocker") >= 0))
+      score -= 6;
+    candidates.push({ kind: "play", uid: id, host: host, score: score });
+  });
+  var callScore = botCallScore(p);
+  if (callScore > -90) candidates.push({ kind: "call", score: callScore });
+  pl.legends.forEach(function (l) {
+    var c = CARDS[l.n];
+    if (!l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0) {
+      var s = botGoSoloScore(p, l, postCombat);
+      if (s > -90) candidates.push({ kind: "gosolo", uid: l.uid, score: s });
+    }
+  });
+  candidates = candidates.concat(botSpendCandidates(p, postCombat));
+  candidates.sort(function (a, b) { return b.score - a.score; });
+  var best = candidates[0];
+  if (!best || best.score < 2.2) return false;
+  if (best.kind === "sell") sellCard(p, best.uid);
+  else if (best.kind === "play") playCard(p, best.uid, best.host);
+  else if (best.kind === "call") callLegend(p, false);
+  else if (best.kind === "gosolo") goSolo(p, best.uid);
+  else if (best.kind === "spend") spendAbility(p, best.uid);
+  return true;
+}
+/* Valuta un attacco ai Gig tenendo conto del blocker che il rivale
+   userebbe davvero (il più economico sufficiente). */
+function botStealOutcome(p, attacker) {
+  var rv = S.players[opp(p)], race = botRace(p);
+  var aPow = powerOf(p, attacker, { attacking: true });
+  var count = Math.min(botStealCount(aPow), rv.gigs.length);
+  if (!count) return { score: -99, count: 0, blocked: false };
+  var stealValue = count * 13;
+  if (race.mustSteal > 0) stealValue += Math.min(count, race.mustSteal) * 22;
+  if (S.players[p].gigs.length + count >= 7) stealValue += 26;
+  if (S.players[p].gigs.length + count >= 6) stealValue += 8;
+  var blockers = rv.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
+  if (!blockers.length) return { score: stealValue, count: count, blocked: false };
+  /* Il rivale blocca se gli conviene: valuta il suo miglior blocco. */
+  var bestBlock = null;
+  blockers.forEach(function (b) {
+    var bPow = powerOf(opp(p), b, { vsLegend: !!attacker.isLegend });
+    var attackerDies = aPow <= bPow, blockerDies = bPow <= aPow;
+    var rivalGain = stealValue * 0.85 +
+      (attackerDies ? botUnitThreat(p, attacker) * 0.8 : 0) -
+      (blockerDies ? botUnitThreat(opp(p), b) * 0.8 : 2);
+    if (!bestBlock || rivalGain > bestBlock.rivalGain)
+      bestBlock = { blocker: b, rivalGain: rivalGain, attackerDies: attackerDies, blockerDies: blockerDies };
+  });
+  if (bestBlock.rivalGain <= 4)
+    return { score: stealValue - 2, count: count, blocked: false };
+  var score = (bestBlock.blockerDies ? botUnitThreat(opp(p), bestBlock.blocker) * 0.85 : 0) -
+              (bestBlock.attackerDies ? botUnitThreat(p, attacker) * 0.85 : 1);
+  /* Bait: se un altro attaccante può poi rubare, sacrificare il primo
+     attacco per spendere il blocker ha valore. */
+  var others = S.players[p].field.filter(function (f) {
+    return f.uid !== attacker.uid && canAttack(p, f) && !f.lag &&
+           powerOf(p, f, { attacking: true }) > 0;
+  });
+  if (others.length && blockers.length === 1) score += 7;
+  return { score: score, count: 0, blocked: true, blocker: bestBlock.blocker };
+}
+function botAttackChoice(p) {
+  var pl = S.players[p], rv = S.players[opp(p)], race = botRace(p);
+  var attackers = pl.field.filter(function (f) { return canAttack(p, f); });
+  if (!attackers.length) return null;
+  var best = null;
+  attackers.forEach(function (atk) {
+    var aPow = powerOf(p, atk, { attacking: true });
+    /* Costo opportunità: tenere un blocker ready in difesa. */
+    var holdValue = 0;
+    if (hasKeyword(atk, "Blocker") && (race.theirs >= 4 || race.defendLead)) {
+      holdValue += 7;
+      var oppStealPotential = rv.field.filter(function (f) {
+        return !f.spent && powerOf(opp(p), f) > 0;
+      }).reduce(function (sum, f) { return sum + botStealCount(powerOf(opp(p), f)); }, 0);
+      var otherBlockers = pl.field.filter(function (f) {
+        return f.uid !== atk.uid && !f.spent && hasKeyword(f, "Blocker");
+      }).length;
+      if (!otherBlockers && oppStealPotential >= 2) holdValue += 6;
+      if (race.defendLead) holdValue += 4;
+    }
+    if (race.defendLead && botUnitThreat(p, atk) >= 10) holdValue += 3;
+    if (!atk.lag && rv.gigs.length) {
+      var steal = botStealOutcome(p, atk);
+      var score = steal.score - holdValue;
+      /* Rischio Quick rivale quando il furto è critico: piccolo sconto. */
+      if (rv.hand.length >= 2 && availableEddies(opp(p)) >= 2 && race.mustSteal > 0)
+        score -= 2;
+      if (!best || score > best.score)
+        best = { attacker: atk, target: null, score: score, steal: steal };
+    }
+    rv.field.forEach(function (t) {
+      var canHitReady = atk.attackReady ||
+        (atk.n === "MS01-021" && streetCred(p) > streetCred(opp(p)) && hasKeyword(t, "Blocker"));
+      if (!t.spent && !canHitReady) return;
+      var tPow = powerOf(opp(p), t, { vsLegend: !!atk.isLegend });
+      var johnny = atk.n === "MS01-011" && /CORPO/i.test(cardOf(t).traits || "");
+      var targetDies = johnny || tPow <= aPow;
+      var attackerDies = !johnny && aPow <= tPow;
+      if (!targetDies) return; // mai attacchi suicidi senza guadagno
+      var score = botUnitThreat(opp(p), t) * 0.92 -
+                  (attackerDies ? botUnitThreat(p, atk) * 0.88 : 0.8) - holdValue;
+      if (hasKeyword(t, "Blocker") && !t.spent) score += 5; // apre la strada ai furti
+      if (atk.n === "MS01-011" && !attackerDies) score += 4; // Johnny torna ready
+      if (pl.appetite && aPow - tPow >= 3) score += 9;
+      if (!best || score > best.score)
+        best = { attacker: atk, target: t, score: score };
+    });
+  });
+  if (!best) return null;
+  /* Soglia: attacca solo se guadagna davvero, salvo race disperata. */
+  var threshold = race.mustSteal > 0 ? -2 : 3.2;
+  return best.score >= threshold ? best : null;
+}
+/* Una reazione del bot: Quick/Overwatch e/o Blocker, scelti per valore. */
 function botReactStep(d) {
   var atk = S.attack;
-  if (!atk) return false;
+  if (!atk || atk._botReacted) return false;
   var attacker = findField(atk.p, atk.attackerUid);
   if (!attacker) return false;
-  var pl = S.players[d];
+  atk._botReacted = true;
+  var pl = S.players[d], race = botRace(d);
   var aPow = powerOf(atk.p, attacker, { attacking: true });
   var stealing = !atk.targetUid;
-  if (!atk._botQuickDone) {
-    atk._botQuickDone = true;
-    var quicks = pl.hand.filter(function (id) {
-      var c = CARDS[S.cards[id].n];
-      return (c.keywords || []).indexOf("Quick") >= 0 && availableEddies(d) >= playCost(d, c);
-    });
-    for (var i = 0; i < quicks.length; i++) {
-      var qc = CARDS[S.cards[quicks[i]].n];
-      var use = false;
-      if (qc.n === "MS01-132" && stealing && aPow <= 10) use = true; // Floor It
-      if (qc.n === "MS01-103" && stealing) use = true; // Take Control
-      if (qc.n === "MS01-031") use = false; // Detonate: tienila
-      if (qc.n === "MS01-136" && atk.targetUid) use = true; // Reboot Optics
-      if (qc.n === "MS01-069" && atk.targetUid) use = true; // Safety Override
-      if (use) {
-        log("Bot reagisce con " + qc.name + ".");
-        playCard(d, quicks[i]); // emette l'evento visivo Quick/Program
-        return true;
-      }
-    }
+  var stealCount = stealing ? Math.min(botStealCount(aPow), pl.gigs.length) : 0;
+  var target = atk.targetUid ? findField(d, atk.targetUid) : null;
+  var acted = false;
+  /* Quanto vale fermare questo attacco? */
+  var stopValue = 0;
+  if (stealing) {
+    stopValue = stealCount * 13;
+    if (S.players[atk.p].gigs.length + stealCount >= 7) stopValue += 30;
+    if (pl.gigs.length - stealCount <= 5 && race.mine >= 6) stopValue += 18;
+    if (race.mine - stealCount < 0) stopValue += 0;
+  } else if (target) {
+    var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend });
+    if (tPow <= aPow) stopValue = botUnitThreat(d, target) * 0.9;
   }
-  if (!findField(atk.p, atk.attackerUid)) return false;
-  if (!atk.blockedBy) {
-    var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
-    if (blockers.length && stealing) {
-      var critical = S.players[atk.p].gigs.length >= 5 || pl.gigs.length <= 3;
-      var best = blockers.slice().sort(function (a, b) {
-        return powerOf(d, b) - powerOf(d, a);
+  /* Overwatch equipaggiata: sconfitta diretta dell'attaccante spent. */
+  var overwatchHost = pl.field.filter(function (f) {
+    return !f.spent && (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-093"; });
+  })[0];
+  if (overwatchHost && stopValue >= 12 && availableEddies(d) >= 1) {
+    var discardable = pl.hand.filter(function (id) {
+      return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(attacker).cost || 0);
+    }).sort(function (a, b) {
+      return botCardValue(d, CARDS[S.cards[a].n]) - botCardValue(d, CARDS[S.cards[b].n]);
+    })[0];
+    if (discardable) {
+      var gearUid = overwatchHost.gear.filter(function (g) {
+        return S.cards[g].n === "MS01-093";
       })[0];
-      if (critical || powerOf(d, best) > aPow) {
-        best.spent = true;
-        atk.blockedBy = best.uid;
-        log("Bot blocca con " + cardOf(best).name + ".");
-        emitVis("block", "Il bot blocca l'attacco con " + cardOf(best).name +
-          " (" + powerOf(d, best) + "⚔).", best.uid, atk.attackerUid);
-        if (best.n === "MS01-013") { // La Llorona
-          var idx = 0;
-          pl.gigs.forEach(function (g, j) { if (g.value < pl.gigs[idx].value) idx = j; });
-          if (pl.gigs.length) adjustGig(d, idx, 3, d);
-        }
-        onUnitSpent(d, best);
-        return true;
-      }
+      pl.hand = pl.hand.filter(function (x) { return x !== discardable; });
+      pl.trash.push(discardable);
+      log("Bot scarta " + CARDS[S.cards[discardable].n].name + " per Overwatch.");
+      spendAbility(d, gearUid);
+      return true;
     }
   }
-  return false;
+  /* Quick dalla mano: solo se cambiano davvero l'esito. */
+  var quicks = pl.hand.filter(function (id) {
+    var c = CARDS[S.cards[id].n];
+    return (c.keywords || []).indexOf("Quick") >= 0 && availableEddies(d) >= playCost(d, c);
+  });
+  var bestQuick = null, bestQuickScore = 4;
+  quicks.forEach(function (id) {
+    var c = CARDS[S.cards[id].n], score = -99;
+    if (c.n === "MS01-132") { // Floor It: -1 potenza + pesca
+      if (stealing && botStealCount(aPow - 1) < botStealCount(aPow)) score = stopValue * 0.8;
+      else if (target && aPow - 1 <= powerOf(d, target) && aPow > powerOf(d, target))
+        score = stopValue * 0.55;
+      else score = -99; // non sprecarla per un -1 irrilevante
+    } else if (c.n === "MS01-103") { // Take Control
+      if (stealing && stealCount >= 1)
+        score = stopValue >= 24 || stealCount >= 2 ? stopValue * 0.75 : -99;
+    } else if (c.n === "MS01-136") { // Reboot Optics
+      if (target && powerOf(d, target) <= aPow && aPow > powerOf(d, target))
+        score = botUnitThreat(d, target) * 0.85 - 3;
+    } else if (c.n === "MS01-069") { // Safety Override
+      if (target && powerOf(d, target) <= aPow && aPow > powerOf(d, target))
+        score = botUnitThreat(atk.p, attacker) * 0.8 - 3;
+    } else if (c.n === "MS01-067" || c.n === "MS01-102") { // buff difensivo
+      if (target) {
+        var buff = c.n === "MS01-067" ? 3 * (target.gear || []).length
+          : pl.legends.filter(function (l) { return l.faceUp && !l.removed; }).length;
+        if (buff > 0 && powerOf(d, target) <= aPow && powerOf(d, target) + buff > aPow)
+          score = stopValue * 0.7;
+      }
+    } else if (c.n === "MS01-031") { // Detonate sul Gear dell'attaccante
+      var gear = (attacker.gear || []).map(function (g) { return CARDS[S.cards[g].n]; })
+        .filter(function (gc) { return (gc.power || 0) <= 2; })[0];
+      if (gear && stealing && botStealCount(aPow - (gear.power || 0)) < botStealCount(aPow))
+        score = stopValue * 0.7;
+      else if (gear && target && aPow - (gear.power || 0) <= powerOf(d, target) &&
+               aPow > powerOf(d, target)) score = stopValue * 0.6;
+    }
+    score -= botCardValue(d, c) * 0.35;
+    if (score > bestQuickScore) { bestQuickScore = score; bestQuick = id; }
+  });
+  if (bestQuick) {
+    log("Bot reagisce con " + CARDS[S.cards[bestQuick].n].name + ".");
+    playCard(d, bestQuick);
+    acted = true;
+    if (!findField(atk.p, atk.attackerUid)) return true;
+    /* Dopo il Quick ricalcola: se il furto è già fermato, niente blocco. */
+    aPow = powerOf(atk.p, attacker, { attacking: true });
+    stealCount = stealing ? Math.min(Math.max(0, botStealCount(aPow) - (pl.stealMinus || 0)),
+                                       pl.gigs.length) : 0;
+    if (stealing && stealCount === 0) return true;
+  }
+  /* Blocker: il più economico sufficiente, solo se vale la pena. */
+  if (stealing && stealCount > 0 && !atk.blockedBy) {
+    var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
+    var bestBlock = null, bestBlockScore = 3;
+    blockers.forEach(function (b) {
+      var bPow = powerOf(d, b, { vsLegend: !!attacker.isLegend });
+      var blockerDies = bPow <= aPow, attackerDies = aPow <= bPow;
+      var score = stopValue * 0.85 +
+        (attackerDies ? botUnitThreat(atk.p, attacker) * 0.8 : 0) -
+        (blockerDies ? botUnitThreat(d, b) * 0.85 : 1.5);
+      if (b.n === "MS01-013") score += 3;  // La Llorona: +Gig
+      if (b.n === "MS01-043") score += 3;  // Augmented: rivale scarta
+      if (score > bestBlockScore) { bestBlockScore = score; bestBlock = b; }
+    });
+    if (bestBlock) {
+      bestBlock.spent = true;
+      atk.blockedBy = bestBlock.uid;
+      log("Bot blocca con " + cardOf(bestBlock).name + ".");
+      emitVis("block", "Il bot blocca l'attacco con " + cardOf(bestBlock).name +
+        " (" + powerOf(d, bestBlock) + "⚔).", bestBlock.uid, atk.attackerUid);
+      if (bestBlock.n === "MS01-013" && pl.gigs.length) {
+        var adj = botBestGigAdjust(d, "increase", 3);
+        if (adj) adjustGig(d, adj.idx, adj.delta, d);
+      }
+      if (bestBlock.n === "MS01-043") {
+        var rv = S.players[atk.p];
+        if (rv.hand.length) {
+          var discarded = rv.hand.splice(rnd(rv.hand.length), 1)[0];
+          rv.trash.push(discarded);
+          log("Augmented Negotiators: " + pname(atk.p) + " scarta " +
+              CARDS[S.cards[discarded].n].name + ".");
+        }
+      }
+      onUnitSpent(d, bestBlock);
+      acted = true;
+    }
+  }
+  return acted;
 }
 function botReact(d) {
   var guard = 0;
   while (guard++ < 4 && botReactStep(d)) { /* tutte le reazioni, headless */ }
 }
 /* Macchina a fasi del turno bot: ogni chiamata esegue UNA azione visibile.
+   Fasi: 0 azioni pre-combat, 1 attacchi, 2 azioni post-combat, 3 fine.
    Ritorna: "more" | "pending" | "done" | "over". */
 function botStepOnce() {
   if (!S || S.over) return "over";
   if (S.pending) return "pending";
   var p = S.turn;
   if (!S.players[p].isBot) return "done";
-  var pl = S.players[p];
-  if (!BOTSEQ) BOTSEQ = { phase: 0, playGuard: 0, atkGuard: 0 };
+  if (!BOTSEQ) BOTSEQ = { phase: 0, guard: 0 };
   var evBefore = VIS.events.length;
   VIS.capturing = true; VIS.logBuffer = [];
   var acted = false, finished = false;
   while (!acted && !finished && !S.over && !S.pending) {
-    var phase = BOTSEQ.phase;
-    if (phase === 0) { // Vendita
-      BOTSEQ.phase = 1;
-      if (!pl.soldThisTurn) {
-        var sellable = pl.hand.filter(function (id) {
-          return (CARDS[S.cards[id].n].keywords || []).indexOf("Sell") >= 0;
-        });
-        if (sellable.length && (pl.eddies.length < 6 || pl.hand.length > 6)) {
-          sellable.sort(function (a, b) {
-            var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
-            var score = function (c) {
-              return (c.type === "Program" ? 3 : 0) + (c.cost || 0) -
-                     ((c.keywords || []).indexOf("Quick") >= 0 ? 4 : 0);
-            };
-            return score(cb) - score(ca);
-          });
-          sellCard(p, sellable[0]); acted = true;
-        }
-      }
-    } else if (phase === 1) { // Call Legend
-      BOTSEQ.phase = 2;
-      if (!pl.calledThisTurn &&
-          pl.legends.some(function (l) { return !l.faceUp && !l.removed; }) &&
-          availableEddies(p) >= 3) {
-        callLegend(p, false); acted = true;
-      }
-    } else if (phase === 2) { // Gioca carte in curva (una per passo)
-      if (BOTSEQ.playGuard++ >= 12) { BOTSEQ.phase = 3; continue; }
-      var playable = pl.hand.filter(function (id) {
-        var c = CARDS[S.cards[id].n];
-        if (availableEddies(p) < playCost(p, c)) return false;
-        if (c.type === "Gear") return pl.field.length > 0;
-        if (c.type === "Program") return botProgramWorth(p, c);
-        return c.type === "Unit";
-      });
-      if (!playable.length) { BOTSEQ.phase = 3; continue; }
-      playable.sort(function (a, b) {
-        var ca = CARDS[S.cards[a].n], cb = CARDS[S.cards[b].n];
-        var rank = function (c) { return (c.type === "Unit" ? 100 : c.type === "Gear" ? 50 : 10) + (c.cost || 0); };
-        return rank(cb) - rank(ca);
-      });
-      var pick = playable[0];
-      var pc = CARDS[S.cards[pick].n];
-      if (pc.type === "Gear") {
-        var host = pl.field.slice().sort(function (a, b) { return powerOf(p, b) - powerOf(p, a); })[0];
-        playCard(p, pick, host.uid);
-      } else {
-        playCard(p, pick);
-      }
-      acted = true;
-    } else if (phase === 3) { // Go Solo
-      BOTSEQ.phase = 4;
-      var solo = pl.legends.filter(function (l) {
-        var c = CARDS[l.n];
-        return !l.removed && !l.inField && (c.keywords || []).indexOf("Go Solo") >= 0 &&
-               availableEddies(p) >= (c.cost || 99) && (c.power || 0) >= 6;
-      })[0];
-      if (solo && pl.turns >= 3) { goSolo(p, solo.uid); acted = true; }
-    } else if (phase === 4) { // Abilità Spend utili (Padre)
-      BOTSEQ.phase = 5;
-      var padre = pl.legends.filter(function (l) {
-        return l.n === "MS01-074" && l.faceUp && !l.spent && !l.removed;
-      })[0];
-      if (padre && pl.gigs.length >= 2) { spendAbility(p, padre.uid); acted = true; }
-    } else if (phase === 5) { // Attacchi (uno per passo)
-      if (BOTSEQ.atkGuard++ >= 10) { BOTSEQ.phase = 6; continue; }
-      var attackers = pl.field.filter(function (f) { return canAttack(p, f); });
-      if (!attackers.length) { BOTSEQ.phase = 6; continue; }
-      attackers.sort(function (a, b) {
-        return powerOf(p, b, { attacking: true }) - powerOf(p, a, { attacking: true });
-      });
-      var atk = attackers[0];
-      var aPow = powerOf(p, atk, { attacking: true });
-      var rv = S.players[opp(p)];
-      var prey = rv.field.filter(function (f) {
-        return f.spent && powerOf(opp(p), f) < aPow;
-      }).sort(function (a, b) { return powerOf(opp(p), b) - powerOf(opp(p), a); })[0];
-      var blockersReady = rv.field.some(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
-      if (atk.lag && atk.canAttackUnitsLag) {
-        if (prey) { declareAttack(p, atk.uid, prey.uid); acted = true; }
-        else BOTSEQ.phase = 6;
-      } else if (prey && (powerOf(opp(p), prey) >= 6 || rv.gigs.length === 0 ||
-                          (blockersReady && pl.gigs.length < 5))) {
-        declareAttack(p, atk.uid, prey.uid); acted = true;
-      } else if (rv.gigs.length > 0 && aPow > 0) {
-        declareAttack(p, atk.uid, null); acted = true;
-      } else if (prey) {
-        declareAttack(p, atk.uid, prey.uid); acted = true;
-      } else BOTSEQ.phase = 6;
-    } else { // Fine turno
+    if (BOTSEQ.guard++ > 40) { BOTSEQ.phase = 3; }
+    if (BOTSEQ.phase === 0) {
+      if (botMainAction(p, false)) acted = true;
+      else BOTSEQ.phase = 1;
+    } else if (BOTSEQ.phase === 1) {
+      var choice = botAttackChoice(p);
+      if (choice) {
+        declareAttack(p, choice.attacker.uid, choice.target ? choice.target.uid : null);
+        acted = true;
+      } else BOTSEQ.phase = 2;
+    } else if (BOTSEQ.phase === 2) {
+      if (botMainAction(p, true)) acted = true;
+      else BOTSEQ.phase = 3;
+    } else {
       finished = true;
       log("Bot passa il turno.");
       emitVis("pass", "Il bot passa il turno. Tocca a te!", null, null, "side-0");
@@ -1792,9 +2634,6 @@ function botStepOnce() {
     }
   }
   VIS.capturing = false;
-  /* Nessuna azione di nascosto: se il passo ha agito senza evento
-     esplicito, crea un evento dal registro. Le righe di log del passo
-     (effetti, sconfitte, furti) vanno nel banner come dettaglio. */
   if (acted && VIS.events.length === evBefore) {
     emitVis("action", VIS.logBuffer[VIS.logBuffer.length - 1] || "Il bot agisce.", null);
   }
@@ -1928,40 +2767,52 @@ function botPlaybackSkip() {
   VIS.queue = []; VIS.current = null; VIS.playing = false; VIS.skipping = false;
   saveSim(); renderSim();
 }
-function botProgramWorth(p, c) {
-  var rv = S.players[opp(p)];
-  switch (c.n) {
-    case "MS01-029": case "MS01-030": case "MS01-105":
-      return rv.field.some(function (f) { return powerOf(opp(p), f) >= 4; });
-    case "MS01-097": case "MS01-100":
-      return rv.field.some(function (f) { return !f.spent; });
-    case "MS01-098": return rv.field.length >= 2;
-    case "MS01-133": case "MS01-140": return rv.field.length > 0;
-    case "MS01-131": return rv.field.some(function (f) { return !f.spent && powerOf(opp(p), f) >= 5; });
-    case "MS01-132": case "MS01-103": case "MS01-031": case "MS01-136":
-    case "MS01-069": case "MS01-102": case "MS01-067":
-      return false; // Quick: tienili per le reazioni
-    case "MS01-104":
-      return S.players[p].trash.some(function (id) {
-        var tc = CARDS[S.cards[id].n];
-        return tc.type === "Unit" && (tc.cost || 0) <= 3;
-      });
-    case "MS01-068": return rv.field.length > 0 && S.players[p].field.length > 0;
-    case "MS01-028": case "MS01-032":
-      return S.players[p].field.some(function (f) { return canAttack(p, f); });
-    default: return true;
-  }
+function botHandScore(p) {
+  var pl = S.players[p], prof = botProfile(p);
+  var cards = pl.hand.map(function (id) { return CARDS[S.cards[id].n]; });
+  var sellable = cards.filter(function (c) {
+    return (c.keywords || []).indexOf("Sell") >= 0;
+  }).length;
+  var units = cards.filter(function (c) { return c.type === "Unit"; });
+  var cheapUnits = units.filter(function (c) { return (c.cost || 9) <= 3; }).length;
+  var midUnits = units.filter(function (c) { return (c.cost || 9) >= 4 && (c.cost || 9) <= 5; }).length;
+  var expensive = cards.filter(function (c) { return (c.cost || 0) >= 7; }).length;
+  var gear = cards.filter(function (c) { return c.type === "Gear"; }).length;
+  var programs = cards.filter(function (c) { return c.type === "Program"; }).length;
+  var removal = cards.filter(function (c) { return BOT_REMOVAL[c.n]; }).length;
+  var draw = cards.filter(function (c) {
+    return ["MS01-027", "MS01-065", "MS01-070", "MS01-099", "MS01-101",
+            "MS01-134", "MS01-137"].indexOf(c.n) >= 0;
+  }).length;
+  var score = 10;
+  score += sellable === 0 ? -9 : sellable <= 2 ? sellable * 4 : 8 - (sellable - 2) * 2;
+  score += cheapUnits * 4.5 + midUnits * 2.5;
+  if (!units.length) score -= prof.program > 0.8 ? 4 : 11;
+  score += removal * 2.5 + draw * 2.5;
+  score += programs * (prof.program > 0.8 ? 1.6 : 0.4);
+  if (gear && units.length) score += Math.min(gear, 2) * (prof.gear > 0.8 ? 2.5 : 1.2);
+  if (gear >= 3 && !units.length) score -= 7;
+  score -= Math.max(0, expensive - 1) * 4;
+  var avgCost = cards.reduce(function (s, c) { return s + (c.cost || 0); }, 0) /
+                Math.max(1, cards.length);
+  if (avgCost > 4.2) score -= (avgCost - 4.2) * 4;
+  score += cards.reduce(function (s, c) {
+    return s + Math.min(4, (BOT_KEY_VALUE[c.n] || 0) * 0.35);
+  }, 0);
+  return score;
 }
 function botMulligan(p) {
-  var pl = S.players[p];
-  var sellable = pl.hand.filter(function (id) {
-    return (CARDS[S.cards[id].n].keywords || []).indexOf("Sell") >= 0;
+  var pl = S.players[p], prof = botProfile(p);
+  var cards = pl.hand.map(function (id) { return CARDS[S.cards[id].n]; });
+  var sellable = cards.filter(function (c) {
+    return (c.keywords || []).indexOf("Sell") >= 0;
   }).length;
-  var cheap = pl.hand.filter(function (id) {
-    var c = CARDS[S.cards[id].n];
-    return c.type === "Unit" && (c.cost || 9) <= 3;
-  }).length;
-  return sellable === 0 || cheap === 0;
+  var units = cards.filter(function (c) { return c.type === "Unit"; });
+  var cheap = units.filter(function (c) { return (c.cost || 9) <= 4; }).length;
+  if (!sellable && !cheap) return true;
+  if (!units.length && prof.program <= 0.8) return true;
+  if (cards.filter(function (c) { return (c.cost || 0) >= 7; }).length >= 4) return true;
+  return botHandScore(p) < 24;
 }
 function doMulligan(p) {
   var pl = S.players[p];
@@ -3362,7 +4213,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v10";
+var SIM_CACHE = "cyberpunk-tcg-v11";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -3465,6 +4316,10 @@ if (typeof module !== "undefined" && module.exports) {
     },
     newGame: newGame, startTurn: startTurn, endTurn: endTurn,
     botTurn: botTurn, botStepOnce: botStepOnce, botMulligan: botMulligan, doMulligan: doMulligan,
+    botReactStep: botReactStep, botHandScore: botHandScore, botChooseGig: botChooseGig,
+    botCardValue: botCardValue, botUnitThreat: botUnitThreat, botProfile: botProfile,
+    botSellChoice: botSellChoice, botAttackChoice: botAttackChoice, botEval: botEval,
+    resolveAttack: resolveAttack, botGigUtility: botGigUtility,
     getVis: function () { return VIS; }, visBannerHtml: visBannerHtml,
     playCard: playCard, sellCard: sellCard, callLegend: callLegend,
     goSolo: goSolo, spendAbility: spendAbility, declareAttack: declareAttack,
