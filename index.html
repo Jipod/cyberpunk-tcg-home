@@ -54,7 +54,7 @@ header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 0 6px}
 .brand .logo{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:1.28rem;text-transform:uppercase}
 .brand .logo b{color:var(--yellow);font-weight:700}
 .brand .sub{color:var(--muted);font-size:.86rem}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 4px}
 .stat{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .stat .n{font-family:"Chakra Petch",sans-serif;font-size:1.35rem;font-weight:700;line-height:1.1}
 .stat .l{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
@@ -69,7 +69,7 @@ nav.bottom{
   border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 }
-nav.bottom .row{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.bottom .row{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.bottom button{
   background:none;border:0;color:var(--muted);min-height:var(--nav-h);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -218,7 +218,7 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .sheet h2{margin:0 0 4px;font-size:1.25rem;line-height:1.25}
 .xbtn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.15rem;line-height:1}
 .effect{background:#0a0f1e;border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-size:.94rem;margin-top:12px}
-.variants{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:8px}
+.variants{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:8px}
 @media(max-width:420px){.variants{grid-template-columns:repeat(3,1fr)}}
 .variant{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px;color:var(--text);text-align:center}
 .variant img{width:100%;aspect-ratio:260/363;object-fit:cover;border-radius:8px;display:block;background:#05070d}
@@ -438,6 +438,10 @@ footer a{color:var(--muted)}
     </div>
   </section>
 
+  <section class="view" id="view-sim">
+    <div id="simRoot"></div>
+  </section>
+
   <footer>
     Catalogo e immagini carte: <a href="https://deckodex.com/developers" target="_blank" rel="noreferrer">Deckodex</a>. Nomi, testi e artwork appartengono ai rispettivi editori. App personale: con l'archivio online, collezione e deck sono salvati nel tuo account Supabase e protetti dal tuo login.
   </footer>
@@ -456,6 +460,10 @@ footer a{color:var(--muted)}
     <button type="button" data-view="decks">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
       Deck
+    </button>
+    <button type="button" data-view="sim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>
+      Simulatore
     </button>
     <button type="button" data-view="data">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
@@ -2260,6 +2268,7 @@ function showView(name) {
   if (name === "decks") renderDecks();
   if (name === "data") { renderData(); updateOfflineStatus(); }
   if (name === "collection") renderCollection();
+  if (name === "sim" && typeof renderSim === "function") renderSim();
 }
 function renderAll() { renderStats(); renderRecent(); renderCollection(); renderDecks(); renderData(); }
 
@@ -2583,5 +2592,6 @@ function init() {
 }
 init();
 </script>
+<script src="sim.js"></script>
 </body>
 </html>
