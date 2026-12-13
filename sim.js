@@ -204,6 +204,7 @@ function newGame(youSpec, botSpec, opts) {
   });
   var first = opts.first != null ? opts.first : rnd(2);
   S.turn = first;
+  S.firstPlayer = first;
   S.players[first].legends[0].spent = true;
   S.players[first].legends[1].spent = true;
   log("Partita iniziata: " + youSpec.name + " contro " + botSpec.name + " (bot).");
@@ -1204,7 +1205,18 @@ function startTurn(p) {
     f.attackReady = false; f.canAttackUnitsLag = false;
   });
   pl.eddies.forEach(function (e) { e.spent = false; });
-  pl.legends.forEach(function (l) { if (!l.inField) l.spent = false; });
+  /* Regola setup: chi inizia ha 2 Legends spent e restano spent per tutto
+     il suo primo turno: la ready phase del turno 1 NON le riattiva.
+     Dal suo secondo turno ready normale. Il secondo giocatore parte 0 spent. */
+  var firstTurnPenalty = pl.turns === 1 &&
+    (S.firstPlayer === p ||
+     (S.firstPlayer == null &&
+      pl.legends.filter(function (l) { return l.spent; }).length >= 2));
+  if (!firstTurnPenalty) {
+    pl.legends.forEach(function (l) { if (!l.inField) l.spent = false; });
+  } else {
+    log(pname(p) + " inizia: 2 Legends restano spent per questo primo turno (1 sola Legend utilizzabile).");
+  }
   drawCards(p, 1);
   if (pl.legends.some(function (l) { return l.n === "MS01-072" && l.faceUp && !l.removed; })) {
     var pairs = valuePairs(p);
@@ -1764,42 +1776,93 @@ function parseDecklist(text) {
 
 /* ---------- Interfaccia ---------- */
 var SIM_CSS = [
-"#view-sim{--cp-yellow:#fcee0a;--cp-cyan:#00f0ff;--cp-magenta:#ff2a6d;--cp-black:#050505;--cp-panel:#0d0d0f;font-family:'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif}",
-"#view-sim .panel{background:var(--cp-black);border:1px solid #2b2b2b;border-top:4px solid var(--cp-yellow);border-radius:0;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}",
-"#view-sim h3{color:var(--cp-yellow);text-transform:uppercase;letter-spacing:.06em;font-style:italic}",
-"#view-sim .sim-board{display:flex;flex-direction:column;gap:10px;background:radial-gradient(120% 90% at 50% 0%,#161616 0%,#050505 60%);padding:10px;border:1px solid #2b2b2b}",
-"#view-sim .sim-side{background:rgba(13,13,15,.92);border:1px solid #333;border-left:4px solid var(--cp-cyan);padding:10px 12px}",
-"#view-sim .sim-side.you{border-left-color:var(--cp-yellow)}",
+"#view-sim{--cp-yellow:#fcee0a;--cp-cyan:#37c8e8;--cp-green:#8dff2e;--cp-magenta:#ff2a6d;--cp-night:#04101d;--cp-panel:rgba(6,24,40,.92);font-family:'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif}",
+"#view-sim .panel{background:var(--cp-panel);border:1px solid rgba(55,200,232,.45);border-radius:14px}",
+"#view-sim h3{color:var(--cp-green);text-transform:uppercase;letter-spacing:.08em}",
+/* Board: notte blu con griglia sottile, due metà speculari */
+"#view-sim .sim-board{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(55,200,232,.5);border-radius:16px;background:linear-gradient(rgba(55,200,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(55,200,232,.055) 1px,transparent 1px),radial-gradient(120% 90% at 50% 0%,#0a2438 0%,var(--cp-night) 65%);background-size:34px 34px,34px 34px,100% 100%;box-shadow:inset 0 0 60px rgba(0,0,0,.65)}",
+"#view-sim .sim-side{display:grid;grid-template-columns:minmax(240px,320px) 1fr 128px;gap:10px;align-items:start;background:rgba(4,18,32,.55);border:1px solid rgba(55,200,232,.28);border-radius:14px;padding:8px 10px}",
+"#view-sim .sim-side.you{border-color:rgba(141,255,46,.45)}",
+"#view-sim .sim-side .who{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:#cfeef8}",
+"#view-sim .sim-side .who b{color:#fff;font-size:15px}",
+"#view-sim .sim-side .who .turno{color:var(--cp-green);font-weight:800}",
+"#view-sim .sim-legends{display:flex;gap:6px;align-items:flex-start;min-height:128px}",
+"#view-sim .sim-dice{display:flex;gap:7px;margin-top:8px;align-items:center}",
+"#view-sim .sim-die{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid rgba(207,238,248,.75);color:#cfeef8;font-size:11px;font-weight:800;background:rgba(0,0,0,.35)}",
+"#view-sim .sim-die.d4{clip-path:polygon(50% 0,100% 100%,0 100%)}",
+"#view-sim .sim-die.d6{border-radius:6px}",
+"#view-sim .sim-die.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}",
+"#view-sim .sim-die.d10{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}",
+"#view-sim .sim-die.d12{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}",
+"#view-sim .sim-die.d20{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}",
+"#view-sim .sim-die.gone{opacity:.22}",
+"#view-sim .sim-fieldzone{min-height:128px;border:1px solid rgba(55,200,232,.22);border-radius:12px;padding:6px;background:rgba(0,0,0,.22)}",
 "#view-sim .sim-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:44px}",
-"#view-sim .sim-hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:8px;background:rgba(252,238,10,.05);border:1px dashed rgba(252,238,10,.45)}",
-"#view-sim .sim-label{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--cp-cyan);margin:8px 0 4px;font-weight:700}",
-"#view-sim .sim-card{position:relative;width:118px;border:2px solid #3a3a3a;background:#101010;color:#f5f5f0;padding:6px;cursor:pointer;text-align:left;font-size:12px;line-height:1.3;border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}",
-"#view-sim .sim-card.big{width:158px;font-size:13px}",
-"#view-sim .sim-card img{width:100%;display:block;aspect-ratio:63/88;object-fit:cover;background:#1c1c1c}",
-"#view-sim .sim-card .nm{font-weight:800;margin-top:4px;text-transform:uppercase;letter-spacing:.02em}",
-"#view-sim .sim-card .meta{color:#cfd8dc}",
-"#view-sim .sim-card .tx{display:none;margin-top:4px;color:#e8e8e8;white-space:pre-wrap;max-height:180px;overflow:auto}",
+"#view-sim .sim-gigbar{display:flex;align-items:center;gap:10px;margin-bottom:6px}",
+"#view-sim .sim-gigcount{border:1.5px solid var(--cp-cyan);border-radius:10px;padding:3px 12px;text-align:center;color:var(--cp-cyan);font-weight:900;font-size:19px;line-height:1.05;background:rgba(0,0,0,.4)}",
+"#view-sim .sim-side.you .sim-gigcount{border-color:var(--cp-green);color:var(--cp-green)}",
+"#view-sim .sim-gigcount small{display:block;font-size:10px;letter-spacing:.12em;color:#cfeef8}",
+"#view-sim .sim-gig{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;background:rgba(0,0,0,.5);border:2px solid var(--cp-cyan);color:#fff;font-weight:900;font-size:18px;border-radius:10px}",
+"#view-sim .sim-gig small{font-size:9px;color:var(--cp-cyan)}",
+"#view-sim .sim-rail{display:flex;flex-direction:column;gap:8px}",
+"#view-sim .sim-stat{border:1px solid rgba(55,200,232,.5);border-radius:12px;padding:6px 10px;background:rgba(0,0,0,.42);color:#cfeef8;text-transform:uppercase;letter-spacing:.1em;font-size:11px}",
+"#view-sim .sim-stat b{display:block;font-size:21px;color:var(--cp-cyan);letter-spacing:0}",
+"#view-sim .sim-side.you .sim-stat b{color:var(--cp-green)}",
+/* Carte */
+"#view-sim .sim-card{position:relative;width:104px;border:2px solid rgba(207,238,248,.35);background:#081826;color:#f5f5f0;padding:4px;cursor:pointer;text-align:left;font-size:11px;line-height:1.25;border-radius:9px;transition:transform .15s,box-shadow .15s}",
+"#view-sim .sim-card.big{width:150px;font-size:12px}",
+"#view-sim .sim-card img{width:100%;display:block;aspect-ratio:63/88;object-fit:cover;background:#10283c;border-radius:6px}",
+"#view-sim .sim-card .nm{font-weight:800;margin-top:3px;text-transform:uppercase}",
+"#view-sim .sim-card .meta{color:#b9d9e6}",
+"#view-sim .sim-card .tx{display:none;margin-top:4px;color:#e8f6fb;white-space:pre-wrap;max-height:180px;overflow:auto}",
 "#view-sim .sim-card.noimg .tx{display:block}",
 "#view-sim .sim-card.noimg img{display:none}",
-"#view-sim .sim-card .cost{position:absolute;top:4px;left:4px;background:var(--cp-yellow);color:#000;font-weight:900;padding:2px 7px;font-size:14px;z-index:2}",
-"#view-sim .sim-card.spent{opacity:.55;transform:rotate(2deg)}",
+"#view-sim .sim-card .cost{position:absolute;top:6px;left:6px;background:var(--cp-yellow);color:#000;font-weight:900;padding:2px 7px;font-size:14px;z-index:2;border-radius:4px}",
+"#view-sim .sim-card.spent{filter:grayscale(.65) brightness(.72)}",
+"#view-sim .sim-card .spenttag{position:absolute;inset:auto 4px 42% 4px;z-index:3;background:rgba(0,0,0,.82);border:1.5px solid var(--cp-magenta);color:#ff7aa5;font-weight:900;letter-spacing:.18em;text-align:center;padding:3px 0;transform:rotate(-8deg);font-size:13px}",
 "#view-sim .sim-card.lag{outline:2px dashed var(--cp-magenta)}",
-"#view-sim .sim-card.sel{border-color:var(--cp-yellow);box-shadow:0 0 0 2px rgba(252,238,10,.5)}",
-"#view-sim .sim-card.facedown{background:repeating-linear-gradient(135deg,#fcee0a 0 14px,#111 14px 18px);color:#000;min-height:140px}",
-"#view-sim .sim-card.facedown .nm{background:#000;color:var(--cp-yellow);display:inline-block;padding:2px 6px}",
-"#view-sim .sim-gig{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:54px;height:54px;background:#000;border:2px solid var(--cp-cyan);color:var(--cp-cyan);font-weight:900;font-size:19px;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}",
-"#view-sim .sim-gig small{font-size:10px;font-weight:700;color:#fff}",
-"#view-sim .sim-log{max-height:220px;overflow:auto;font-size:13px;line-height:1.45;background:#000;border:1px solid #2b2b2b;padding:10px}",
+"#view-sim .sim-card.sel{border-color:var(--cp-green);box-shadow:0 0 0 2px rgba(141,255,46,.55),0 8px 22px rgba(0,0,0,.6)}",
+/* Dorso carta giallo/nero (disegno CSS nostro) */
+"#view-sim .sim-card.facedown{background:repeating-linear-gradient(115deg,var(--cp-yellow) 0 16px,#0a0a0a 16px 21px);color:#000;min-height:132px;overflow:hidden}",
+"#view-sim .sim-card.facedown .backlogo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:900;font-style:italic;letter-spacing:.22em;font-size:17px;color:#0a0a0a;text-shadow:1px 1px 0 rgba(252,238,10,.7)}",
+"#view-sim .sim-card.facedown .nm{position:absolute;left:4px;bottom:22px;background:#000;color:var(--cp-yellow);padding:2px 6px;font-size:10px;z-index:2}",
+"#view-sim .sim-card.facedown .meta{position:absolute;left:4px;bottom:4px;background:#000;color:#fff;padding:1px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;z-index:2}",
+"#view-sim .sim-card.facedown.spent{transform:rotate(90deg) scale(.74);margin:14px -8px}",
+/* Mani a ventaglio */
+"#view-sim .sim-fan{display:flex;justify-content:center;align-items:flex-end;padding:14px 6px 2px;min-height:120px}",
+"#view-sim .sim-fan .sim-card{width:132px;margin-left:-38px;transform-origin:50% 130%;box-shadow:-6px 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-fan .sim-card:nth-child(1){transform:rotate(-9deg) translateY(10px)}",
+"#view-sim .sim-fan .sim-card:nth-child(2){transform:rotate(-6deg) translateY(4px)}",
+"#view-sim .sim-fan .sim-card:nth-child(3){transform:rotate(-3deg)}",
+"#view-sim .sim-fan .sim-card:nth-child(4){transform:rotate(0deg)}",
+"#view-sim .sim-fan .sim-card:nth-child(5){transform:rotate(3deg)}",
+"#view-sim .sim-fan .sim-card:nth-child(6){transform:rotate(6deg) translateY(4px)}",
+"#view-sim .sim-fan .sim-card:nth-child(7){transform:rotate(9deg) translateY(10px)}",
+"#view-sim .sim-fan .sim-card:nth-child(n+8){transform:rotate(11deg) translateY(14px)}",
+"#view-sim .sim-fan .sim-card:active,#view-sim .sim-fan .sim-card.sel{transform:rotate(0deg) translateY(-16px) scale(1.06);z-index:5}",
+"#view-sim .sim-fan.opp{min-height:64px;padding:2px 6px 0;align-items:flex-start}",
+"#view-sim .sim-fan.opp .sim-back{width:64px;height:90px;margin-left:-30px;border:2px solid rgba(0,0,0,.6);border-radius:7px;background:repeating-linear-gradient(115deg,var(--cp-yellow) 0 11px,#0a0a0a 11px 15px);box-shadow:-4px 5px 12px rgba(0,0,0,.5);transform-origin:50% -30%}",
+"#view-sim .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim .sim-fan.opp .sim-back:nth-child(odd){transform:rotate(7deg)}",
+"#view-sim .sim-fan.opp .sim-back:nth-child(even){transform:rotate(-7deg)}",
+"#view-sim .sim-hand{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px}",
+"#view-sim .sim-label{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--cp-cyan);margin:6px 0 4px;font-weight:700}",
+"#view-sim .sim-log{max-height:150px;overflow:auto;font-size:13px;line-height:1.45;background:rgba(0,0,0,.5);border:1px solid rgba(55,200,232,.3);border-radius:10px;padding:10px}",
 "#view-sim .sim-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}",
-"#view-sim .btn{min-height:48px;padding:10px 16px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}",
-"#view-sim .btn.primary{background:var(--cp-yellow);color:#000;border-color:var(--cp-yellow)}",
-"#view-sim .sim-modal{position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:90;display:flex;align-items:center;justify-content:center;padding:14px}",
-"#view-sim .sim-modal .box{background:#0a0a0a;border:1px solid #3a3a3a;border-top:5px solid var(--cp-yellow);max-width:980px;width:100%;max-height:92vh;overflow:auto;padding:18px;color:#f5f5f0}",
-"#view-sim .sim-zoom img{width:min(72vw,420px);display:block;margin:0 auto}",
-"#view-sim select,#view-sim textarea{width:100%;padding:12px;background:#000;color:#fff;border:1px solid #444;margin:4px 0 10px;font-size:16px}",
-"#view-sim .sim-progress{height:14px;background:#222;border:1px solid #444;margin:8px 0}",
-"#view-sim .sim-progress i{display:block;height:100%;background:var(--cp-yellow);width:0}",
-"@media (min-width:900px){#view-sim .sim-card{width:138px;font-size:13px}#view-sim .sim-card.big{width:172px}#view-sim .sim-board{gap:14px}}"
+"#view-sim .btn{min-height:48px;padding:10px 18px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border-radius:10px;border:1.5px solid rgba(55,200,232,.6);background:rgba(4,24,40,.9);color:#e8f6fb}",
+"#view-sim .btn.primary{background:rgba(20,46,10,.92);color:var(--cp-green);border-color:var(--cp-green)}",
+"#view-sim .sim-modal{position:fixed;inset:0;background:rgba(2,8,16,.78);z-index:90;display:flex;align-items:center;justify-content:center;padding:14px}",
+"#view-sim .sim-modal .box{background:#050f1a;border:2px solid var(--cp-green);border-radius:20px;box-shadow:0 0 34px rgba(141,255,46,.28);max-width:980px;width:100%;max-height:92dvh;overflow:auto;padding:20px;color:#eef9ff;text-align:left}",
+"#view-sim .sim-modal .box h3{color:var(--cp-green);font-size:22px;margin-top:0}",
+"#view-sim .sim-modal .sim-actions{justify-content:center}",
+"#view-sim .sim-modal .btn{min-width:190px;min-height:58px;font-size:17px;border-radius:14px}",
+"#view-sim .sim-zoom img{width:min(72vw,420px);display:block;margin:0 auto;border-radius:12px}",
+"#view-sim select,#view-sim textarea{width:100%;padding:12px;background:#04101d;color:#fff;border:1px solid rgba(55,200,232,.5);border-radius:10px;margin:4px 0 10px;font-size:16px}",
+"#view-sim .sim-progress{height:14px;background:#10283c;border:1px solid rgba(55,200,232,.5);border-radius:8px;margin:8px 0;overflow:hidden}",
+"#view-sim .sim-progress i{display:block;height:100%;background:var(--cp-green);width:0}",
+"@media (min-width:900px){#view-sim .sim-card{width:118px;font-size:12px}#view-sim .sim-fan .sim-card{width:148px}}",
+"@media (max-width:760px){#view-sim .sim-side{grid-template-columns:1fr 104px}#view-sim .sim-fieldzone{grid-column:1/-1;order:3}#view-sim .sim-fan .sim-card{width:104px;margin-left:-44px}#view-sim .sim-legends .sim-card{width:82px}}"
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -1841,6 +1904,7 @@ function tileHtml(p, inst, opts) {
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '">' +
     (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
+    (inst.spent ? '<span class="spenttag">SPENT</span>' : "") +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
     '<div class="nm">' + escHtml(c.name) + "</div>" +
     '<div class="meta">' + c.type + " · " + c.color +
@@ -1872,6 +1936,8 @@ function legendTileHtml(p, leg) {
   if (!leg.faceUp && !leg.inField) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p + '">' +
+      '<span class="backlogo">CYBERPUNK</span>' +
+      (leg.spent ? '<span class="spenttag">SPENT</span>' : "") +
       '<div class="nm">Legend coperta</div><div class="meta">' +
       (leg.spent ? "spent" : "ready") + "</div></button>";
   }
@@ -1884,27 +1950,49 @@ function gigsHtml(p) {
     return '<span class="sim-gig">' + g.value + "<small>d" + g.die + "</small></span>";
   }).join(" ") || '<span class="muted">nessun Gig</span>';
 }
+function fixerDiceHtml(p) {
+  var pl = S.players[p];
+  return [4, 6, 8, 10, 12, 20].map(function (d) {
+    var gone = pl.fixer.indexOf(d) < 0;
+    return '<span class="sim-die d' + d + (gone ? " gone" : "") + '">D' + d + "</span>";
+  }).join("");
+}
 function sideHtml(p) {
   var pl = S.players[p];
   var isTurn = S.turn === p && !S.over;
-  return '<div class="sim-side' + (p === 0 ? " you" : "") + '">' +
-    "<b>" + escHtml(pl.name) + (isTurn ? " · turno in corso" : "") + "</b>" +
-    " · Gig " + pl.gigs.length + " · Street Cred " + streetCred(p) +
-    " · Eddies " + availableEddies(p) + "/" + (pl.eddies.length +
-      pl.legends.filter(function (l) { return !l.removed && !l.inField; }).length) +
-    " · Deck " + pl.deck.length + " · Mano " + pl.hand.length + " · Trash " + pl.trash.length +
-    '<div class="sim-label">Gig (fixer: ' + (pl.fixer.join(", ") || "vuoto") + ")</div>" +
-    '<div class="sim-row">' + gigsHtml(p) + "</div>" +
-    '<div class="sim-label">Legends</div><div class="sim-row">' +
-    pl.legends.map(function (l) { return legendTileHtml(p, l); }).join("") + "</div>" +
-    '<div class="sim-label">Campo</div><div class="sim-row">' +
-    (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
-     '<span class="muted">nessuna Unit</span>') + "</div>" +
-    (p === 0 ? '<div class="sim-label">La tua mano (tocca una carta per azioni / zoom)</div><div class="sim-hand">' +
-      pl.hand.map(function (id) {
-        return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
-      }).join("") + "</div>" : "") +
+  var eddiesMax = pl.eddies.length +
+    pl.legends.filter(function (l) { return !l.removed && !l.inField; }).length;
+  var html = '<div class="sim-side' + (p === 0 ? " you" : " bot") + '">' +
+    '<div class="who"><b>' + escHtml(pl.name) + "</b>" +
+    (isTurn ? '<span class="turno">Turno in corso · turno ' + pl.turns + "</span>" : "") +
+    "<span>Street Cred " + streetCred(p) + "</span></div>" +
+    "<div>" +
+      (p === 1 ? '<div class="sim-fan opp" aria-label="Mano avversario">' +
+        pl.hand.map(function () { return '<span class="sim-back"></span>'; }).join("") + "</div>" : "") +
+      '<div class="sim-legends">' +
+        pl.legends.map(function (l) { return legendTileHtml(p, l); }).join("") + "</div>" +
+      '<div class="sim-dice">' + fixerDiceHtml(p) + "</div>" +
+    "</div>" +
+    '<div class="sim-fieldzone">' +
+      '<div class="sim-gigbar"><span class="sim-gigcount">' + pl.gigs.length + "/7<small>Gig</small></span>" +
+      '<div class="sim-row">' + gigsHtml(p) + "</div></div>" +
+      '<div class="sim-row">' +
+      (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
+       '<span class="muted">nessuna Unit in campo</span>') + "</div>" +
+    "</div>" +
+    '<div class="sim-rail">' +
+      '<div class="sim-stat"><b>' + availableEddies(p) + " / " + eddiesMax + "</b>Eddies</div>" +
+      '<div class="sim-stat"><b>' + pl.deck.length + "</b>Deck</div>" +
+      '<div class="sim-stat"><b>' + pl.trash.length + "</b>Trash</div>" +
+      '<div class="sim-stat"><b>' + pl.hand.length + "</b>Mano</div>" +
     "</div>";
+  if (p === 0) {
+    html += '<div style="grid-column:1/-1"><div class="sim-label">La tua mano — tocca una carta per azioni / zoom</div>' +
+      '<div class="sim-fan">' + pl.hand.map(function (id) {
+        return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
+      }).join("") + "</div></div>";
+  }
+  return html + "</div>";
 }
 function pendingHtml() {
   var pend = S.pending;
@@ -2093,7 +2181,7 @@ function setupHtml() {
 function boardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
   var html = '<div class="sim-board">' + sideHtml(1) + sideHtml(0);
-  html += '<div class="sim-side"><b>' + escHtml(S.youDeckName) + "</b> contro <b>" +
+  html += '<div class="sim-side" style="display:block"><b>' + escHtml(S.youDeckName) + "</b> contro <b>" +
     escHtml(S.botDeckName) + "</b> (bot)" +
     (S.over ? " · <b>Partita finita: " + (S.winner === 0 ? "hai vinto! 🏆" : "ha vinto il bot") + "</b>" : "") +
     '<div class="sim-actions">' +
@@ -2444,7 +2532,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v5";
+var SIM_CACHE = "cyberpunk-tcg-v6";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -2526,7 +2614,7 @@ if (typeof module !== "undefined" && module.exports) {
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
-    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, boardHtml: boardHtml, sideHtml: sideHtml, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();
