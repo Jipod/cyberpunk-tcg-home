@@ -136,6 +136,15 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .progress{height:6px;background:#1b2440;border-radius:99px;overflow:hidden;margin-top:8px;display:none}
 .progress.show{display:block}
 .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--yellow));transition:width .25s}
+.live-wrap{display:none;margin-top:14px;position:relative;z-index:1}
+.live-wrap.show{display:block}
+.live-stage{position:relative;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:3/4;max-height:62vh;margin:0 auto}
+.live-stage video{width:100%;height:100%;object-fit:cover;display:block}
+.live-guide{position:absolute;left:11%;right:11%;top:5%;bottom:5%;border:3px solid var(--cyan);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
+.live-guide::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:linear-gradient(90deg,transparent,var(--yellow),transparent);animation:scanline 1.8s ease-in-out infinite alternate}
+@keyframes scanline{from{top:8%}to{top:92%}}
+.live-status{margin-top:12px;color:var(--cyan);font-weight:700;text-align:center;min-height:1.4em}
+.live-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
 .cand-list{display:grid;gap:10px;margin-top:12px}
 .cand{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px;color:var(--text)}
 .cand img{width:54px;height:75px;object-fit:cover;border-radius:8px;flex:none;background:#05070d}
@@ -254,13 +263,26 @@ footer a{color:var(--muted)}
   <section class="view active" id="view-scan">
     <div class="panel scan-hero">
       <h2>Scansiona una carta</h2>
-      <p>Inquadra la carta intera, ben illuminata e senza riflessi: il riconoscimento avviene sul telefono, poi confermi variante e quantità.</p>
-      <div class="scan-actions">
-        <button class="btn primary" id="btnCamera" type="button">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          Fotocamera
+      <p>Con lo <b>Scanner live</b> inquadra la carta nel riquadro e tienila ferma: la riconosco da sola, senza scattare la foto, poi confermi variante e quantità.</p>
+      <div class="scan-actions" style="grid-template-columns:1.5fr 1fr 1fr">
+        <button class="btn primary" id="btnLive" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+          Scanner live
         </button>
+        <button class="btn" id="btnCamera" type="button">Foto</button>
         <button class="btn cyan" id="btnGallery" type="button">Galleria</button>
+      </div>
+      <div class="live-wrap" id="liveWrap">
+        <div class="live-stage">
+          <video id="liveVideo" playsinline muted autoplay></video>
+          <div class="live-guide" aria-hidden="true"></div>
+        </div>
+        <div class="live-status" id="liveStatus" role="status">Avvio fotocamera…</div>
+        <div class="live-actions">
+          <button class="btn" id="btnTorch" type="button">Torcia</button>
+          <button class="btn cyan" id="btnLiveShot" type="button">Scatta ora</button>
+          <button class="btn danger" id="btnLiveStop" type="button">Ferma</button>
+        </div>
       </div>
       <input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden" />
       <input type="file" id="fileGallery" accept="image/*" class="hidden" />
@@ -630,8 +652,10 @@ function openSheet(html) {
   document.getElementById("sheetBox").scrollTop = 0;
 }
 function closeSheet() {
+  var wasScan = sheetState && sheetState.fromScan;
   document.getElementById("sheetOverlay").classList.remove("show");
   sheetState = null;
+  if (wasScan && window.__liveActive && typeof resumeLiveScanner === "function") resumeLiveScanner();
 }
 function variantLabel(p) {
   return (p.sn || p.s) + (p.r ? " · " + p.r : "") + (p.a ? " · Alt-art" : "");
@@ -1345,6 +1369,135 @@ function processPhoto(file) {
     setScanStatus("Riconoscimento non disponibile (" + err.message + "). Cerca la carta a mano qui sotto: la prima scansione richiede connessione per scaricare il motore OCR.", null);
   });
 }
+
+/* ---------- Scanner live (fotocamera continua) ---------- */
+var liveStream = null, liveTimer = null, liveBusy = false, livePaused = false;
+var liveStreakCard = null, liveStreak = 0, liveBlockCard = null, torchOn = false;
+window.__liveActive = false;
+function setLiveStatus(msg) { document.getElementById("liveStatus").textContent = msg; }
+function captureGuideCanvas() {
+  var video = document.getElementById("liveVideo");
+  if (!video.videoWidth) return null;
+  var vw = video.videoWidth, vh = video.videoHeight;
+  var sw = Math.round(vw * 0.78);
+  var sh = Math.round(sw * 88 / 63);
+  if (sh > vh * 0.9) { sh = Math.round(vh * 0.9); sw = Math.round(sh * 63 / 88); }
+  var sx = Math.round((vw - sw) / 2), sy = Math.round((vh - sh) / 2);
+  var canvas = document.createElement("canvas");
+  canvas.width = 900; canvas.height = Math.round(900 * sh / sw);
+  canvas.getContext("2d").drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+function scheduleLiveFrame(delay) {
+  if (!window.__liveActive || livePaused) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(liveFrame, delay == null ? 650 : delay);
+}
+function resumeLiveScanner() {
+  if (!window.__liveActive) return;
+  livePaused = false; liveStreak = 0; liveStreakCard = null;
+  setLiveStatus("Inquadra la prossima carta nel riquadro…");
+  scheduleLiveFrame(900);
+}
+function stopLiveScanner(silent) {
+  window.__liveActive = false; livePaused = false; liveBusy = false;
+  clearTimeout(liveTimer);
+  if (liveStream) { liveStream.getTracks().forEach(function (t) { t.stop(); }); liveStream = null; }
+  document.getElementById("liveVideo").srcObject = null;
+  document.getElementById("liveWrap").classList.remove("show");
+  if (!silent) setScanStatus("Scanner fermato.", null);
+}
+function startLiveScanner() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast("Scanner live non disponibile qui: uso la fotocamera classica.");
+    document.getElementById("fileCamera").click();
+    return;
+  }
+  document.getElementById("liveWrap").classList.add("show");
+  document.getElementById("candidates").innerHTML = "";
+  setLiveStatus("Avvio fotocamera e riconoscimento…");
+  document.getElementById("liveWrap").scrollIntoView({ behavior: "smooth", block: "start" });
+  getOcrWorker().catch(function () {});
+  navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 2560 } }
+  }).then(function (stream) {
+    liveStream = stream; window.__liveActive = true; livePaused = false;
+    liveStreak = 0; liveStreakCard = null; liveBlockCard = null;
+    var video = document.getElementById("liveVideo");
+    video.srcObject = stream;
+    return video.play();
+  }).then(function () {
+    setLiveStatus("Inquadra la carta intera nel riquadro e tienila ferma…");
+    scheduleLiveFrame(800);
+  }).catch(function (err) {
+    stopLiveScanner(true);
+    setScanStatus("Fotocamera non disponibile (" + err.message + "). Controlla il permesso fotocamera per Safari, oppure usa Foto/Galleria.", null);
+  });
+}
+function liveFrame() {
+  if (!window.__liveActive || livePaused || liveBusy) return;
+  var canvas = captureGuideCanvas();
+  if (!canvas) { scheduleLiveFrame(500); return; }
+  liveBusy = true;
+  var color = detectCardColor(canvas);
+  getOcrWorker().then(function (worker) {
+    return worker.setParameters({ tessedit_pageseg_mode: "6" })
+      .then(function () { return worker.recognize(topCropCanvas(canvas)); });
+  }).then(function (res) {
+    if (!window.__liveActive || livePaused) return;
+    var matches = matchFromOcr(res.data.text || "", color);
+    var top = matches[0], second = matches[1];
+    var strong = top && top.score >= 68 && (!second || top.score - second.score >= 12 || top.score >= 110);
+    if (!strong) {
+      liveStreak = 0; liveStreakCard = null;
+      if (liveBlockCard) liveBlockCard = null;
+      setLiveStatus(top ? "Possibile " + top.card.name + "… tieni ferma la carta." : "Inquadra la carta intera nel riquadro e tienila ferma…");
+      return;
+    }
+    if (liveBlockCard === top.card.n) {
+      setLiveStatus("Salvata. Cambia carta per la prossima scansione.");
+      return;
+    }
+    if (liveStreakCard === top.card.n) liveStreak++;
+    else { liveStreakCard = top.card.n; liveStreak = 1; }
+    if (liveStreak < 2 && top.score < 110) {
+      setLiveStatus("Riconosco " + top.card.name + "… un attimo, tienila ferma.");
+      return;
+    }
+    livePaused = true; liveBlockCard = top.card.n;
+    lastScanMatches = matches;
+    document.getElementById("scanPreviewWrap").classList.add("show");
+    document.getElementById("candidates").innerHTML = matches.map(function (m) { return candidateHtml(m.card, m.score); }).join("");
+    setLiveStatus("Riconosciuta: " + top.card.name);
+    setScanStatus("Riconosciuta dallo scanner live. Conferma variante e quantità:", null);
+    if (navigator.vibrate) navigator.vibrate(60);
+    openAddSheet(top.card.n, true);
+  }).catch(function (err) {
+    setLiveStatus("Riconoscimento non disponibile (" + err.message + "). La prima scansione richiede connessione.");
+  }).then(function () {
+    liveBusy = false;
+    scheduleLiveFrame(500);
+  });
+}
+function liveShotNow() {
+  var canvas = captureGuideCanvas();
+  if (!canvas) return;
+  livePaused = true;
+  canvas.toBlob(function (blob) {
+    if (blob) processPhoto(new File([blob], "carta.jpg", { type: "image/jpeg" }));
+    livePaused = false;
+  }, "image/jpeg", 0.92);
+}
+function toggleTorch() {
+  if (!liveStream) return;
+  var track = liveStream.getVideoTracks()[0];
+  var caps = track && track.getCapabilities ? track.getCapabilities() : {};
+  if (!caps.torch) { toast("Torcia non disponibile da questa fotocamera."); return; }
+  torchOn = !torchOn;
+  track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(function () { toast("Torcia non attivabile."); });
+}
+
 function renderManualResults() {
   var q = document.getElementById("scanManualInput").value.trim();
   var el = document.getElementById("scanManualResults");
@@ -1356,6 +1509,7 @@ function renderManualResults() {
 
 /* ---------- Navigazione e azioni ---------- */
 function showView(name) {
+  if (name !== "scan" && window.__liveActive) stopLiveScanner(true);
   document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("active", v.id === "view-" + name); });
   document.querySelectorAll("nav.bottom button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name); });
   window.scrollTo({ top: 0 });
@@ -1404,7 +1558,7 @@ document.addEventListener("click", function (ev) {
     if (mode === "detail") { openDetail(cardNumber); }
     else {
       closeSheet();
-      if (wasScan && seriesMode) {
+      if (wasScan && seriesMode && !window.__liveActive) {
         setScanStatus("Salvata. Scansiona la prossima carta.", null);
         document.getElementById("candidates").innerHTML = "";
         setTimeout(function () { document.getElementById("fileCamera").click(); }, 350);
@@ -1542,6 +1696,13 @@ function init() {
   fillFilterOptions();
   renderAll();
 
+  document.getElementById("btnLive").addEventListener("click", startLiveScanner);
+  document.getElementById("btnLiveStop").addEventListener("click", function () { stopLiveScanner(false); });
+  document.getElementById("btnLiveShot").addEventListener("click", liveShotNow);
+  document.getElementById("btnTorch").addEventListener("click", toggleTorch);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && window.__liveActive) stopLiveScanner(true);
+  });
   document.getElementById("btnCamera").addEventListener("click", function () { document.getElementById("fileCamera").click(); });
   document.getElementById("btnGallery").addEventListener("click", function () { document.getElementById("fileGallery").click(); });
   document.getElementById("fileCamera").addEventListener("change", function (ev) { processPhoto(ev.target.files[0]); ev.target.value = ""; });
