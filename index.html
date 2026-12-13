@@ -1166,6 +1166,259 @@ function handToolsHtml(deck, a) {
     '</div>';
 }
 
+/* ---------- Consulente meta + Chiedi a Muse ---------- */
+var META = null, metaState = "idle"; // idle | loading | ok | error
+function loadMeta() {
+  if (metaState === "loading" || metaState === "ok") return;
+  metaState = "loading";
+  fetch("meta.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) {
+      META = data; metaState = "ok";
+      if (currentDeckId) renderDecks();
+    })
+    .catch(function () {
+      metaState = "error";
+      if (currentDeckId) renderDecks();
+    });
+}
+function metaPctLabel(pct) {
+  if (pct == null) return "≥90%";
+  return (Math.round(pct * 10) / 10).toString().replace(".", ",") + "%";
+}
+function metaAvgLabel(avg) {
+  if (avg == null) return "";
+  return " · Ø " + (Math.round(avg * 10) / 10).toString().replace(".", ",") + " copie";
+}
+/* Trova gli archetipi simili: match esatto sulle 3 Legends, altrimenti quelli
+   con 2 Legends in comune (aggregati pesati per liste), altrimenti fallback
+   per colori delle Legends. Restituisce {kind, archetypes, main, side, lists}. */
+function metaMatch(deck, a) {
+  if (!META || !META.archetypes || !META.archetypes.length) return null;
+  var myLegends = a.legends.map(function (e) { return e.card.n; });
+  if (!myLegends.length) return { kind: "no-legends" };
+  function shared(arch) {
+    return arch.legends.filter(function (l) { return myLegends.indexOf(l.n) >= 0; }).length;
+  }
+  var exact = META.archetypes.filter(function (arch) {
+    return arch.legends.length === myLegends.length && shared(arch) === myLegends.length;
+  });
+  var chosen = exact, kind = "exact";
+  if (!chosen.length) {
+    chosen = META.archetypes.filter(function (arch) { return shared(arch) >= 2; });
+    kind = "two-legends";
+  }
+  if (!chosen.length) {
+    var myColors = {};
+    a.legends.forEach(function (e) { if (e.card.color) myColors[e.card.color] = true; });
+    chosen = META.archetypes.filter(function (arch) {
+      return arch.legends.every(function (l) { return myColors[l.color]; });
+    }).sort(function (x, y) { return y.lists - x.lists; }).slice(0, 3);
+    kind = "colors";
+  }
+  if (!chosen.length) return { kind: "none" };
+  function aggregate(zone) {
+    var byCard = {}, totalLists = 0;
+    chosen.forEach(function (arch) { totalLists += arch.lists; });
+    chosen.forEach(function (arch) {
+      (arch[zone] || []).forEach(function (c) {
+        var pct = c.pct == null ? 95 : c.pct;
+        var row = byCard[c.n] || (byCard[c.n] = { n: c.n, name: c.name, weightedPct: 0, weightedAvg: 0, inclLists: 0, core: false });
+        row.weightedPct += pct * arch.lists;
+        row.weightedAvg += (c.avg || 0) * pct * arch.lists;
+        row.inclLists += pct * arch.lists;
+        if (c.core) row.core = true;
+      });
+    });
+    return Object.keys(byCard).map(function (k) {
+      var r = byCard[k];
+      return {
+        n: r.n, name: r.name, core: r.core,
+        pct: Math.round(r.weightedPct / totalLists * 10) / 10,
+        avg: r.inclLists ? Math.round(r.weightedAvg / r.inclLists * 10) / 10 : null
+      };
+    }).sort(function (x, y) { return y.pct - x.pct || x.name.localeCompare(y.name); });
+  }
+  return {
+    kind: kind, archetypes: chosen,
+    lists: chosen.reduce(function (s, arch) { return s + arch.lists; }, 0),
+    main: aggregate("main"), side: aggregate("side")
+  };
+}
+function metaAdvice(deck, a) {
+  var match = metaMatch(deck, a);
+  if (!match || !match.main) return { match: match };
+  var inMain = {}, inSide = {}, inDeckTotal = {};
+  a.main.forEach(function (e) { inMain[e.card.n] = e.quantity; });
+  a.side.forEach(function (e) { inSide[e.card.n] = e.quantity; });
+  a.entries.forEach(function (e) { inDeckTotal[e.card.n] = (inDeckTotal[e.card.n] || 0) + e.quantity; });
+  var byPrint = ownedByPrint();
+  function enrich(c) {
+    var card = cardByNumber[c.n];
+    var typical = Math.max(1, Math.min(3, Math.round(c.avg || 1)));
+    var have = inMain[c.n] || 0;
+    return {
+      meta: c, card: card, typical: typical, inMain: have,
+      missingCopies: Math.max(0, typical - have),
+      ownedQty: card ? ownedQtyCard(card, byPrint) : 0,
+      ramOk: !card || card.ram == null || !card.color || card.ram <= (a.ramByColor[card.color] || 0)
+    };
+  }
+  var suggestions = match.main
+    .filter(function (c) { return c.pct >= 25; })
+    .map(enrich)
+    .filter(function (s) { return s.missingCopies > 0; })
+    .slice(0, 10);
+  var metaByCard = {};
+  match.main.forEach(function (c) { metaByCard[c.n] = c; });
+  var cuts = a.main.map(function (e) {
+    var m = metaByCard[e.card.n];
+    return { entry: e, pct: m ? m.pct : 0, avg: m ? m.avg : null, listed: !!m };
+  }).filter(function (r) { return r.pct < 25; })
+    .sort(function (x, y) { return x.pct - y.pct || x.entry.card.name.localeCompare(y.entry.card.name); })
+    .slice(0, 8);
+  var sideTypical = match.side.slice(0, 10).map(function (c) {
+    var card = cardByNumber[c.n];
+    return {
+      meta: c, card: card, typical: Math.max(1, Math.min(3, Math.round(c.avg || 1))),
+      inSide: inSide[c.n] || 0, inDeckTotal: inDeckTotal[c.n] || 0,
+      ownedQty: card ? ownedQtyCard(card, byPrint) : 0,
+      ramOk: !card || card.ram == null || !card.color || card.ram <= (a.ramByColor[card.color] || 0)
+    };
+  });
+  return { match: match, suggestions: suggestions, cuts: cuts, sideTypical: sideTypical };
+}
+function metaRowHtml(s, zone) {
+  var card = s.card, c = s.meta;
+  var img = card ? cardImg(card) : null;
+  var ownLabel = s.ownedQty > 0
+    ? '<span style="color:var(--ok)">hai ×' + s.ownedQty + " in collezione</span>"
+    : '<span style="color:var(--warn)">non la possiedi</span>';
+  var inDeck = zone === "side" ? s.inSide : s.inMain;
+  var addBtn = "";
+  if (card && (s.inDeckTotal == null || s.inDeckTotal < 3) && inDeck < 3) {
+    addBtn = '<button type="button" class="btn cyan sm" data-action="meta-add" data-card="' + esc(card.n) +
+      '" data-zone="' + zone + '">+ ' + (zone === "side" ? "Side" : "Main") + "</button>";
+  }
+  return '<div class="rowitem">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
+    '<div class="grow"><div class="name">' + esc(c.name) + "</div>" +
+    '<div class="small muted">' + metaPctLabel(c.pct) + " delle liste" + metaAvgLabel(c.avg) +
+    (c.core ? " · core" : "") + (inDeck ? " · nel deck ×" + inDeck : "") + " · " + ownLabel +
+    (s.ramOk === false ? ' · <span style="color:var(--warn)">RAM insufficiente con queste Legends</span>' : "") +
+    "</div></div>" + addBtn + "</div>";
+}
+function metaPanelHtml(deck, a) {
+  var head = '<div class="panel"><h3>Consulente meta</h3>';
+  if (metaState === "idle" || metaState === "loading") {
+    return head + '<p class="small muted" style="margin:0">Carico i dati meta pubblici…</p></div>';
+  }
+  if (metaState === "error" || !META) {
+    return head + '<p class="small muted" style="margin:0">Dati meta non disponibili (offline o file mancante). ' +
+      'Riprova quando sei online: lo snapshot viene salvato per l\'uso offline.</p>' +
+      '<button type="button" class="btn block" data-action="meta-retry" style="margin-top:10px">Riprova</button></div>';
+  }
+  var adv = metaAdvice(deck, a);
+  var match = adv.match;
+  var src = (META.sources || []).map(function (s) {
+    return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + "</a>";
+  }).join(" · ");
+  var foot = '<p class="small muted" style="margin:12px 0 0">Snapshot del ' + esc(fmtDate(META.generated)) +
+    " · " + (META.totalDecklists || 0).toLocaleString("it-IT") + " decklist pubbliche da " +
+    (META.totalTournaments || 0) + " tornei · Fonti: " + src +
+    ". Dati di tracker community, non ufficiali: le decklist dei grandi eventi più recenti potrebbero non essere ancora incluse.</p>";
+  if (!match || match.kind === "no-legends") {
+    return head + '<p class="small muted" style="margin:0">Aggiungi le Legends del deck: il consulente confronta il tuo mazzo con gli archetipi pubblici che giocano le stesse Legends.</p>' + foot + "</div>";
+  }
+  if (match.kind === "none") {
+    return head + '<p class="small muted" style="margin:0">Nessun archetipo simile nello snapshot per queste Legends/colori. ' +
+      'Lo snapshot copre i 9 archetipi più giocati: prova "Chiedi a Muse" qui sotto per un\'analisi ragionata.</p>' + foot + "</div>";
+  }
+  var kindLabel = match.kind === "exact"
+    ? "Stesse 3 Legends"
+    : match.kind === "two-legends"
+      ? "Archetipi con 2 Legends in comune (dati aggregati)"
+      : "Nessun match sulle Legends: archetipi con gli stessi colori (indicativo)";
+  var archHtml = match.archetypes.map(function (arch) {
+    return '<div class="kv"><span>' + esc(arch.legends.map(function (l) { return l.name.split(":")[0]; }).join(" · ")) +
+      '</span><b>' + arch.lists.toLocaleString("it-IT") + " liste · " + arch.share.toString().replace(".", ",") +
+      "% meta · WR " + arch.winRate.toString().replace(".", ",") + "%</b></div>";
+  }).join("");
+  var suggHtml = adv.suggestions.length
+    ? adv.suggestions.map(function (s) { return metaRowHtml(s, "main"); }).join("")
+    : '<div class="small" style="color:var(--ok);padding:4px 0">Hai già le carte più giocate di questo archetipo, nelle copie tipiche.</div>';
+  var cutsHtml = adv.cuts.length
+    ? adv.cuts.map(function (r) {
+        return '<div class="kv"><span>' + esc(r.entry.card.name) + " ×" + r.entry.quantity + "</span><b>" +
+          (r.listed ? metaPctLabel(r.pct) + " delle liste" : "non tra le carte elencate") + "</b></div>";
+      }).join("")
+    : '<div class="small muted" style="padding:4px 0">Nessuna carta del main risulta rara in questo archetipo.</div>';
+  var sideHtml = adv.sideTypical.length
+    ? adv.sideTypical.map(function (s) { return metaRowHtml(s, "side"); }).join("")
+    : '<div class="small muted" style="padding:4px 0">Nessun dato sideboard per questo archetipo.</div>';
+  return head +
+    '<p class="small muted" style="margin-top:0">' + kindLabel + " · campione " +
+      match.lists.toLocaleString("it-IT") + " liste pubbliche.</p>" + archHtml +
+    '<h3 style="margin-top:16px">Carte molto giocate che ti mancano (o hai in poche copie)</h3>' + suggHtml +
+    '<h3 style="margin-top:16px">Possibili tagli: rare in questo archetipo</h3>' + cutsHtml +
+    '<h3 style="margin-top:16px">Sideboard tipica</h3>' + sideHtml + foot + "</div>";
+}
+function askClaudeText(deck) {
+  var a = analyzeDeck(deck);
+  var curve = [0,0,0,0,0,0,0,0,0,0];
+  var typeCounts = {}, colorCounts = {};
+  a.main.forEach(function (e) {
+    curve[e.card.cost == null ? 0 : Math.min(9, e.card.cost)] += e.quantity;
+    typeCounts[e.card.type] = (typeCounts[e.card.type] || 0) + e.quantity;
+    if (e.card.color) colorCounts[e.card.color] = (colorCounts[e.card.color] || 0) + e.quantity;
+  });
+  var curveText = curve.map(function (n, i) { return (i === 9 ? "9+" : i) + ": " + n; }).join(", ");
+  var breakdown = Object.keys(typeCounts).map(function (t) { return t + " " + typeCounts[t]; })
+    .concat(Object.keys(colorCounts).map(function (c) { return colorLabel(c) + " " + colorCounts[c]; })).join(" · ");
+  var ramText = ["red", "blue", "green", "yellow"]
+    .filter(function (c) { return a.ramByColor[c] != null; })
+    .map(function (c) { return colorLabel(c) + " " + a.ramByColor[c]; }).join(", ");
+  var shoppingText = a.shopping.length
+    ? a.shopping.map(function (r) {
+        return "- " + r.missing + "x " + r.card.name + " (" + r.card.n + ") — servono " + r.required + ", ne ho " + r.ownedQty;
+      }).join("\n")
+    : "Nessuna: possiedo tutte le copie che servono a questo deck.";
+  var metaText = "";
+  if (META && metaState === "ok") {
+    var adv = metaAdvice(deck, a);
+    if (adv.match && adv.match.main) {
+      metaText = "\n\nDati meta pubblici (snapshot " + META.generated + ", " +
+        (META.totalDecklists || 0) + " decklist, fonti: " +
+        (META.sources || []).map(function (s) { return s.name + " " + s.url; }).join("; ") + "):\n" +
+        adv.match.archetypes.map(function (arch) {
+          return "- Archetipo " + arch.legends.map(function (l) { return l.name; }).join(" / ") +
+            ": " + arch.lists + " liste, " + arch.share + "% del meta, win rate " + arch.winRate + "%, " + arch.wins + " vittorie di torneo.";
+        }).join("\n") +
+        (adv.suggestions.length ? "\nCarte molto giocate nell'archetipo che mi mancano: " +
+          adv.suggestions.map(function (s) {
+            return s.meta.name + " (" + Math.round(s.meta.pct) + "%, Ø " + s.meta.avg + ", ne ho " + s.ownedQty + " in collezione)";
+          }).join("; ") + "." : "") +
+        (adv.cuts.length ? "\nCarte del mio main rare nell'archetipo: " +
+          adv.cuts.map(function (r) { return r.entry.card.name + " ×" + r.entry.quantity + " (" + Math.round(r.pct) + "%)"; }).join("; ") + "." : "");
+    }
+  }
+  return "Analizza questo mazzo Cyberpunk TCG rispetto al meta pubblico attuale: cosa taglieresti/aggiungeresti e perché, sideboard consigliata, matchup critici. Restituiscimi anche la decklist aggiornata in formato importabile (sezioni Legends/Main/Sideboard, una carta per riga come \"3x Nome carta\"). Tieni conto delle carte che possiedo davvero e segnala quelle da recuperare.\n\n" +
+    decklistText(deck) +
+    "\nLegalità: " + (a.legal ? "deck legale (3 Legends, main " + a.mainCount + ", sideboard " + a.sideCount + ", max 3 copie, RAM ok)."
+      : "da sistemare — " + a.issues.join(" ")) +
+    "\nRAM dalle Legends: " + (ramText || "nessuna Legend") +
+    "\nCurva dei costi del main: " + curveText +
+    (breakdown ? "\nTipi/colori del main: " + breakdown : "") +
+    "\n\nCarte mancanti rispetto alla mia collezione:\n" + shoppingText + metaText + "\n";
+}
+function askClaudePanelHtml() {
+  var shareBtn = (navigator.share)
+    ? '<button type="button" class="btn" data-action="ask-claude-share">Condividi…</button>' : "";
+  return '<div class="panel"><h3>Chiedi a Muse</h3>' +
+    '<p class="small muted" style="margin-top:0">Prepara un messaggio completo con decklist, carte mancanti, statistiche e dati meta: copialo e incollalo nella chat con Muse per un\'analisi ragionata (tagli, aggiunte, sideboard, matchup).</p>' +
+    '<div class="btnrow"><button type="button" class="btn primary" data-action="ask-claude-copy">Copia messaggio per Muse</button>' +
+    shareBtn + "</div></div>";
+}
+
 function renderDeckDetail(wrap, deck) {
   var a = analyzeDeck(deck);
   var colors = ["red", "blue", "green", "yellow"].filter(function (c) {
@@ -1233,6 +1486,8 @@ function renderDeckDetail(wrap, deck) {
       '<div class="small muted">Curva dei costi</div>' + curveHtml +
       (breakdown ? '<div class="small muted" style="margin-top:10px">' + esc(breakdown) + "</div>" : "") + "</div>" +
     handToolsHtml(deck, a) +
+    metaPanelHtml(deck, a) +
+    askClaudePanelHtml() +
     '<div class="panel"><h3>Decklist</h3>' +
       '<div class="btnrow"><button type="button" class="btn primary" data-action="copy-decklist">Copia decklist</button>' +
       '<button type="button" class="btn" data-action="download-decklist">Scarica .txt</button></div>' +
@@ -2122,6 +2377,30 @@ document.addEventListener("click", function (ev) {
     void card3;
   }
   else if (action === "copy-decklist" && deck) copyText(decklistText(deck), "Decklist copiata.");
+  else if (action === "meta-retry") { metaState = "idle"; loadMeta(); renderDecks(); }
+  else if (action === "meta-add" && deck) {
+    var mc = cardByNumber[el.dataset.card];
+    var mzone = el.dataset.zone === "side" ? "side" : "main";
+    if (mc) {
+      var mtotal = deck.cards.filter(function (e) { return e.cardNumber === mc.n && e.zone !== "legend"; })
+        .reduce(function (s, e) { return s + e.quantity; }, 0);
+      if (mtotal >= 3) toast(mc.name + ": già 3 copie tra main e sideboard (massimo).");
+      else {
+        setDeckCard(deck, mc.n, mzone, deckCardQty(deck, mc.n, mzone) + 1);
+        toast(mc.name + " aggiunta a " + (mzone === "side" ? "sideboard" : "main deck"));
+        renderDecks();
+      }
+    }
+  }
+  else if (action === "ask-claude-copy" && deck) {
+    copyText(askClaudeText(deck), "Messaggio copiato: incollalo nella chat con Muse.");
+  }
+  else if (action === "ask-claude-share" && deck) {
+    var askText = askClaudeText(deck);
+    if (navigator.share) {
+      navigator.share({ title: "Deck Cyberpunk TCG: " + deck.name, text: askText }).catch(function () {});
+    } else copyText(askText, "Messaggio copiato: incollalo nella chat con Muse.");
+  }
   else if (action === "download-decklist" && deck) downloadText(deck.name.replace(/[^\w-]+/g, "-") + ".txt", decklistText(deck));
   else if (action === "copy-shopping" && deck) {
     var a = analyzeDeck(deck);
@@ -2214,6 +2493,7 @@ function init() {
   }
   fillFilterOptions();
   renderAll();
+  loadMeta();
   updateOfflineStatus();
   initCloud();
 

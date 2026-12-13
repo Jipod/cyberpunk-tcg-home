@@ -1,5 +1,5 @@
-const CACHE = "cyberpunk-tcg-v1";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "cyberpunk-tcg-v2";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -28,6 +28,20 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Snapshot meta: prima la rete (dati aggiornati), cache come riserva offline.
+  if (url.pathname.endsWith("/meta.json")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put("./meta.json", copy));
+          return res;
+        })
+        .catch(() => caches.match("./meta.json"))
     );
     return;
   }
