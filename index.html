@@ -351,9 +351,32 @@ footer a{color:var(--muted)}
   <!-- DATI -->
   <section class="view" id="view-data">
     <div class="panel">
+      <h2>Archivio online</h2>
+      <p class="small muted" style="margin-top:0">Accedi una volta: collezione e deck si salvano online nel tuo account e si sincronizzano tra Home, Safari, iPad e PC. Sul telefono resta una copia locale, utilizzabile anche offline.</p>
+      <div id="cloudLoggedOut">
+        <label class="flabel" for="cloudEmail">Email</label>
+        <input type="email" id="cloudEmail" autocomplete="email" inputmode="email" placeholder="nome@esempio.it" />
+        <label class="flabel" for="cloudPassword" style="margin-top:10px">Password</label>
+        <input type="password" id="cloudPassword" autocomplete="current-password" placeholder="Password dell'archivio" />
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn primary" id="btnCloudLogin" type="button">Accedi</button>
+          <button class="btn cyan" id="btnCloudSignup" type="button">Registrati</button>
+        </div>
+      </div>
+      <div id="cloudLoggedIn" class="hidden">
+        <div class="kv"><span class="k">Account</span><b id="cloudAccount"></b></div>
+        <div class="btnrow" style="margin-top:12px">
+          <button class="btn primary" id="btnCloudSync" type="button">Sincronizza ora</button>
+          <button class="btn" id="btnCloudLogout" type="button">Esci</button>
+        </div>
+      </div>
+      <div class="small muted" id="cloudStatus" style="margin-top:10px"></div>
+    </div>
+
+    <div class="panel">
       <h2>Dati sul telefono</h2>
       <div id="storageInfo"></div>
-      <p class="small muted" style="margin:12px 0 0">Collezione e deck sono salvati solo in questo dispositivo, dentro l'app dalla Home. Se elimini l'icona dalla Home o cancelli i dati di Safari, l'archivio va perso: fai un backup ogni tanto.</p>
+      <p class="small muted" style="margin:12px 0 0">Qui sotto c'è la copia locale su questo dispositivo. Con l\'archivio online attivo e sincronizzato, eliminare l'icona dalla Home non fa perdere collezione e deck: basta accedere di nuovo. Un backup ogni tanto resta comunque consigliato.</p>
     </div>
 
     <div class="panel">
@@ -396,7 +419,7 @@ footer a{color:var(--muted)}
   </section>
 
   <footer>
-    Catalogo e immagini carte: <a href="https://deckodex.com/developers" target="_blank" rel="noreferrer">Deckodex</a>. Nomi, testi e artwork appartengono ai rispettivi editori. App personale, senza account: i tuoi dati non lasciano il telefono.
+    Catalogo e immagini carte: <a href="https://deckodex.com/developers" target="_blank" rel="noreferrer">Deckodex</a>. Nomi, testi e artwork appartengono ai rispettivi editori. App personale: con l'archivio online, collezione e deck sono salvati nel tuo account Supabase e protetti dal tuo login.
   </footer>
 </main>
 
@@ -459,6 +482,7 @@ function saveDB() {
   if (!storageOK) return;
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
   catch (e) { storageOK = false; document.getElementById("storageWarn").classList.remove("hidden"); }
+  if (!cloudApplying && cloudSession) { cloudDirty = true; saveCloudMeta(); scheduleCloudPush(); }
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1077,6 +1101,263 @@ function parseDecklist(text) {
 </script>
 <script>
 "use strict";
+
+/* ---------- Archivio online (Supabase) ----------
+   Configurazione: sostituire i due segnaposto con Project URL e chiave
+   publishable/anon del progetto Supabase di Roberto. La chiave publishable
+   è pensata per stare nell'app; i dati sono protetti da login + RLS. */
+var SUPABASE_URL = "https://hxsfwwhpampglbdxkzcl.supabase.co";
+var SUPABASE_KEY = "sb_publishable_bo4tFkdfwoo0dN31hsJbkw_KHBo9tdR";
+var CLOUD_SESSION_KEY = LS_KEY + "-cloud-session";
+var CLOUD_META_KEY = LS_KEY + "-cloud-meta";
+var cloudSession = null;      // {access_token, refresh_token, expires_at, user:{id,email}}
+var cloudDirty = false;       // modifiche locali non ancora caricate
+var cloudKnownUpdatedAt = null; // updated_at dell'ultima riga online vista/caricata
+var cloudApplying = false;    // true mentre si applica l'archivio online in locale
+var cloudBusy = false;
+var cloudPushTimer = null;
+var cloudConflict = null;     // riga online in conflitto, in attesa di scelta
+
+function cloudConfigured() { return SUPABASE_URL.indexOf("https://") === 0 && SUPABASE_KEY.length > 20; }
+function loadCloudState() {
+  try {
+    var raw = localStorage.getItem(CLOUD_SESSION_KEY);
+    if (raw) cloudSession = JSON.parse(raw);
+    var meta = JSON.parse(localStorage.getItem(CLOUD_META_KEY) || "{}");
+    cloudDirty = !!meta.dirty;
+    cloudKnownUpdatedAt = meta.knownUpdatedAt || null;
+  } catch (e) { cloudSession = null; }
+}
+function saveCloudSession() {
+  try {
+    if (cloudSession) localStorage.setItem(CLOUD_SESSION_KEY, JSON.stringify(cloudSession));
+    else localStorage.removeItem(CLOUD_SESSION_KEY);
+  } catch (e) {}
+}
+function saveCloudMeta() {
+  try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify({ dirty: cloudDirty, knownUpdatedAt: cloudKnownUpdatedAt })); } catch (e) {}
+}
+function setCloudStatus(msg) {
+  var el = document.getElementById("cloudStatus");
+  if (el) el.textContent = msg;
+}
+function renderCloud() {
+  var out = document.getElementById("cloudLoggedOut");
+  var inn = document.getElementById("cloudLoggedIn");
+  if (!out || !inn) return;
+  var logged = !!(cloudSession && cloudSession.user);
+  out.classList.toggle("hidden", logged);
+  inn.classList.toggle("hidden", !logged);
+  if (logged) document.getElementById("cloudAccount").textContent = cloudSession.user.email || "";
+  if (!cloudConfigured()) setCloudStatus("Archivio online non ancora configurato.");
+  else if (!logged) setCloudStatus("Non hai ancora effettuato l'accesso: i dati restano solo su questo dispositivo.");
+  else if (cloudConflict) setCloudStatus("Conflitto da risolvere: scegli quale archivio tenere.");
+  else if (cloudDirty) setCloudStatus("Modifiche locali in attesa di caricamento online.");
+  else setCloudStatus("Archivio online sincronizzato.");
+}
+function cloudHeaders(extra) {
+  var h = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+  if (cloudSession && cloudSession.access_token) h["Authorization"] = "Bearer " + cloudSession.access_token;
+  if (extra) for (var k in extra) h[k] = extra[k];
+  return h;
+}
+function cloudFetch(path, options) {
+  options = options || {};
+  options.headers = cloudHeaders(options.headers);
+  return fetch(SUPABASE_URL.replace(/\/$/, "") + path, options).then(function (res) {
+    return res.text().then(function (text) {
+      var body = null;
+      try { body = text ? JSON.parse(text) : null; } catch (e) {}
+      if (!res.ok) {
+        var err = new Error((body && (body.msg || body.message || body.error_description || body.error)) || ("HTTP " + res.status));
+        err.status = res.status;
+        throw err;
+      }
+      return body;
+    });
+  });
+}
+function adoptSession(body) {
+  if (!body || !body.access_token || !body.user) return false;
+  cloudSession = {
+    access_token: body.access_token,
+    refresh_token: body.refresh_token,
+    expires_at: body.expires_at || (Math.floor(Date.now() / 1000) + (body.expires_in || 3600)),
+    user: { id: body.user.id, email: body.user.email }
+  };
+  saveCloudSession();
+  return true;
+}
+function ensureFreshToken() {
+  if (!cloudSession) return Promise.reject(new Error("Non hai effettuato l'accesso."));
+  var now = Math.floor(Date.now() / 1000);
+  if (cloudSession.expires_at && cloudSession.expires_at - now > 60) return Promise.resolve();
+  if (!cloudSession.refresh_token) return Promise.reject(new Error("Sessione scaduta: accedi di nuovo."));
+  return cloudFetch("/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", body: JSON.stringify({ refresh_token: cloudSession.refresh_token })
+  }).then(function (body) {
+    if (!adoptSession(body)) throw new Error("Sessione scaduta: accedi di nuovo.");
+  });
+}
+function localArchive() { return { version: 1, owned: DB.owned, decks: DB.decks }; }
+function archiveIsEmpty(a) { return !a || (!(a.owned || []).length && !(a.decks || []).length); }
+function archivesEqual(a, b) {
+  return JSON.stringify({ owned: (a && a.owned) || [], decks: (a && a.decks) || [] }) ===
+         JSON.stringify({ owned: (b && b.owned) || [], decks: (b && b.decks) || [] });
+}
+function fetchCloudRow() {
+  return ensureFreshToken().then(function () {
+    return cloudFetch("/rest/v1/archives?select=data,updated_at&user_id=eq." + encodeURIComponent(cloudSession.user.id), { method: "GET" });
+  }).then(function (rows) { return (rows && rows[0]) || null; });
+}
+function pushCloud() {
+  var nowIso = new Date().toISOString();
+  return ensureFreshToken().then(function () {
+    return cloudFetch("/rest/v1/archives", {
+      method: "POST",
+      headers: { "Prefer": "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify({ user_id: cloudSession.user.id, data: localArchive(), updated_at: nowIso })
+    });
+  }).then(function (rows) {
+    cloudDirty = false;
+    cloudKnownUpdatedAt = (rows && rows[0] && rows[0].updated_at) || nowIso;
+    cloudConflict = null;
+    saveCloudMeta(); renderCloud();
+  });
+}
+function applyCloudRow(row) {
+  var clean = sanitizeImported(row.data || {});
+  if (!clean) throw new Error("Archivio online non valido.");
+  cloudApplying = true;
+  DB.owned = clean.owned; DB.decks = clean.decks;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
+  cloudApplying = false;
+  cloudDirty = false;
+  cloudKnownUpdatedAt = row.updated_at || null;
+  cloudConflict = null;
+  saveCloudMeta();
+  currentDeckId = null;
+  renderAll(); renderCloud();
+}
+function showCloudConflict(row) {
+  cloudConflict = row;
+  renderCloud();
+  var online = sanitizeImported(row.data || {}) || { owned: [], decks: [] };
+  var onlineCopies = online.owned.reduce(function (s, o) { return s + o.quantity; }, 0);
+  var localCopies = DB.owned.reduce(function (s, o) { return s + o.quantity; }, 0);
+  openSheet("<h2>Due archivi diversi</h2>" +
+    '<p class="muted">Online ci sono <b style="color:var(--text)">' + onlineCopies + " copie</b> e <b style=\"color:var(--text)\">" + online.decks.length + ' deck</b>. ' +
+    'Su questo dispositivo ci sono <b style="color:var(--text)">' + localCopies + " copie</b> e <b style=\"color:var(--text)\">" + DB.decks.length + ' deck</b>. ' +
+    "Non ho sovrascritto nulla: scegli quale tenere. L'altro verrà sostituito.</p>" +
+    '<button type="button" class="btn primary block" id="cloudKeepOnline">Usa archivio online</button>' +
+    '<button type="button" class="btn cyan block" id="cloudKeepLocal" style="margin-top:10px">Usa questo dispositivo (sovrascrive online)</button>' +
+    '<button type="button" class="btn block" data-action="close-sheet" style="margin-top:10px">Decido dopo</button>');
+  document.getElementById("cloudKeepOnline").addEventListener("click", function () {
+    applyCloudRow(cloudConflict); closeSheet();
+    toast("Archivio online caricato su questo dispositivo.");
+  });
+  document.getElementById("cloudKeepLocal").addEventListener("click", function () {
+    closeSheet(); setCloudStatus("Caricamento dell'archivio di questo dispositivo…");
+    pushCloud().then(function () { toast("Archivio online aggiornato da questo dispositivo."); })
+      .catch(cloudError);
+  });
+}
+/* Sincronizzazione sicura:
+   - online vuoto / assente  -> carica il locale (migrazione al primo accesso)
+   - locale vuoto            -> scarica l'online
+   - uguali                  -> già sincronizzato
+   - entrambi diversi        -> conflitto, decide l'utente, nulla viene sovrascritto
+   - modifiche locali in attesa e online cambiato nel frattempo -> conflitto */
+function syncCloud() {
+  if (!cloudConfigured() || !cloudSession || cloudBusy) { renderCloud(); return Promise.resolve(); }
+  cloudBusy = true;
+  setCloudStatus("Sincronizzazione in corso…");
+  return fetchCloudRow().then(function (row) {
+    if (!row || archiveIsEmpty(row.data)) {
+      return archiveIsEmpty(localArchive()) && row
+        ? (cloudKnownUpdatedAt = row.updated_at, cloudDirty = false, saveCloudMeta(), renderCloud(), null)
+        : pushCloud();
+    }
+    if (archivesEqual(row.data, localArchive())) {
+      cloudDirty = false; cloudKnownUpdatedAt = row.updated_at; cloudConflict = null;
+      saveCloudMeta(); renderCloud(); return null;
+    }
+    if (archiveIsEmpty(localArchive())) { applyCloudRow(row); toast("Archivio online caricato."); return null; }
+    if (cloudDirty && cloudKnownUpdatedAt && row.updated_at === cloudKnownUpdatedAt) return pushCloud();
+    showCloudConflict(row);
+    return null;
+  }).catch(cloudError).then(function () { cloudBusy = false; renderCloud(); });
+}
+function scheduleCloudPush() {
+  if (cloudPushTimer) clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(function () {
+    if (!cloudSession || cloudConflict || cloudBusy) return;
+    cloudBusy = true;
+    /* Prima di caricare, verifica che online non sia cambiato da un altro dispositivo. */
+    fetchCloudRow().then(function (row) {
+      if (row && !archiveIsEmpty(row.data) && !archivesEqual(row.data, localArchive()) &&
+          cloudKnownUpdatedAt && row.updated_at !== cloudKnownUpdatedAt) {
+        showCloudConflict(row); return null;
+      }
+      return pushCloud();
+    }).catch(function (e) {
+      setCloudStatus("Caricamento online non riuscito (" + e.message + "). Le modifiche restano sul dispositivo e riproverò.");
+    }).then(function () { cloudBusy = false; });
+  }, 900);
+}
+function cloudError(e) {
+  if (e && (e.status === 401 || e.status === 403)) {
+    cloudSession = null; saveCloudSession();
+    setCloudStatus("Sessione scaduta o non valida: accedi di nuovo. I dati locali non sono stati toccati.");
+  } else {
+    setCloudStatus("Sincronizzazione non riuscita (" + (e && e.message ? e.message : "rete non disponibile") + "). I dati locali sono al sicuro.");
+  }
+  renderCloud();
+}
+function cloudAuth(mode) {
+  var email = document.getElementById("cloudEmail").value.trim();
+  var password = document.getElementById("cloudPassword").value;
+  if (!email || !password) { setCloudStatus("Inserisci email e password."); return; }
+  if (password.length < 6) { setCloudStatus("La password deve avere almeno 6 caratteri."); return; }
+  setCloudStatus(mode === "signup" ? "Registrazione in corso…" : "Accesso in corso…");
+  var path = mode === "signup" ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password";
+  cloudFetch(path, { method: "POST", body: JSON.stringify({ email: email, password: password }) })
+    .then(function (body) {
+      document.getElementById("cloudPassword").value = "";
+      if (!adoptSession(body)) {
+        setCloudStatus("Registrazione creata, ma serve confermare l'email prima di accedere. Controlla la posta, poi accedi qui.");
+        return null;
+      }
+      renderCloud();
+      toast(mode === "signup" ? "Account creato: migro l'archivio online." : "Accesso effettuato.");
+      return syncCloud();
+    })
+    .catch(function (e) { setCloudStatus((mode === "signup" ? "Registrazione" : "Accesso") + " non riuscito: " + e.message); });
+}
+function initCloud() {
+  loadCloudState();
+  renderCloud();
+  document.getElementById("btnCloudLogin").addEventListener("click", function () { cloudAuth("login"); });
+  document.getElementById("btnCloudSignup").addEventListener("click", function () { cloudAuth("signup"); });
+  document.getElementById("btnCloudSync").addEventListener("click", syncCloud);
+  document.getElementById("btnCloudLogout").addEventListener("click", function () {
+    var done = function () {
+      cloudSession = null; cloudConflict = null; saveCloudSession(); renderCloud();
+      toast("Uscito dall'archivio online. La copia locale resta sul dispositivo.");
+    };
+    if (cloudSession) {
+      ensureFreshToken().then(function () {
+        return cloudFetch("/auth/v1/logout", { method: "POST", body: "{}" });
+      }).then(done, done);
+    } else done();
+  });
+  window.addEventListener("online", function () { if (cloudSession && cloudDirty) syncCloud(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && cloudSession && cloudDirty) syncCloud();
+  });
+  if (cloudConfigured() && cloudSession) syncCloud();
+}
+
 /* ---------- Dati / backup / catalogo ---------- */
 function renderData() {
   var total = DB.owned.reduce(function (s, o) { return s + o.quantity; }, 0);
@@ -1086,13 +1367,14 @@ function renderData() {
     '<div class="kv"><span class="k">Salvataggio sul telefono</span><b>' + (storageOK ? "Attivo" : "Non disponibile") + "</b></div>" +
     '<div class="kv"><span class="k">Modalità</span><b>' + (isStandalone() ? "App dalla Home" : "Browser") + "</b></div>";
   document.getElementById("installInfo").innerHTML = isStandalone()
-    ? '<div class="issue okbox" style="margin-top:0">Stai usando l\'app dalla schermata Home: i dati che inserisci restano qui, sul tuo iPhone.</div>'
-    : '<div class="issue" style="margin-top:0">Non sei ancora nell\'app dalla Home. Aggiungila prima di caricare la collezione: l\'archivio della Home è separato da quello di Safari.</div>';
+    ? '<div class="issue okbox" style="margin-top:0">Stai usando l\'app dalla schermata Home.</div>'
+    : '<div class="issue" style="margin-top:0">Non sei ancora nell\'app dalla Home. Con l\'archivio online gli stessi dati si ritrovano ovunque dopo l\'accesso; senza accesso, Home e Safari restano archivi locali separati.</div>';
   document.getElementById("catalogInfo").innerHTML =
     '<div class="kv"><span class="k">Carte nel catalogo</span><b>' + CATALOG.cards.length + "</b></div>" +
     '<div class="kv"><span class="k">Set</span><b>' + (CATALOG.sets || []).map(function (s) { return esc(s.code); }).join(", ") + "</b></div>" +
     '<div class="kv"><span class="k">Catalogo aggiornato</span><b>' + fmtDate(DB.catalogAt || BAKED_AT) + (DB.catalog ? "" : " (incluso nell'app)") + "</b></div>";
   document.getElementById("installCard").classList.toggle("hidden", isStandalone());
+  renderCloud();
 }
 function backupObject() {
   return { app: "cyberpunk-tcg-home", version: 1, exportedAt: new Date().toISOString(), owned: DB.owned, decks: DB.decks };
@@ -1696,6 +1978,7 @@ function init() {
 
   fillFilterOptions();
   renderAll();
+  initCloud();
 
   document.getElementById("btnLive").addEventListener("click", startLiveScanner);
   document.getElementById("btnLiveStop").addEventListener("click", function () { stopLiveScanner(false); });
@@ -1768,7 +2051,7 @@ function init() {
   document.getElementById("btnUpdateCatalog").addEventListener("click", updateCatalog);
   document.getElementById("btnReset").addEventListener("click", function () {
     openSheet("<h2>Cancellare tutti i tuoi dati?</h2>" +
-      '<p class="muted">Collezione e deck salvati su questo telefono verranno eliminati. Se non hai un backup, non si possono recuperare.</p>' +
+      '<p class="muted">Collezione e deck verranno eliminati da questo telefono e, se hai effettuato l\'accesso, anche dall\'archivio online. Se non hai un backup, non si possono recuperare.</p>' +
       '<div class="btnrow"><button type="button" class="btn" data-action="close-sheet">Annulla</button>' +
       '<button type="button" class="btn danger" id="confirmReset">Cancella tutto</button></div>');
     document.getElementById("confirmReset").addEventListener("click", function () {
