@@ -271,6 +271,17 @@ footer a{color:var(--muted)}
 .meta-diff{flex:none;font-weight:800;font-size:.78rem;border-radius:99px;padding:2px 8px}
 .meta-diff.plus{background:rgba(0,229,255,.16);color:var(--cyan)}
 .meta-diff.minus{background:rgba(255,80,120,.16);color:#ff7aa2}
+.meta-row[data-action="meta-zoom"],.meta-legends figure[data-action="meta-zoom"],.rowitem[data-action="meta-zoom"]{cursor:pointer}
+.meta-row[data-action="meta-zoom"]:active,.meta-legends figure[data-action="meta-zoom"]:active{background:rgba(0,229,255,.07)}
+/* Zoom carta a pop-up (stesso schema dello zoom simulatore: X grande, tocco ovunque, swipe giu', Esc) */
+#cardZoom{position:fixed;inset:0;z-index:95;background:rgba(2,4,9,.93);display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));cursor:pointer}
+.card-zoom-box{position:relative;cursor:default;width:min(94vw,480px);max-height:100%;overflow-y:auto;background:var(--bg2);border:2px solid var(--cyan);border-radius:18px;padding:18px;text-align:center;box-shadow:0 0 34px rgba(0,229,255,.35)}
+.card-zoom-box h3{margin:0 44px 12px;font-size:1.2rem;line-height:1.25}
+.card-zoom-box img{width:min(76vw,400px);max-height:56dvh;object-fit:contain;display:block;margin:0 auto;border-radius:12px;background:#05070d}
+.card-zoom-box .noimg{aspect-ratio:260/363;width:min(76vw,400px);margin:0 auto;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+.card-zoom-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:96;width:64px;height:64px;border-radius:50%;border:3px solid var(--cyan);background:rgba(2,14,20,.95);color:var(--cyan);font-size:32px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(0,229,255,.5)}
+.card-zoom-hint{text-align:center;color:var(--muted);font-size:.82rem;margin:12px 0 0;text-transform:uppercase;letter-spacing:.08em}
+.card-zoom-box .effect{text-align:left}
 .sheet-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,var(--bg2) 32%);padding:18px 0 2px;margin-top:6px}
 </style>
 </head>
@@ -1325,7 +1336,9 @@ function metaListRowsHtml(entries, diff) {
     var card = cardByNumber[e.n];
     var img = card ? cardImg(card) : null;
     var d = diff ? diff[e.n] : 0;
-    return '<div class="meta-row">' +
+    return '<div class="meta-row" data-action="meta-zoom" data-card="' + esc(e.n) + '" data-qty="' + e.qty + '"' +
+      (e.pct != null ? ' data-pct="' + e.pct + '"' : "") +
+      ' role="button" aria-label="Ingrandisci ' + esc(card ? card.name : e.n) + '">' +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
       '<span class="qty">×' + e.qty + '</span><span class="grow"><b>' + esc(card ? card.name : e.n) + "</b>" +
       '<br><span class="small muted">' + esc(card ? cardMetaLine(card) : e.n) +
@@ -1334,6 +1347,66 @@ function metaListRowsHtml(entries, diff) {
       "</div>";
   }).join("");
 }
+/* Zoom carta a pop-up per sezione Meta e Consulente meta.
+   Stesso schema dello zoom del simulatore: X grande fissa, tocco ovunque
+   (sfondo o carta), swipe giu', Esc. Immagine incorporata offline prima,
+   rete solo fallback, testo completo se manca l'immagine. */
+var cardZoomDown = null;
+document.addEventListener("pointerdown", function (ev) {
+  cardZoomDown = { x: ev.clientX, y: ev.clientY };
+}, { passive: true });
+function closeCardZoom() {
+  var z = document.getElementById("cardZoom");
+  if (z) z.remove();
+  return !!z;
+}
+function openCardZoom(cardNumber, qty, pct) {
+  var card = cardByNumber[cardNumber];
+  if (!card) { toast("Carta non trovata nel catalogo."); return; }
+  closeCardZoom();
+  var embedded = (window.SIM_CARD_IMAGES || {})[card.n];
+  var img = (typeof embedded === "string" && embedded.indexOf("data:image/") === 0) ? embedded : cardImg(card);
+  var keywords = (card.keywords || []).concat(card.traits ? [card.traits] : []);
+  var inList = [];
+  if (qty != null && qty !== "") inList.push("Nella lista: \u00d7" + qty);
+  if (pct != null && pct !== "") inList.push("Inclusione " + metaPctLabel(+pct) + " delle liste dell'archetipo");
+  var owned = ownedQtyCard(card);
+  inList.push(owned ? "Ne hai \u00d7" + owned + " in collezione" : "Non la possiedi");
+  var z = document.createElement("div");
+  z.id = "cardZoom";
+  z.setAttribute("role", "dialog");
+  z.setAttribute("aria-modal", "true");
+  z.setAttribute("aria-label", "Carta ingrandita: " + card.name + ". Tocca ovunque per chiudere.");
+  z.innerHTML =
+    '<button type="button" class="card-zoom-x" aria-label="Chiudi zoom">\u2715</button>' +
+    '<div class="card-zoom-box"><h3>' + esc(card.name) + "</h3>" +
+    (img ? '<img src="' + esc(img) + '" alt="' + esc(card.name) + '" onerror="this.outerHTML=\'<div class=&quot;noimg&quot;><span class=&quot;mono&quot;>' + esc(card.n) + '</span><span>immagine non disponibile</span></div>\'" />'
+         : '<div class="noimg"><span class="mono">' + esc(card.n) + "</span><span>immagine non inclusa</span></div>") +
+    '<p class="small" style="margin:12px 0 0"><span class="mono">' + esc(card.n) + "</span> \u00b7 " + esc(cardMetaLine(card)) + "</p>" +
+    '<p class="small muted" style="margin:6px 0 0">' + esc(inList.join(" \u00b7 ")) + "</p>" +
+    (keywords.length ? '<div style="margin-top:12px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center">' +
+      keywords.map(function (k) { return '<span class="chip">' + esc(k) + "</span>"; }).join("") + "</div>" : "") +
+    (card.effect ? '<div class="effect">' + esc(card.effect) + "</div>" : "") +
+    '<p class="card-zoom-hint">Tocca ovunque per chiudere</p>' +
+    '<div class="btnrow" style="justify-content:center;margin-top:12px"><button type="button" class="btn primary">\u2715 Chiudi</button></div>' +
+    "</div>";
+  /* Qualsiasi tocco sullo zoom (X, sfondo, carta, pulsante) lo chiude. */
+  z.addEventListener("click", function () { closeCardZoom(); });
+  var touchY = null;
+  z.addEventListener("touchstart", function (ev) {
+    touchY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : null;
+  }, { passive: true });
+  z.addEventListener("touchend", function (ev) {
+    var box = z.querySelector(".card-zoom-box");
+    if (touchY != null && ev.changedTouches && ev.changedTouches[0] &&
+        ev.changedTouches[0].clientY - touchY > 60 && (!box || box.scrollTop <= 0)) closeCardZoom();
+    touchY = null;
+  }, { passive: true });
+  document.body.appendChild(z);
+}
+document.addEventListener("keydown", function (ev) {
+  if (ev.key === "Escape") closeCardZoom();
+});
 function openMetaDetail(idx) {
   var arch = META && META.archetypes[idx];
   if (!arch) return;
@@ -1348,7 +1421,8 @@ function openMetaDetail(idx) {
   });
   var legendsHtml = '<div class="meta-legends">' + arch.legends.map(function (l) {
     var card = cardByNumber[l.n], img = card ? cardImg(card) : null;
-    return "<figure>" + (img ? '<img src="' + esc(img) + '" alt="' + esc(l.name) + '" loading="lazy" />' : "") +
+    return '<figure data-action="meta-zoom" data-card="' + esc(l.n) + '" role="button" aria-label="Ingrandisci ' + esc(l.name) + '">' +
+      (img ? '<img src="' + esc(img) + '" alt="' + esc(l.name) + '" loading="lazy" />' : "") +
       "<figcaption>" + esc(l.name) + (card && card.ram != null ? "<br>RAM " + card.ram : "") + "</figcaption></figure>";
   }).join("") + "</div>";
   var slides = variants.map(function (v, vi) {
@@ -1392,7 +1466,8 @@ function openMetaDetail(idx) {
     esc(arch.legends.map(function (l) { return l.name; }).join(" / ")) + "</h2>" +
     '<div class="small muted">Win rate ' + String(arch.winRate).replace(".", ",") + "% · Presenza " +
     String(arch.share).replace(".", ",") + "% (" + arch.lists.toLocaleString("it-IT") + " liste) · Vittorie " + arch.wins +
-    "<br>Scorri in orizzontale per le alternative; le differenze sono evidenziate rispetto alla rappresentativa.</div></div>" +
+      "<br>Scorri in orizzontale per le alternative; le differenze sono evidenziate rispetto alla rappresentativa." +
+      "<br><b>Tocca una carta per ingrandirla.</b></div></div>" +
     '<button type="button" class="xbtn" data-action="close-sheet" aria-label="Chiudi">✕</button></div>' +
     '<div class="meta-dots">' + dots + '</div><div class="meta-carousel" id="metaCarousel">' + slides + "</div>");
   var car = document.getElementById("metaCarousel");
@@ -1529,7 +1604,9 @@ function metaRowHtml(s, zone) {
     addBtn = '<button type="button" class="btn cyan sm" data-action="meta-add" data-card="' + esc(card.n) +
       '" data-zone="' + zone + '">+ ' + (zone === "side" ? "Side" : "Main") + "</button>";
   }
-  return '<div class="rowitem">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
+  return '<div class="rowitem"' + (card ? ' data-action="meta-zoom" data-card="' + esc(card.n) +
+    '" data-pct="' + c.pct + '" role="button" aria-label="Ingrandisci ' + esc(c.name) + '"' : "") + '>' +
+    (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
     '<div class="grow"><div class="name">' + esc(c.name) + "</div>" +
     '<div class="small muted">' + metaPctLabel(c.pct) + " delle liste" + metaAvgLabel(c.avg) +
     (c.core ? " · core" : "") + (inDeck ? " · nel deck ×" + inDeck : "") + " · " + ownLabel +
@@ -2505,7 +2582,13 @@ document.addEventListener("click", function (ev) {
   var action = el.dataset.action;
   var deck = currentDeckId ? getDeck(currentDeckId) : null;
 
-  if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
+  if (action === "meta-zoom") {
+    /* Distingui tap da swipe: se il dito si e' mosso (scroll carousel/dettaglio) non aprire. */
+    if (cardZoomDown && Math.hypot(ev.clientX - cardZoomDown.x, ev.clientY - cardZoomDown.y) > 14) return;
+    try { openCardZoom(el.dataset.card, el.dataset.qty, el.dataset.pct); }
+    catch (err) { toast("Non riesco a ingrandire la carta."); }
+  }
+  else if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
   else if (action === "meta-open") {
     if (!META) { toast("Dati meta in caricamento: riprova tra un attimo."); loadMeta(); }
     else {
