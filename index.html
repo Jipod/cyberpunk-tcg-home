@@ -2784,7 +2784,9 @@ function marketRowHtml(r) {
 }
 function cartHtml() {
   var codes = Object.keys(DB.market.cart);
-  if (!codes.length) return '<div class="panel"><h3>🛒 Carrello</h3><p class="small muted">Vuoto. Aggiungi carte da qui sotto o dal dettaglio archetipo in <b>Meta</b> con il pulsante 🛒+ accanto a ogni carta: toccando 🛒+ scegli tu quante copie mettere (proposta: le mancanti rispetto alla collezione).</p></div>';
+  if (!codes.length) return '<div class="panel"><h3>🛒 Carrello</h3><p class="small muted">Vuoto. Aggiungi carte da qui sotto o dal dettaglio archetipo in <b>Meta</b> con il pulsante 🛒+ accanto a ogni carta: toccando 🛒+ scegli tu quante copie mettere (proposta: le mancanti rispetto alla collezione).</p>' +
+    '<button type="button" class="btn primary block" disabled aria-disabled="true">🔎 Venditore Vinted con più carte del carrello</button>' +
+    '<p class="small muted">Metti almeno una carta nel carrello per usarlo: prepara la richiesta da incollare nella chat con Muse, che cerca su Vinted Polonia e aggrega le offerte per venditore.</p></div>';
   var total = 0, priced = 0;
   var rows = codes.map(function (n) {
     var card = cardByNumber[n], qty = DB.market.cart[n], ref = refPrice(n);
@@ -2806,7 +2808,11 @@ function cartHtml() {
     '<p class="small">Totale stimato ai prezzi di riferimento: <b>' + eur(total) + "</b>" +
     (priced < cartCount() ? ' <span class="muted">(solo ' + priced + "/" + cartCount() + " carte con prezzo noto; spedizioni escluse)</span>" :
       ' <span class="muted">(spedizioni escluse)</span>') + "</p>" +
-    '<div class="btnrow" style="flex-wrap:wrap"><button type="button" class="btn primary" data-action="market-copy">Copia lista per Muse</button>' +
+    '<button type="button" class="btn primary block" data-action="vinted-seller">🔎 Venditore Vinted con più carte del carrello</button>' +
+    '<p class="small muted">Vinted non espone i suoi annunci all’app, quindi il pulsante copia una richiesta pronta: incollala nella chat con Muse e Muse cerca su Vinted Polonia quale venditore ha più carte del tuo carrello, con totale stimato e link.</p>' +
+    '<div class="btnrow" style="flex-wrap:wrap">' +
+    (navigator.share ? '<button type="button" class="btn" data-action="vinted-seller-share">Condividi richiesta Vinted…</button>' : "") +
+    '<button type="button" class="btn" data-action="market-copy">Copia lista completa per Muse</button>' +
     (lastCartUndo ? '<button type="button" class="btn" data-action="cart-undo">Annulla ultima aggiunta lista</button>' : "") +
     '<button type="button" class="btn danger" data-action="cart-clear">Svuota carrello</button></div></div>';
 }
@@ -2890,6 +2896,36 @@ function marketCopyText() {
   return lines.join("\n");
 }
 
+function vintedSellerText() {
+  var codes = Object.keys(DB.market.cart);
+  var lines = ["Ciao Muse, cerca su Vinted Polonia le carte del mio carrello Cyberpunk TCG qui sotto e dimmi quale venditore ha più carte disponibili tra quelle che cerco, così pago una sola spedizione.",
+    "",
+    "Per ciascun venditore candidato indicami:",
+    "- carte trovate tra quelle del carrello (nome, codice, quantità disponibile/che mi serve);",
+    "- prezzo di ogni annuncio e totale stimato con protezione acquisti + spedizione unica;",
+    "- link agli annunci e al profilo del venditore;",
+    "- confronto con il totale Cardmarket stimato e con la soglia totale Vinted indicata per carta qui sotto.",
+    "",
+    "Priorità: venditori polacchi e spedizione unica. Verifica carta esatta e condizione: i titoli Vinted sono liberi, quindi niente bulk/lotti o varianti diverse, salvo segnalarmeli separatamente. Se nessun venditore ha più di una carta, dimmelo e indicami comunque le migliori offerte singole. Non comprare nulla e non contattare venditori senza il mio ok.",
+    "",
+    "CARRELLO (" + cartCount() + " carte, snapshot prezzi Cardmarket " + (PRICES ? fmtDate(PRICES.generated) : "non disponibile") + "):"];
+  var total = 0, priced = 0;
+  codes.forEach(function (n) {
+    var card = cardByNumber[n], qty = DB.market.cart[n], ref = refPrice(n), t = DB.market.targets[n];
+    if (ref != null) { total += ref * qty; priced += qty; }
+    var cmp = offerCompare(n, qty);
+    lines.push("- " + qty + "x " + (card ? card.name : n) + " (" + n + ")" +
+      (ref != null ? " · riferimento Cardmarket " + eur(ref) + "/carta" : " · riferimento Cardmarket n.d.") +
+      (t ? " · mio prezzo obiettivo " + eur(t) + "/carta" : "") +
+      (cmp ? " · minimo globale " + eur(cmp.low) + " (paese ignoto), totale stimato Cardmarket/UE " + eur(cmp.totalEU) +
+        " per x" + qty + ", soglia totale Vinted da battere " + eur(cmp.totalEU) +
+        " (prezzo + protezione + spedizione), Polonia/Cardmarket conviene se ≤ " + eur(cmp.plThreshold) + "/carta" : ""));
+  });
+  lines.push("Totale stimato carrello ai riferimenti Cardmarket (spedizioni escluse): " + eur(total) +
+    (priced < cartCount() ? " (solo " + priced + "/" + cartCount() + " carte con prezzo noto)" : ""));
+  return lines.join("\n");
+}
+
 /* ---------- Navigazione e azioni ---------- */
 function showView(name) {
   if (name !== "scan" && window.__liveActive) stopLiveScanner(true);
@@ -2967,6 +3003,16 @@ document.addEventListener("click", function (ev) {
   else if (action === "market-mode") { marketMode = el.dataset.value; renderMarket(); }
   else if (action === "market-sort") { marketSort = el.dataset.value; renderMarket(); }
   else if (action === "market-copy") { copyText(marketCopyText(), "Lista Mercato copiata: incollala nella chat con Muse."); }
+  else if (action === "vinted-seller") {
+    if (!cartCount()) { toast("Carrello vuoto: aggiungi almeno una carta."); }
+    else copyText(vintedSellerText(), "Richiesta copiata: incollala nella chat con Muse.");
+  }
+  else if (action === "vinted-seller-share") {
+    if (!cartCount()) { toast("Carrello vuoto: aggiungi almeno una carta."); }
+    else if (navigator.share) {
+      navigator.share({ title: "Venditore Vinted con più carte del carrello", text: vintedSellerText() }).catch(function () {});
+    } else copyText(vintedSellerText(), "Richiesta copiata: incollala nella chat con Muse.");
+  }
   else if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
   else if (action === "meta-open") {
     if (!META) { toast("Dati meta in caricamento: riprova tra un attimo."); loadMeta(); }
