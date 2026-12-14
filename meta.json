@@ -1,25 +1,20 @@
 {
- "generated": "2026-12-13",
- "note": "Snapshot statico da dati pubblici di torneo. Le percentuali sono l'inclusione nelle liste pubbliche dell'archetipo; le copie medie sono tra le liste che giocano la carta. La sideboard elenca le 10 carte piu' frequenti. Dati aggregati da tracker community: campione ampio ma non ufficiale, e le decklist EOR Chicago 2026 potrebbero non essere ancora incluse.",
+ "generated": "2026-12-14",
+ "note": "Snapshot statico da dati pubblici di torneo, aggiornato dopo l'EOR Chicago (11-13 dic 2026): i dati aggregati includono Chicago, ma le decklist ufficiali top cut non risultano ancora pubblicate. Le percentuali sono l'inclusione nelle liste pubbliche dell'archetipo; le copie medie sono tra le liste che giocano la carta. La sideboard elenca le 10 carte piu' frequenti. Per BBG (Alt/Hanako/Jackie) e Adam/River/Viktor i totali sono al 14/12 ma il dettaglio carte resta quello del 13/12. Muamar/River/V Streetkid (finalista a Chicago) si basa su sole 15 liste pubbliche: campione piccolo. Dati aggregati da tracker community: campione ampio ma non ufficiale.",
  "sources": [
   {
    "name": "Fixer Stats",
    "url": "https://fixerstats.com/",
-   "detail": "6432 decklist pubbliche, 497 tornei (letto il 2026-12-13); qui sotto i 9 archetipi piu' giocati con dettaglio carte."
+   "detail": "8729 decklist pubbliche, 508 tornei (letto il 2026-12-14, post-Chicago); qui sotto i 9 archetipi piu' giocati con dettaglio carte, piu' Muamar/River/V finalista a Chicago."
   },
   {
-   "name": "Deckodex meta API",
-   "url": "https://deckodex.com/developers",
-   "detail": "Controllo incrociato: snapshot 2026-12-12, 144 deck, stessi archetipi in testa."
-  },
-  {
-   "name": "Night City Tracker",
-   "url": "https://nightcitytracker.com/en",
-   "detail": "Controllo incrociato: 2.858 decklist, meta ultimi 30 giorni 2.802 deck (letto il 2026-12-13)."
+   "name": "Kanto Post",
+   "url": "https://www.kantopost.com/cyberpunk-tcg/eor-chicago-first-champion/",
+   "detail": "Risultato EOR Chicago: vincitore BBG Control (Hanako/Alt/Jackie), finalista V/Muamar/River, 1.715 giocatori."
   }
  ],
- "totalDecklists": 6432,
- "totalTournaments": 497,
+ "totalDecklists": 8729,
+ "totalTournaments": 508,
  "archetypes": [
   {
    "legends": [
@@ -39,9 +34,9 @@
      "color": "blue"
     }
    ],
-   "lists": 946,
-   "wins": 66,
-   "winRate": 55.3,
+   "lists": 1286,
+   "wins": 67,
+   "winRate": 53.6,
    "share": 14.7,
    "url": "https://fixerstats.com/archetypes/alt-cunningham+hanako-arasaka+jackie-welles-pour-one-out-for-me/",
    "main": [
@@ -274,10 +269,10 @@
      "color": "yellow"
     }
    ],
-   "lists": 859,
-   "wins": 65,
-   "winRate": 53.6,
-   "share": 13.4,
+   "lists": 1145,
+   "wins": 68,
+   "winRate": 53.1,
+   "share": 13.1,
    "url": "https://fixerstats.com/archetypes/adam-smasher+river-ward+viktor-vektor/",
    "main": [
     {
@@ -530,10 +525,10 @@
      "color": "red"
     }
    ],
-   "lists": 483,
-   "wins": 45,
-   "winRate": 59.5,
-   "share": 7.5,
+   "lists": 779,
+   "wins": 47,
+   "winRate": 56.4,
+   "share": 8.9,
    "url": "https://fixerstats.com/archetypes/jackie-welles-mama-s-favorite+padre+v-streetkid/",
    "main": [
     {
@@ -560,15 +555,15 @@
     {
      "n": "MS01-093",
      "name": "Overwatch: Panam's Gift",
-     "pct": 98,
-     "avg": 2.6,
+     "pct": 99,
+     "avg": 2.7,
      "core": true
     },
     {
      "n": "MS01-095",
      "name": "Sandevistan",
-     "pct": 98,
-     "avg": 2.9,
+     "pct": 99,
+     "avg": 2.8,
      "core": true
     },
     {
@@ -609,8 +604,8 @@
     {
      "n": "MS01-076",
      "name": "Corpo Security",
-     "pct": 92,
-     "avg": 2.1,
+     "pct": 94,
+     "avg": 2.2,
      "core": true
     },
     {
@@ -623,70 +618,77 @@
     {
      "n": "MS01-086",
      "name": "Pepe Najarro: Working Doubles",
-     "pct": 86.1,
-     "avg": 2.29,
-     "core": false
+     "pct": 90,
+     "avg": 2.3,
+     "core": true
     },
     {
      "n": "MS01-101",
      "name": "Peace Offering",
-     "pct": 82.2,
+     "pct": 75.5,
      "avg": 2.7,
-     "core": false
-    },
-    {
-     "n": "MS01-094",
-     "name": "Riot Shield",
-     "pct": 62.3,
-     "avg": 1.89,
      "core": false
     },
     {
      "n": "MS01-102",
      "name": "Synapse Burnout",
-     "pct": 53.4,
+     "pct": 60.3,
      "avg": 1.89,
      "core": false
     },
     {
-     "n": "MS01-033",
-     "name": "Industrial Assembly",
-     "pct": 27.5,
-     "avg": 2.12,
-     "core": false
-    },
-    {
-     "n": "MS01-013",
-     "name": "La Llorona: Ghost of the Past",
-     "pct": 23.2,
+     "n": "MS01-094",
+     "name": "Riot Shield",
+     "pct": 54.7,
      "avg": 1.89,
      "core": false
     },
     {
      "n": "MS01-103",
      "name": "Take Control",
-     "pct": 19.9,
-     "avg": 1.61,
+     "pct": 27.1,
+     "avg": 1.6,
+     "core": false
+    },
+    {
+     "n": "MS01-033",
+     "name": "Industrial Assembly",
+     "pct": 25.3,
+     "avg": 2.21,
+     "core": false
+    },
+    {
+     "n": "MS01-013",
+     "name": "La Llorona: Ghost of the Past",
+     "pct": 16.7,
+     "avg": 1.89,
+     "core": false
+    },
+    {
+     "n": "MS01-097",
+     "name": "Corporate Surveillance",
+     "pct": 15.9,
+     "avg": 1.2,
      "core": false
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 14.9,
-     "avg": 1.71,
+     "pct": 15.7,
+     "avg": 1.61,
      "core": false
     },
     {
      "n": "MS01-099",
      "name": "Fool on the Hill",
-     "pct": 14.7,
-     "avg": 1.48,
+     "pct": 11.2,
+     "avg": 1.49,
      "core": false
     },
     {
      "n": "MS01-088",
      "name": "Sandayu Oda: Hanako's Guardian",
-     "pct": 10.1,
+     "pct": 10.3,
      "avg": 1.31,
      "core": false
     }
@@ -695,62 +697,62 @@
     {
      "n": "MS01-016",
      "name": "Royce: Don't Call Me Simon",
-     "pct": 79.5,
-     "avg": 2.4
+     "pct": 83.2,
+     "avg": 2.3
     },
     {
      "n": "MS01-087",
      "name": "Riding Nomad",
-     "pct": 52.4,
-     "avg": 2.2
-    },
-    {
-     "n": "MS01-103",
-     "name": "Take Control",
-     "pct": 39.8,
-     "avg": 1.6
+     "pct": 55.8,
+     "avg": 2.1
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 39.1,
+     "pct": 41.8,
      "avg": 1.9
+    },
+    {
+     "n": "MS01-103",
+     "name": "Take Control",
+     "pct": 38.5,
+     "avg": 1.5
     },
     {
      "n": "MS01-094",
      "name": "Riot Shield",
-     "pct": 26.3,
+     "pct": 27.5,
      "avg": 1.6
     },
     {
      "n": "MS01-083",
      "name": "Nadia: Fighting Through Grief",
-     "pct": 24.2,
-     "avg": 2.0
+     "pct": 24.0,
+     "avg": 1.9
     },
     {
      "n": "MS01-102",
      "name": "Synapse Burnout",
-     "pct": 15.7,
-     "avg": 1.2
-    },
-    {
-     "n": "MS01-076",
-     "name": "Corpo Security",
-     "pct": 12.8,
-     "avg": 1.5
+     "pct": 21.1,
+     "avg": 1.1
     },
     {
      "n": "MS01-097",
      "name": "Corporate Surveillance",
-     "pct": 8.5,
-     "avg": 1.2
+     "pct": 12.7,
+     "avg": 1.1
+    },
+    {
+     "n": "MS01-076",
+     "name": "Corpo Security",
+     "pct": 11.9,
+     "avg": 1.4
     },
     {
      "n": "MS01-091",
      "name": "Valentino Street Racer",
-     "pct": 7.5,
-     "avg": 1.8
+     "pct": 6.7,
+     "avg": 1.7
     }
    ]
   },
@@ -772,10 +774,10 @@
      "color": "red"
     }
    ],
-   "lists": 472,
+   "lists": 609,
    "wins": 28,
-   "winRate": 52.7,
-   "share": 7.3,
+   "winRate": 52.4,
+   "share": 7.0,
    "url": "https://fixerstats.com/archetypes/adam-smasher+saburo-arasaka+v-streetkid/",
    "main": [
     {
@@ -817,6 +819,13 @@
      "n": "MS01-100",
      "name": "Memory Relapse",
      "pct": 97,
+     "avg": 2.8,
+     "core": true
+    },
+    {
+     "n": "MS01-007",
+     "name": "Animals Wrecker",
+     "pct": 96,
      "avg": 2.7,
      "core": true
     },
@@ -824,14 +833,7 @@
      "n": "MS01-014",
      "name": "Meredith Stout: Stone Cold Corpo",
      "pct": 96,
-     "avg": 2.4,
-     "core": true
-    },
-    {
-     "n": "MS01-007",
-     "name": "Animals Wrecker",
-     "pct": 95,
-     "avg": 2.6,
+     "avg": 2.5,
      "core": true
     },
     {
@@ -844,98 +846,105 @@
     {
      "n": "MS01-102",
      "name": "Synapse Burnout",
-     "pct": 86.9,
-     "avg": 2.39,
+     "pct": 88.8,
+     "avg": 2.3,
      "core": false
     },
     {
      "n": "MS01-026",
      "name": "Satori: Sword of Saburo",
-     "pct": 82.6,
+     "pct": 81.8,
      "avg": 2.8,
      "core": false
     },
     {
      "n": "MS01-079",
      "name": "Maelstrom Zealots",
-     "pct": 74.2,
+     "pct": 75.2,
      "avg": 1.8,
      "core": false
     },
     {
      "n": "MS01-101",
      "name": "Peace Offering",
-     "pct": 73.3,
-     "avg": 2.39,
+     "pct": 73.6,
+     "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-094",
      "name": "Riot Shield",
-     "pct": 71.2,
-     "avg": 2.09,
+     "pct": 72.2,
+     "avg": 2.1,
      "core": false
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 69.5,
-     "avg": 1.99,
+     "pct": 69.6,
+     "avg": 2.0,
      "core": false
     },
     {
      "n": "MS01-006",
      "name": "6th Street Recruits",
-     "pct": 53.8,
+     "pct": 55.3,
      "avg": 2.09,
      "core": false
     },
     {
      "n": "SD02-003",
      "name": "Minotaur",
-     "pct": 44.3,
+     "pct": 41.4,
      "avg": 1.1,
      "core": false
     },
     {
      "n": "MS01-080",
      "name": "MaxTac AV",
-     "pct": 37.5,
-     "avg": 2.0,
+     "pct": 36.5,
+     "avg": 1.9,
      "core": false
     },
     {
      "n": "MS01-023",
      "name": "Arasaka Emergency Radioport",
-     "pct": 35.4,
-     "avg": 2.48,
+     "pct": 31.4,
+     "avg": 2.49,
      "core": false
     },
     {
      "n": "MS01-027",
      "name": "All is Lost",
-     "pct": 18.4,
-     "avg": 2.31,
+     "pct": 16.9,
+     "avg": 2.21,
      "core": false
     },
     {
      "n": "MS01-078",
      "name": "Field Operator",
-     "pct": 12.1,
-     "avg": 1.91,
+     "pct": 12.2,
+     "avg": 1.81,
      "core": false
     },
     {
      "n": "MS01-091",
      "name": "Valentino Street Racer",
-     "pct": 11.0,
-     "avg": 1.87,
+     "pct": 10.5,
+     "avg": 1.78,
+     "core": false
+    },
+    {
+     "n": "MS01-011",
+     "name": "Johnny Silverhand: Never Stop Fighting",
+     "pct": 10.0,
+     "avg": 1.6,
      "core": false
     },
     {
      "n": "MS01-089",
      "name": "Saul Bright: Stormrider",
-     "pct": 10.6,
+     "pct": 10.0,
      "avg": 1.1,
      "core": false
     }
@@ -950,55 +959,55 @@
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 45.8,
+     "pct": 47.5,
      "avg": 1.7
-    },
-    {
-     "n": "MS01-094",
-     "name": "Riot Shield",
-     "pct": 35.2,
-     "avg": 1.6
     },
     {
      "n": "MS01-083",
      "name": "Nadia: Fighting Through Grief",
-     "pct": 32.4,
+     "pct": 37.9,
      "avg": 2.2
+    },
+    {
+     "n": "MS01-094",
+     "name": "Riot Shield",
+     "pct": 36.0,
+     "avg": 1.6
     },
     {
      "n": "MS01-032",
      "name": "Gunpoint Diplomacy",
-     "pct": 32.0,
+     "pct": 28.1,
      "avg": 1.9
-    },
-    {
-     "n": "MS01-021",
-     "name": "Valentino Guerrera",
-     "pct": 19.9,
-     "avg": 1.2
-    },
-    {
-     "n": "MS01-079",
-     "name": "Maelstrom Zealots",
-     "pct": 19.1,
-     "avg": 1.4
     },
     {
      "n": "MS01-089",
      "name": "Saul Bright: Stormrider",
-     "pct": 19.1,
+     "pct": 19.0,
      "avg": 1.1
+    },
+    {
+     "n": "MS01-079",
+     "name": "Maelstrom Zealots",
+     "pct": 18.9,
+     "avg": 1.3
+    },
+    {
+     "n": "MS01-021",
+     "name": "Valentino Guerrera",
+     "pct": 17.1,
+     "avg": 1.2
     },
     {
      "n": "SD02-003",
      "name": "Minotaur",
-     "pct": 15.5,
+     "pct": 13.5,
      "avg": 1.1
     },
     {
      "n": "MS01-091",
      "name": "Valentino Street Racer",
-     "pct": 12.1,
+     "pct": 13.0,
      "avg": 1.7
     }
    ]
@@ -1021,10 +1030,10 @@
      "color": "yellow"
     }
    ],
-   "lists": 458,
+   "lists": 595,
    "wins": 18,
-   "winRate": 49.4,
-   "share": 7.1,
+   "winRate": 48.5,
+   "share": 6.8,
    "url": "https://fixerstats.com/archetypes/adam-smasher+muamar-reyes+river-ward/",
    "main": [
     {
@@ -1032,6 +1041,13 @@
      "name": "Adrenaline Converter",
      "pct": 99,
      "avg": 3.0,
+     "core": true
+    },
+    {
+     "n": "MS01-066",
+     "name": "Bootleg Black Sapphire Show",
+     "pct": 99,
+     "avg": 2.9,
      "core": true
     },
     {
@@ -1045,13 +1061,6 @@
      "n": "MS01-064",
      "name": "Zetatech Faceplate",
      "pct": 99,
-     "avg": 3.0,
-     "core": true
-    },
-    {
-     "n": "MS01-066",
-     "name": "Bootleg Black Sapphire Show",
-     "pct": 98,
      "avg": 3.0,
      "core": true
     },
@@ -1079,7 +1088,7 @@
     {
      "n": "MS01-014",
      "name": "Meredith Stout: Stone Cold Corpo",
-     "pct": 95,
+     "pct": 96,
      "avg": 2.8,
      "core": true
     },
@@ -1087,105 +1096,105 @@
      "n": "MS01-062",
      "name": "Mandibular Upgrade",
      "pct": 91,
-     "avg": 2.3,
+     "avg": 2.2,
      "core": true
     },
     {
      "n": "MS01-069",
      "name": "Safety Override",
-     "pct": 89.5,
-     "avg": 2.5,
+     "pct": 89.6,
+     "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-053",
      "name": "Secondhand Bombus",
-     "pct": 88.2,
-     "avg": 2.59,
+     "pct": 87.2,
+     "avg": 2.5,
      "core": false
     },
     {
      "n": "MS01-060",
      "name": "Gorilla Arms",
-     "pct": 85.4,
-     "avg": 1.49,
+     "pct": 84.2,
+     "avg": 1.59,
      "core": false
     },
     {
      "n": "MS01-054",
      "name": "Sketchy Ripper",
-     "pct": 62.7,
-     "avg": 2.39,
+     "pct": 59.2,
+     "avg": 2.3,
+     "core": false
+    },
+    {
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 57.0,
+     "avg": 2.2,
      "core": false
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 55.5,
+     "pct": 55.6,
      "avg": 1.9,
      "core": false
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 55.5,
+     "pct": 53.1,
      "avg": 1.9,
-     "core": false
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 54.4,
-     "avg": 2.2,
      "core": false
     },
     {
      "n": "SD01-002",
      "name": "Dexter DeShawn: One Last Chance",
-     "pct": 49.3,
+     "pct": 51.9,
      "avg": 1.99,
      "core": false
     },
     {
      "n": "MS01-016",
      "name": "Royce: Don't Call Me Simon",
-     "pct": 34.9,
+     "pct": 36.0,
      "avg": 1.6,
      "core": false
     },
     {
      "n": "MS01-043",
      "name": "Augmented Negotiators",
-     "pct": 30.6,
+     "pct": 31.3,
      "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-006",
      "name": "6th Street Recruits",
-     "pct": 26.0,
+     "pct": 25.7,
      "avg": 2.42,
      "core": false
     },
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 21.2,
+     "pct": 24.4,
      "avg": 1.29,
      "core": false
     },
     {
      "n": "MS01-051",
      "name": "Offduty Malfini",
-     "pct": 18.6,
+     "pct": 20.8,
      "avg": 1.4,
      "core": false
     },
     {
      "n": "MS01-048",
      "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 12.0,
-     "avg": 1.49,
+     "pct": 11.8,
+     "avg": 1.59,
      "core": false
     }
    ],
@@ -1193,38 +1202,38 @@
     {
      "n": "MS01-016",
      "name": "Royce: Don't Call Me Simon",
-     "pct": 79.7,
+     "pct": 78.8,
      "avg": 2.2
-    },
-    {
-     "n": "MS01-031",
-     "name": "Detonate",
-     "pct": 68.6,
-     "avg": 1.5
     },
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 66.6,
+     "pct": 67.2,
      "avg": 1.6
+    },
+    {
+     "n": "MS01-031",
+     "name": "Detonate",
+     "pct": 65.0,
+     "avg": 1.5
     },
     {
      "n": "MS01-050",
      "name": "MaxTac Suppression Team",
-     "pct": 39.1,
+     "pct": 39.8,
      "avg": 1.7
     },
     {
      "n": "MS01-051",
      "name": "Offduty Malfini",
-     "pct": 31.0,
+     "pct": 30.4,
      "avg": 1.6
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 18.3,
-     "avg": 1.6
+     "pct": 16.3,
+     "avg": 1.7
     },
     {
      "n": "SD01-002",
@@ -1235,13 +1244,13 @@
     {
      "n": "MS01-069",
      "name": "Safety Override",
-     "pct": 13.3,
+     "pct": 14.3,
      "avg": 1.3
     },
     {
      "n": "MS01-034",
      "name": "Over the Edge",
-     "pct": 7.0,
+     "pct": 7.9,
      "avg": 1.4
     },
     {
@@ -1270,10 +1279,10 @@
      "color": "red"
     }
    ],
-   "lists": 364,
+   "lists": 453,
    "wins": 30,
-   "winRate": 56.0,
-   "share": 5.7,
+   "winRate": 54.7,
+   "share": 5.2,
    "url": "https://fixerstats.com/archetypes/adam-smasher+padre+v-streetkid/",
    "main": [
     {
@@ -1281,6 +1290,13 @@
      "name": "Mantis Blades",
      "pct": 99,
      "avg": 3.0,
+     "core": true
+    },
+    {
+     "n": "MS01-029",
+     "name": "Bonnie and Clyde",
+     "pct": 98,
+     "avg": 2.9,
      "core": true
     },
     {
@@ -1301,12 +1317,19 @@
      "n": "MS01-022",
      "name": "Yorinobu Arasaka: Steel Dragon",
      "pct": 98,
-     "avg": 2.5,
+     "avg": 2.6,
      "core": true
     },
     {
-     "n": "MS01-029",
-     "name": "Bonnie and Clyde",
+     "n": "MS01-007",
+     "name": "Animals Wrecker",
+     "pct": 97,
+     "avg": 2.7,
+     "core": true
+    },
+    {
+     "n": "MS01-030",
+     "name": "Carnage at the Colosseum",
      "pct": 97,
      "avg": 2.9,
      "core": true
@@ -1319,24 +1342,17 @@
      "core": true
     },
     {
-     "n": "MS01-007",
-     "name": "Animals Wrecker",
-     "pct": 96,
-     "avg": 2.7,
-     "core": true
-    },
-    {
-     "n": "MS01-030",
-     "name": "Carnage at the Colosseum",
-     "pct": 96,
-     "avg": 2.9,
-     "core": true
-    },
-    {
      "n": "MS01-033",
      "name": "Industrial Assembly",
      "pct": 96,
      "avg": 2.8,
+     "core": true
+    },
+    {
+     "n": "MS01-026",
+     "name": "Satori: Sword of Saburo",
+     "pct": 95,
+     "avg": 2.9,
      "core": true
     },
     {
@@ -1349,71 +1365,64 @@
     {
      "n": "MS01-101",
      "name": "Peace Offering",
-     "pct": 94,
-     "avg": 2.8,
-     "core": true
-    },
-    {
-     "n": "MS01-026",
-     "name": "Satori: Sword of Saburo",
-     "pct": 94,
+     "pct": 92,
      "avg": 2.8,
      "core": true
     },
     {
      "n": "MS01-006",
      "name": "6th Street Recruits",
-     "pct": 87.4,
-     "avg": 2.37,
+     "pct": 85.7,
+     "avg": 2.38,
      "core": false
     },
     {
      "n": "MS01-091",
      "name": "Valentino Street Racer",
-     "pct": 65.4,
-     "avg": 1.78,
+     "pct": 64.0,
+     "avg": 1.79,
      "core": false
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 46.7,
+     "pct": 48.8,
      "avg": 1.78,
-     "core": false
-    },
-    {
-     "n": "MS01-079",
-     "name": "Maelstrom Zealots",
-     "pct": 43.1,
-     "avg": 1.58,
      "core": false
     },
     {
      "n": "MS01-094",
      "name": "Riot Shield",
-     "pct": 43.1,
+     "pct": 45.9,
+     "avg": 1.58,
+     "core": false
+    },
+    {
+     "n": "MS01-079",
+     "name": "Maelstrom Zealots",
+     "pct": 45.7,
      "avg": 1.58,
      "core": false
     },
     {
      "n": "MS01-011",
      "name": "Johnny Silverhand: Never Stop Fighting",
-     "pct": 19.0,
-     "avg": 1.49,
-     "core": false
-    },
-    {
-     "n": "MS01-103",
-     "name": "Take Control",
      "pct": 16.8,
-     "avg": 2.0,
+     "avg": 1.49,
      "core": false
     },
     {
      "n": "MS01-080",
      "name": "MaxTac AV",
-     "pct": 13.7,
-     "avg": 1.87,
+     "pct": 16.1,
+     "avg": 1.88,
+     "core": false
+    },
+    {
+     "n": "MS01-103",
+     "name": "Take Control",
+     "pct": 16.1,
+     "avg": 2.0,
      "core": false
     }
    ],
@@ -1421,44 +1430,44 @@
     {
      "n": "MS01-094",
      "name": "Riot Shield",
-     "pct": 68.4,
+     "pct": 67.8,
      "avg": 1.8
     },
     {
      "n": "MS01-083",
      "name": "Nadia: Fighting Through Grief",
-     "pct": 59.1,
-     "avg": 2.5
+     "pct": 58.5,
+     "avg": 2.4
     },
     {
      "n": "MS01-031",
      "name": "Detonate",
-     "pct": 55.8,
+     "pct": 55.4,
      "avg": 1.7
     },
     {
      "n": "MS01-016",
      "name": "Royce: Don't Call Me Simon",
-     "pct": 37.9,
+     "pct": 41.9,
      "avg": 2.2
     },
     {
      "n": "MS01-079",
      "name": "Maelstrom Zealots",
-     "pct": 31.3,
+     "pct": 31.6,
      "avg": 1.7
-    },
-    {
-     "n": "MS01-032",
-     "name": "Gunpoint Diplomacy",
-     "pct": 12.9,
-     "avg": 1.4
     },
     {
      "n": "MS01-091",
      "name": "Valentino Street Racer",
-     "pct": 11.3,
+     "pct": 12.1,
      "avg": 1.5
+    },
+    {
+     "n": "MS01-032",
+     "name": "Gunpoint Diplomacy",
+     "pct": 12.1,
+     "avg": 1.4
     },
     {
      "n": "MS01-102",
@@ -1469,13 +1478,13 @@
     {
      "n": "MS01-089",
      "name": "Saul Bright: Stormrider",
-     "pct": 5.5,
+     "pct": 7.1,
      "avg": 1.3
     },
     {
      "n": "MS01-103",
      "name": "Take Control",
-     "pct": 4.7,
+     "pct": 5.1,
      "avg": 1.7
     }
    ]
@@ -1498,38 +1507,38 @@
      "color": "blue"
     }
    ],
-   "lists": 108,
+   "lists": 153,
    "wins": 6,
-   "winRate": 52.1,
-   "share": 1.7,
+   "winRate": 53.1,
+   "share": 1.8,
    "url": "https://fixerstats.com/archetypes/muamar-reyes+river-ward+v-corporate-exile/",
    "main": [
     {
+     "n": "MS01-066",
+     "name": "Bootleg Black Sapphire Show",
+     "pct": 98,
+     "avg": 3.0,
+     "core": true
+    },
+    {
+     "n": "MS01-134",
+     "name": "Nocturne OP55 N1",
+     "pct": 98,
+     "avg": 2.9,
+     "core": true
+    },
+    {
      "n": "MS01-069",
      "name": "Safety Override",
-     "pct": 99,
+     "pct": 98,
      "avg": 2.9,
      "core": true
     },
     {
      "n": "MS01-123",
      "name": "Placide: Voodoo Sentinel",
-     "pct": 98,
-     "avg": 2.7,
-     "core": true
-    },
-    {
-     "n": "MS01-066",
-     "name": "Bootleg Black Sapphire Show",
      "pct": 97,
-     "avg": 2.9,
-     "core": true
-    },
-    {
-     "n": "MS01-134",
-     "name": "Nocturne OP55 N1",
-     "pct": 97,
-     "avg": 2.9,
+     "avg": 2.8,
      "core": true
     },
     {
@@ -1554,13 +1563,6 @@
      "core": true
     },
     {
-     "n": "MS01-132",
-     "name": "Floor It",
-     "pct": 94,
-     "avg": 2.8,
-     "core": true
-    },
-    {
      "n": "MS01-117",
      "name": "Lizzy Wizzy: Delicate Weapon",
      "pct": 94,
@@ -1568,101 +1570,115 @@
      "core": true
     },
     {
+     "n": "MS01-132",
+     "name": "Floor It",
+     "pct": 92,
+     "avg": 2.8,
+     "core": true
+    },
+    {
      "n": "MS01-124",
      "name": "Psycho Squad",
-     "pct": 94,
+     "pct": 92,
      "avg": 2.8,
      "core": true
     },
     {
      "n": "MS01-131",
      "name": "Chrome Reverie",
-     "pct": 92,
+     "pct": 89.5,
      "avg": 2.8,
-     "core": true
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 88.0,
-     "avg": 1.39,
      "core": false
     },
     {
      "n": "SD01-002",
      "name": "Dexter DeShawn: One Last Chance",
-     "pct": 85.2,
-     "avg": 1.6,
+     "pct": 88.2,
+     "avg": 1.79,
+     "core": false
+    },
+    {
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 88.2,
+     "avg": 1.39,
      "core": false
     },
     {
      "n": "MS01-122",
      "name": "Mox Inciters",
-     "pct": 75.0,
-     "avg": 2.69,
+     "pct": 76.5,
+     "avg": 2.6,
      "core": false
     },
     {
      "n": "MS01-065",
      "name": "Afterparty at Lizzie's",
-     "pct": 74.1,
-     "avg": 2.08,
+     "pct": 75.2,
+     "avg": 2.09,
      "core": false
     },
     {
      "n": "MS01-129",
      "name": "NetWatch Netdriver",
-     "pct": 66.7,
-     "avg": 1.22,
+     "pct": 59.5,
+     "avg": 1.21,
      "core": false
     },
     {
      "n": "MS01-128",
      "name": "Dying Night: V's Pistol",
-     "pct": 31.5,
-     "avg": 1.91,
+     "pct": 31.4,
+     "avg": 1.81,
      "core": false
     },
     {
      "n": "MS01-053",
      "name": "Secondhand Bombus",
-     "pct": 19.4,
-     "avg": 2.24,
+     "pct": 20.9,
+     "avg": 2.16,
      "core": false
     },
     {
      "n": "MS01-043",
      "name": "Augmented Negotiators",
-     "pct": 13.9,
-     "avg": 2.25,
-     "core": false
-    },
-    {
-     "n": "MS01-048",
-     "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 13.9,
-     "avg": 1.61,
+     "pct": 13.7,
+     "avg": 2.24,
      "core": false
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 13.9,
-     "avg": 2.16,
+     "pct": 13.7,
+     "avg": 2.05,
      "core": false
     },
     {
-     "n": "MS01-060",
-     "name": "Gorilla Arms",
-     "pct": 12.0,
-     "avg": 1.72,
+     "n": "MS01-048",
+     "name": "Jackie Welles: Ride or Die Choom",
+     "pct": 13.1,
+     "avg": 1.54,
      "core": false
     },
     {
      "n": "MS01-062",
      "name": "Mandibular Upgrade",
-     "pct": 11.1,
-     "avg": 2.1,
+     "pct": 12.4,
+     "avg": 1.9,
+     "core": false
+    },
+    {
+     "n": "MS01-060",
+     "name": "Gorilla Arms",
+     "pct": 11.8,
+     "avg": 1.62,
+     "core": false
+    },
+    {
+     "n": "MS01-047",
+     "name": "Heywood Ripperdoc",
+     "pct": 11.8,
+     "avg": 1.4,
      "core": false
     }
    ],
@@ -1670,37 +1686,37 @@
     {
      "n": "MS01-044",
      "name": "Caliber: Totentanz's Top Dog",
-     "pct": 81.5,
-     "avg": 2.6
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 73.1,
-     "avg": 1.2
+     "pct": 82.4,
+     "avg": 2.5
     },
     {
      "n": "MS01-120",
      "name": "Modded Kusanagi",
-     "pct": 72.2,
+     "pct": 72.5,
+     "avg": 1.2
+    },
+    {
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 72.5,
      "avg": 1.2
     },
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 49.1,
+     "pct": 51.6,
      "avg": 1.7
     },
     {
      "n": "SD01-002",
      "name": "Dexter DeShawn: One Last Chance",
-     "pct": 41.7,
-     "avg": 1.4
+     "pct": 36.6,
+     "avg": 1.3
     },
     {
      "n": "MS01-117",
      "name": "Lizzy Wizzy: Delicate Weapon",
-     "pct": 19.4,
+     "pct": 19.0,
      "avg": 1.1
     },
     {
@@ -1710,16 +1726,16 @@
      "avg": 1.6
     },
     {
-     "n": "MS01-051",
-     "name": "Offduty Malfini",
-     "pct": 7.4,
-     "avg": 1.4
-    },
-    {
      "n": "MS01-124",
      "name": "Psycho Squad",
-     "pct": 6.5,
+     "pct": 9.8,
      "avg": 1.1
+    },
+    {
+     "n": "MS01-051",
+     "name": "Offduty Malfini",
+     "pct": 7.8,
+     "avg": 1.3
     },
     {
      "n": "MS01-122",
@@ -1747,234 +1763,234 @@
      "color": "blue"
     }
    ],
-   "lists": 108,
+   "lists": 144,
    "wins": 5,
    "winRate": 51.6,
-   "share": 1.7,
+   "share": 1.6,
    "url": "https://fixerstats.com/archetypes/river-ward+rogue-amendiares+v-corporate-exile/",
    "main": [
     {
      "n": "MS01-068",
      "name": "Live with the Aftermath",
-     "pct": 98,
+     "pct": 99,
      "avg": 3.0,
      "core": true
     },
     {
      "n": "MS01-064",
      "name": "Zetatech Faceplate",
-     "pct": 98,
+     "pct": 99,
      "avg": 3.0,
      "core": true
     },
     {
      "n": "MS01-059",
      "name": "Adrenaline Converter",
-     "pct": 97,
+     "pct": 98,
      "avg": 3.0,
      "core": true
     },
     {
      "n": "MS01-069",
      "name": "Safety Override",
-     "pct": 93,
-     "avg": 2.7,
+     "pct": 94,
+     "avg": 2.8,
      "core": true
     },
     {
      "n": "MS01-066",
      "name": "Bootleg Black Sapphire Show",
-     "pct": 81.5,
-     "avg": 2.91,
+     "pct": 81.2,
+     "avg": 2.9,
      "core": false
     },
     {
      "n": "MS01-128",
      "name": "Dying Night: V's Pistol",
-     "pct": 80.6,
+     "pct": 81.2,
      "avg": 2.51,
      "core": false
     },
     {
      "n": "MS01-060",
      "name": "Gorilla Arms",
-     "pct": 76.9,
-     "avg": 2.31,
+     "pct": 77.8,
+     "avg": 2.21,
      "core": false
     },
     {
      "n": "MS01-123",
      "name": "Placide: Voodoo Sentinel",
-     "pct": 71.3,
+     "pct": 72.2,
      "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-134",
+     "name": "Nocturne OP55 N1",
+     "pct": 71.5,
+     "avg": 2.81,
      "core": false
     },
     {
      "n": "MS01-124",
      "name": "Psycho Squad",
-     "pct": 70.4,
+     "pct": 69.4,
      "avg": 2.5,
      "core": false
     },
     {
      "n": "MS01-043",
      "name": "Augmented Negotiators",
-     "pct": 69.4,
+     "pct": 68.8,
      "avg": 2.61,
-     "core": false
-    },
-    {
-     "n": "MS01-134",
-     "name": "Nocturne OP55 N1",
-     "pct": 66.7,
-     "avg": 2.81,
-     "core": false
-    },
-    {
-     "n": "MS01-132",
-     "name": "Floor It",
-     "pct": 54.6,
-     "avg": 2.62,
      "core": false
     },
     {
      "n": "MS01-053",
      "name": "Secondhand Bombus",
-     "pct": 53.7,
-     "avg": 2.39,
-     "core": false
-    },
-    {
-     "n": "SD01-002",
-     "name": "Dexter DeShawn: One Last Chance",
-     "pct": 52.8,
-     "avg": 2.21,
+     "pct": 56.2,
+     "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-050",
      "name": "MaxTac Suppression Team",
-     "pct": 49.1,
+     "pct": 55.6,
      "avg": 2.1,
      "core": false
     },
     {
-     "n": "MS01-136",
-     "name": "Reboot Optics",
-     "pct": 47.2,
-     "avg": 2.32,
+     "n": "SD01-002",
+     "name": "Dexter DeShawn: One Last Chance",
+     "pct": 54.9,
+     "avg": 2.31,
      "core": false
     },
     {
-     "n": "MS01-048",
-     "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 44.4,
-     "avg": 1.71,
+     "n": "MS01-132",
+     "name": "Floor It",
+     "pct": 53.5,
+     "avg": 2.62,
      "core": false
     },
     {
      "n": "MS01-062",
      "name": "Mandibular Upgrade",
-     "pct": 43.5,
+     "pct": 44.4,
      "avg": 1.8,
      "core": false
     },
     {
-     "n": "MS01-122",
-     "name": "Mox Inciters",
-     "pct": 39.8,
-     "avg": 2.52,
+     "n": "MS01-136",
+     "name": "Reboot Optics",
+     "pct": 43.1,
+     "avg": 2.22,
+     "core": false
+    },
+    {
+     "n": "MS01-048",
+     "name": "Jackie Welles: Ride or Die Choom",
+     "pct": 42.4,
+     "avg": 1.7,
      "core": false
     },
     {
      "n": "MS01-131",
      "name": "Chrome Reverie",
-     "pct": 38.0,
-     "avg": 2.39,
+     "pct": 40.3,
+     "avg": 2.49,
+     "core": false
+    },
+    {
+     "n": "MS01-122",
+     "name": "Mox Inciters",
+     "pct": 40.3,
+     "avg": 2.42,
      "core": false
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 38.0,
+     "pct": 37.5,
      "avg": 2.3,
      "core": false
     },
     {
      "n": "MS01-129",
      "name": "NetWatch Netdriver",
-     "pct": 34.3,
-     "avg": 1.83,
+     "pct": 36.1,
+     "avg": 1.92,
      "core": false
     },
     {
      "n": "MS01-117",
      "name": "Lizzy Wizzy: Delicate Weapon",
-     "pct": 29.6,
+     "pct": 27.8,
      "avg": 1.93,
      "core": false
     },
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 22.2,
-     "avg": 1.8,
-     "core": false
-    },
-    {
-     "n": "MS01-070",
-     "name": "The Heist",
-     "pct": 16.7,
-     "avg": 2.8,
+     "pct": 24.3,
+     "avg": 1.7,
      "core": false
     },
     {
      "n": "MS01-120",
      "name": "Modded Kusanagi",
-     "pct": 15.7,
-     "avg": 1.8,
+     "pct": 16.0,
+     "avg": 1.7,
      "core": false
     },
     {
      "n": "MS01-065",
      "name": "Afterparty at Lizzie's",
-     "pct": 14.8,
-     "avg": 2.1,
+     "pct": 14.6,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-070",
+     "name": "The Heist",
+     "pct": 13.9,
+     "avg": 2.8,
+     "core": false
+    },
+    {
+     "n": "MS01-054",
+     "name": "Sketchy Ripper",
+     "pct": 11.8,
+     "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-058",
      "name": "Viktor Vektor: You Might Feel a Little Pinch",
-     "pct": 13.9,
+     "pct": 11.8,
      "avg": 1.1,
      "core": false
     },
     {
      "n": "MS01-056",
      "name": "Trauma Team Operatives",
-     "pct": 13.0,
-     "avg": 2.6,
-     "core": false
-    },
-    {
-     "n": "MS01-054",
-     "name": "Sketchy Ripper",
-     "pct": 12.0,
-     "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-042",
-     "name": "Alt Cunningham: Mother of Daemons",
      "pct": 11.1,
-     "avg": 1.5,
+     "avg": 2.7,
      "core": false
     },
     {
-     "n": "MS01-125",
-     "name": "Rita Wheeler: No Stupid Questions",
-     "pct": 10.2,
-     "avg": 2.27,
+     "n": "MS01-044",
+     "name": "Caliber: Totentanz's Top Dog",
+     "pct": 10.4,
+     "avg": 1.81,
+     "core": false
+    },
+    {
+     "n": "MS01-051",
+     "name": "Offduty Malfini",
+     "pct": 10.4,
+     "avg": 1.47,
      "core": false
     }
    ],
@@ -1982,62 +1998,62 @@
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 63.0,
+     "pct": 66.7,
      "avg": 1.9
     },
     {
      "n": "MS01-044",
      "name": "Caliber: Totentanz's Top Dog",
-     "pct": 59.3,
-     "avg": 2.2
+     "pct": 58.3,
+     "avg": 2.1
     },
     {
      "n": "MS01-050",
      "name": "MaxTac Suppression Team",
-     "pct": 50.0,
-     "avg": 1.8
+     "pct": 47.2,
+     "avg": 1.7
     },
     {
      "n": "MS01-120",
      "name": "Modded Kusanagi",
-     "pct": 25.9,
-     "avg": 1.4
-    },
-    {
-     "n": "MS01-069",
-     "name": "Safety Override",
-     "pct": 13.9,
-     "avg": 1.4
+     "pct": 29.2,
+     "avg": 1.5
     },
     {
      "n": "MS01-123",
      "name": "Placide: Voodoo Sentinel",
-     "pct": 13.9,
+     "pct": 17.4,
      "avg": 1.3
     },
     {
      "n": "MS01-067",
      "name": "Cyberpsychosis",
-     "pct": 10.2,
+     "pct": 11.8,
      "avg": 1.9
-    },
-    {
-     "n": "MS01-051",
-     "name": "Offduty Malfini",
-     "pct": 10.2,
-     "avg": 1.6
     },
     {
      "n": "SD01-002",
      "name": "Dexter DeShawn: One Last Chance",
-     "pct": 8.3,
+     "pct": 11.8,
      "avg": 1.8
     },
     {
-     "n": "MS01-043",
-     "name": "Augmented Negotiators",
-     "pct": 8.3,
-     "avg": 1.8
+     "n": "MS01-051",
+     "name": "Offduty Malfini",
+     "pct": 11.1,
+     "avg": 1.5
+    },
+    {
+     "n": "MS01-069",
+     "name": "Safety Override",
+     "pct": 11.1,
+     "avg": 1.4
+    },
+    {
+     "n": "MS01-124",
+     "name": "Psycho Squad",
+     "pct": 9.7,
+     "avg": 1.7
     }
    ]
   },
@@ -2059,10 +2075,10 @@
      "color": "yellow"
     }
    ],
-   "lists": 88,
+   "lists": 108,
    "wins": 0,
-   "winRate": 39.6,
-   "share": 1.4,
+   "winRate": 40.9,
+   "share": 1.2,
    "url": "https://fixerstats.com/archetypes/muamar-reyes+river-ward+rogue-amendiares/",
    "main": [
     {
@@ -2094,6 +2110,13 @@
      "core": true
     },
     {
+     "n": "MS01-060",
+     "name": "Gorilla Arms",
+     "pct": 94,
+     "avg": 2.4,
+     "core": true
+    },
+    {
      "n": "MS01-068",
      "name": "Live with the Aftermath",
      "pct": 94,
@@ -2101,136 +2124,122 @@
      "core": true
     },
     {
-     "n": "MS01-060",
-     "name": "Gorilla Arms",
-     "pct": 93,
-     "avg": 2.4,
-     "core": true
-    },
-    {
      "n": "MS01-062",
      "name": "Mandibular Upgrade",
-     "pct": 93,
+     "pct": 94,
      "avg": 2.7,
      "core": true
     },
     {
      "n": "MS01-053",
      "name": "Secondhand Bombus",
-     "pct": 88.6,
+     "pct": 91,
      "avg": 2.9,
-     "core": false
+     "core": true
     },
     {
      "n": "MS01-069",
      "name": "Safety Override",
-     "pct": 87.5,
+     "pct": 88.0,
+     "avg": 2.4,
+     "core": false
+    },
+    {
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 84.3,
      "avg": 2.3,
      "core": false
     },
     {
      "n": "MS01-070",
      "name": "The Heist",
-     "pct": 85.2,
+     "pct": 81.5,
      "avg": 2.9,
-     "core": false
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 81.8,
-     "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 62.5,
-     "avg": 2.7,
+     "pct": 63.0,
+     "avg": 2.6,
+     "core": false
+    },
+    {
+     "n": "SD01-002",
+     "name": "Dexter DeShawn: One Last Chance",
+     "pct": 62.0,
+     "avg": 2.5,
      "core": false
     },
     {
      "n": "MS01-063",
      "name": "The Relic: Experimental Biochip",
-     "pct": 60.2,
+     "pct": 59.3,
      "avg": 2.5,
      "core": false
     },
     {
      "n": "MS01-065",
      "name": "Afterparty at Lizzie's",
-     "pct": 59.1,
+     "pct": 58.3,
      "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "SD01-002",
-     "name": "Dexter DeShawn: One Last Chance",
-     "pct": 59.1,
-     "avg": 2.6,
      "core": false
     },
     {
      "n": "MS01-046",
      "name": "Hanako Arasaka: In a Gilded Cage",
-     "pct": 56.8,
+     "pct": 56.5,
      "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-048",
-     "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 50.0,
-     "avg": 1.9,
      "core": false
     },
     {
      "n": "MS01-043",
      "name": "Augmented Negotiators",
-     "pct": 45.5,
+     "pct": 48.1,
      "avg": 2.7,
+     "core": false
+    },
+    {
+     "n": "MS01-048",
+     "name": "Jackie Welles: Ride or Die Choom",
+     "pct": 48.1,
+     "avg": 1.9,
      "core": false
     },
     {
      "n": "MS01-054",
      "name": "Sketchy Ripper",
-     "pct": 34.1,
+     "pct": 32.4,
      "avg": 2.4,
      "core": false
     },
     {
      "n": "MS01-056",
      "name": "Trauma Team Operatives",
-     "pct": 20.5,
+     "pct": 20.4,
      "avg": 2.8,
-     "core": false
-    },
-    {
-     "n": "MS01-042",
-     "name": "Alt Cunningham: Mother of Daemons",
-     "pct": 18.2,
-     "avg": 1.5,
      "core": false
     },
     {
      "n": "MS01-067",
      "name": "Cyberpsychosis",
-     "pct": 17.0,
+     "pct": 18.5,
      "avg": 1.9,
+     "core": false
+    },
+    {
+     "n": "MS01-042",
+     "name": "Alt Cunningham: Mother of Daemons",
+     "pct": 16.7,
+     "avg": 1.6,
      "core": false
     },
     {
      "n": "MS01-061",
      "name": "Kiroshi Optics",
-     "pct": 11.4,
-     "avg": 1.7,
-     "core": false
-    },
-    {
-     "n": "MS01-047",
-     "name": "Heywood Ripperdoc",
-     "pct": 10.2,
-     "avg": 2.2,
+     "pct": 11.1,
+     "avg": 1.8,
      "core": false
     }
    ],
@@ -2238,62 +2247,388 @@
     {
      "n": "MS01-047",
      "name": "Heywood Ripperdoc",
-     "pct": 77.3,
+     "pct": 78.7,
      "avg": 2.0
     },
     {
      "n": "MS01-044",
      "name": "Caliber: Totentanz's Top Dog",
-     "pct": 54.5,
-     "avg": 2.0
-    },
-    {
-     "n": "MS01-069",
-     "name": "Safety Override",
-     "pct": 33.0,
-     "avg": 1.2
+     "pct": 58.3,
+     "avg": 2.1
     },
     {
      "n": "MS01-048",
      "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 31.8,
+     "pct": 33.3,
      "avg": 1.8
+    },
+    {
+     "n": "MS01-069",
+     "name": "Safety Override",
+     "pct": 32.4,
+     "avg": 1.2
     },
     {
      "n": "MS01-050",
      "name": "MaxTac Suppression Team",
-     "pct": 23.9,
+     "pct": 23.1,
      "avg": 1.6
     },
     {
      "n": "MS01-051",
      "name": "Offduty Malfini",
-     "pct": 20.5,
+     "pct": 18.5,
      "avg": 1.6
     },
     {
      "n": "MS01-043",
      "name": "Augmented Negotiators",
-     "pct": 19.3,
+     "pct": 16.7,
      "avg": 1.8
+    },
+    {
+     "n": "MS01-067",
+     "name": "Cyberpsychosis",
+     "pct": 13.0,
+     "avg": 1.1
     },
     {
      "n": "MS01-052",
      "name": "Rockn' Rockerboy",
-     "pct": 10.2,
+     "pct": 9.3,
      "avg": 1.6
     },
     {
      "n": "SD01-002",
      "name": "Dexter DeShawn: One Last Chance",
-     "pct": 10.2,
+     "pct": 9.3,
+     "avg": 1.6
+    }
+   ]
+  },
+  {
+   "legends": [
+    {
+     "n": "MS01-038",
+     "name": "Muamar Reyes: El Capitán",
+     "color": "yellow"
+    },
+    {
+     "n": "MS01-039",
+     "name": "River Ward: Detective on the Hunt",
+     "color": "yellow"
+    },
+    {
+     "n": "MS01-005A",
+     "name": "V: Streetkid",
+     "color": "red"
+    }
+   ],
+   "lists": 15,
+   "wins": 0,
+   "winRate": 51.9,
+   "share": 0.2,
+   "url": "https://fixerstats.com/archetypes/muamar-reyes+river-ward+v-streetkid/",
+   "main": [
+    {
+     "n": "MS01-059",
+     "name": "Adrenaline Converter",
+     "pct": null,
+     "avg": 3.0,
+     "core": true
+    },
+    {
+     "n": "MS01-068",
+     "name": "Live with the Aftermath",
+     "pct": null,
+     "avg": 2.8,
+     "core": true
+    },
+    {
+     "n": "MS01-064",
+     "name": "Zetatech Faceplate",
+     "pct": null,
+     "avg": 2.9,
+     "core": true
+    },
+    {
+     "n": "MS01-011",
+     "name": "Johnny Silverhand: Never Stop Fighting",
+     "pct": 93,
+     "avg": 2.5,
+     "core": true
+    },
+    {
+     "n": "MS01-026",
+     "name": "Satori: Sword of Saburo",
+     "pct": 86.7,
+     "avg": 2.4,
+     "core": false
+    },
+    {
+     "n": "MS01-014",
+     "name": "Meredith Stout: Stone Cold Corpo",
+     "pct": 80.0,
+     "avg": 2.4,
+     "core": false
+    },
+    {
+     "n": "MS01-056",
+     "name": "Trauma Team Operatives",
+     "pct": 80.0,
+     "avg": 3.0,
+     "core": false
+    },
+    {
+     "n": "MS01-025",
+     "name": "Mantis Blades",
+     "pct": 73.3,
+     "avg": 2.9,
+     "core": false
+    },
+    {
+     "n": "MS01-070",
+     "name": "The Heist",
+     "pct": 73.3,
+     "avg": 2.5,
+     "core": false
+    },
+    {
+     "n": "MS01-060",
+     "name": "Gorilla Arms",
+     "pct": 66.7,
+     "avg": 1.7,
+     "core": false
+    },
+    {
+     "n": "MS01-053",
+     "name": "Secondhand Bombus",
+     "pct": 66.7,
+     "avg": 2.5,
+     "core": false
+    },
+    {
+     "n": "MS01-043",
+     "name": "Augmented Negotiators",
+     "pct": 60.0,
+     "avg": 2.7,
+     "core": false
+    },
+    {
+     "n": "MS01-069",
+     "name": "Safety Override",
+     "pct": 60.0,
+     "avg": 2.4,
+     "core": false
+    },
+    {
+     "n": "MS01-006",
+     "name": "6th Street Recruits",
+     "pct": 53.3,
+     "avg": 2.4,
+     "core": false
+    },
+    {
+     "n": "MS01-058",
+     "name": "Viktor Vektor: You Might Feel a Little Pinch",
+     "pct": 53.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-066",
+     "name": "Bootleg Black Sapphire Show",
+     "pct": 46.7,
+     "avg": 2.7,
+     "core": false
+    },
+    {
+     "n": "MS01-031",
+     "name": "Detonate",
+     "pct": 46.7,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-054",
+     "name": "Sketchy Ripper",
+     "pct": 40.0,
+     "avg": 2.5,
+     "core": false
+    },
+    {
+     "n": "MS01-027",
+     "name": "All is Lost",
+     "pct": 33.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-062",
+     "name": "Mandibular Upgrade",
+     "pct": 33.3,
+     "avg": 1.6,
+     "core": false
+    },
+    {
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 33.3,
+     "avg": 2.2,
+     "core": false
+    },
+    {
+     "n": "MS01-034",
+     "name": "Over the Edge",
+     "pct": 33.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-035",
+     "name": "Shattered Memories",
+     "pct": 33.3,
+     "avg": 2.6,
+     "core": false
+    },
+    {
+     "n": "MS01-063",
+     "name": "The Relic: Experimental Biochip",
+     "pct": 33.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-023",
+     "name": "Arasaka Emergency Radioport",
+     "pct": 26.7,
+     "avg": 2.5,
+     "core": false
+    },
+    {
+     "n": "MS01-046",
+     "name": "Hanako Arasaka: In a Gilded Cage",
+     "pct": 26.7,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-047",
+     "name": "Heywood Ripperdoc",
+     "pct": 26.7,
+     "avg": 1.8,
+     "core": false
+    },
+    {
+     "n": "MS01-052",
+     "name": "Rockn' Rockerboy",
+     "pct": 26.7,
+     "avg": 2.3,
+     "core": false
+    },
+    {
+     "n": "MS01-016",
+     "name": "Royce: Don't Call Me Simon",
+     "pct": 26.7,
+     "avg": 2.3,
+     "core": false
+    },
+    {
+     "n": "MS01-065",
+     "name": "Afterparty at Lizzie's",
+     "pct": 20.0,
+     "avg": 2.7,
+     "core": false
+    },
+    {
+     "n": "MS01-033",
+     "name": "Industrial Assembly",
+     "pct": 20.0,
+     "avg": 2.7,
+     "core": false
+    },
+    {
+     "n": "MS01-044",
+     "name": "Caliber: Totentanz's Top Dog",
+     "pct": 13.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-048",
+     "name": "Jackie Welles: Ride or Die Choom",
+     "pct": 13.3,
+     "avg": 2.0,
+     "core": false
+    },
+    {
+     "n": "MS01-019",
+     "name": "Swordwise Huscle",
+     "pct": 13.3,
+     "avg": 2.0,
+     "core": false
+    }
+   ],
+   "side": [
+    {
+     "n": "MS01-047",
+     "name": "Heywood Ripperdoc",
+     "pct": 46.7,
      "avg": 1.4
     },
     {
-     "n": "MS01-067",
-     "name": "Cyberpsychosis",
-     "pct": 10.2,
-     "avg": 1.1
+     "n": "MS01-050",
+     "name": "MaxTac Suppression Team",
+     "pct": 40.0,
+     "avg": 2.0
+    },
+    {
+     "n": "MS01-016",
+     "name": "Royce: Don't Call Me Simon",
+     "pct": 33.3,
+     "avg": 1.6
+    },
+    {
+     "n": "MS01-044",
+     "name": "Caliber: Totentanz's Top Dog",
+     "pct": 26.7,
+     "avg": 2.0
+    },
+    {
+     "n": "MS01-034",
+     "name": "Over the Edge",
+     "pct": 26.7,
+     "avg": 1.0
+    },
+    {
+     "n": "MS01-006",
+     "name": "6th Street Recruits",
+     "pct": 20.0,
+     "avg": 2.0
+    },
+    {
+     "n": "MS01-035",
+     "name": "Shattered Memories",
+     "pct": 20.0,
+     "avg": 1.7
+    },
+    {
+     "n": "MS01-031",
+     "name": "Detonate",
+     "pct": 20.0,
+     "avg": 1.7
+    },
+    {
+     "n": "MS01-051",
+     "name": "Offduty Malfini",
+     "pct": 20.0,
+     "avg": 1.7
+    },
+    {
+     "n": "MS01-014",
+     "name": "Meredith Stout: Stone Cold Corpo",
+     "pct": 13.3,
+     "avg": 2.0
     }
    ]
   }
