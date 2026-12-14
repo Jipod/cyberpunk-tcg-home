@@ -248,6 +248,29 @@ footer a{color:var(--muted)}
 .handgrid img{width:100%;border-radius:10px;display:block}
 .handgrid figcaption{font-size:.72rem;color:var(--muted);margin-top:4px;line-height:1.25}
 .hidden{display:none!important}
+
+/* Meta detail: lista rappresentativa + alternative */
+.meta-arch{cursor:pointer}
+.meta-arch:active{border-color:var(--cyan)}
+.meta-hint{color:var(--cyan);font-weight:600}
+.meta-carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.meta-slide{min-width:94%;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.meta-slide h3{margin:0 0 4px}
+.meta-dots{display:flex;gap:8px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap}
+.meta-dots button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:99px;padding:6px 12px;font-weight:600;font-size:.8rem}
+.meta-dots button.active{color:#05070d;background:var(--yellow);border-color:var(--yellow)}
+.meta-legends{display:flex;gap:8px;margin:10px 0}
+.meta-legends figure{margin:0;flex:1;text-align:center}
+.meta-legends img{width:100%;aspect-ratio:260/363;object-fit:cover;border-radius:8px;display:block;background:#05070d}
+.meta-legends figcaption{font-size:.68rem;color:var(--muted);margin-top:3px;line-height:1.25}
+.meta-row{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid rgba(35,47,77,.55)}
+.meta-row:last-child{border-bottom:0}
+.meta-row img{width:34px;height:47px;object-fit:cover;border-radius:5px;flex:none;background:#05070d}
+.meta-row .qty{font-weight:800;color:var(--yellow);min-width:30px;text-align:center}
+.meta-row .grow{flex:1;min-width:0}
+.meta-diff{flex:none;font-weight:800;font-size:.78rem;border-radius:99px;padding:2px 8px}
+.meta-diff.plus{background:rgba(0,229,255,.16);color:var(--cyan)}
+.meta-diff.minus{background:rgba(255,80,120,.16);color:#ff7aa2}
 .sheet-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,var(--bg2) 32%);padding:18px 0 2px;margin-top:6px}
 </style>
 </head>
@@ -1255,7 +1278,7 @@ function renderMeta() {
   html += archs.map(function (x, rank) {
     var a = x.a;
     var core = (a.main || []).slice().sort(function (p, q) { return (q.pct || 0) - (p.pct || 0); }).slice(0, 6);
-    return '<div class="panel"><h3>#' + (rank + 1) + " " + esc(metaColors(a)) + " — " +
+    return '<div class="panel meta-arch" data-action="meta-open" data-idx="' + x.i + '" role="button" aria-label="Apri dettaglio archetipo"><h3>#' + (rank + 1) + " " + esc(metaColors(a)) + " — " +
       esc(a.legends.map(function (l) { return l.name; }).join(" / ")) + "</h3>" +
       '<p class="small">Punteggio <b>' + String(metaScore(a)).replace(".", ",") + '</b> · Win rate <b>' +
       String(a.winRate).replace(".", ",") + '%</b> · Presenza <b>' + String(a.share).replace(".", ",") +
@@ -1263,7 +1286,7 @@ function renderMeta() {
       (a.chicago ? '<br>Chicago: ' + esc(a.chicago.note) : "") +
       (a.official ? '<br><b>Lista ufficiale</b> ' + a.official.place + '° posto: ' + esc(a.official.player) +
         ' (40+7, fonte account ufficiale Cyberpunk TCG)' : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
-      '</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
+      '</p><p class="small meta-hint">Tocca per la lista più rappresentativa e le alternative ›</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
         var card = cardByNumber[e.n];
         return esc(card ? card.name : e.n) + " " + metaPctLabel(e.pct);
       }).join(" · ") + '</p><div class="btnrow" style="flex-wrap:wrap">' +
@@ -1276,6 +1299,109 @@ function renderMeta() {
       '</a><br><span class="muted">' + esc(src.detail) + "</span></p>";
   }).join("") + '<p class="small muted">' + esc(META.note || "") + "</p></div>";
   root.innerHTML = html;
+}
+
+/* Dettaglio archetipo Meta: lista piu' rappresentativa + alternative scorrevoli */
+function metaVariantDiff(rep, variant, zone) {
+  var a = {}, b = {};
+  (rep[zone] || []).forEach(function (e) { a[e.n] = e.qty; });
+  (variant[zone] || []).forEach(function (e) { b[e.n] = e.qty; });
+  var diff = {};
+  Object.keys(a).concat(Object.keys(b)).forEach(function (n) {
+    var d = (b[n] || 0) - (a[n] || 0);
+    if (d) diff[n] = d;
+  });
+  return diff;
+}
+function metaListRowsHtml(entries, diff) {
+  var rows = entries.slice().sort(function (x, y) {
+    var cx = cardByNumber[x.n] || {}, cy = cardByNumber[y.n] || {};
+    return (cx.cost == null ? 99 : cx.cost) - (cy.cost == null ? 99 : cy.cost) ||
+      String(cx.name || x.n).localeCompare(String(cy.name || y.n));
+  });
+  return rows.map(function (e) {
+    var card = cardByNumber[e.n];
+    var img = card ? cardImg(card) : null;
+    var d = diff ? diff[e.n] : 0;
+    return '<div class="meta-row">' +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
+      '<span class="qty">×' + e.qty + '</span><span class="grow"><b>' + esc(card ? card.name : e.n) + "</b>" +
+      '<br><span class="small muted">' + esc(card ? cardMetaLine(card) : e.n) +
+      (e.pct != null ? " · inclusione " + metaPctLabel(e.pct) : "") + "</span></span>" +
+      (d ? '<span class="meta-diff ' + (d > 0 ? "plus" : "minus") + '">' + (d > 0 ? "+" : "") + d + " vs rappr.</span>" : "") +
+      "</div>";
+  }).join("");
+}
+function openMetaDetail(idx) {
+  var arch = META && META.archetypes[idx];
+  if (!arch) return;
+  var variants = arch.variants && arch.variants.length ? arch.variants :
+    [{ kind: "representative", title: "Lista più rappresentativa", criterion: "Preset dell'archetipo.",
+       main: metaPresetEntries(arch).main, side: metaPresetEntries(arch).side }];
+  var rep = variants[0];
+  var ram = {};
+  arch.legends.forEach(function (l) {
+    var c = cardByNumber[l.n];
+    if (c && c.color) ram[c.color] = (ram[c.color] || 0) + (c.ram || 0);
+  });
+  var legendsHtml = '<div class="meta-legends">' + arch.legends.map(function (l) {
+    var card = cardByNumber[l.n], img = card ? cardImg(card) : null;
+    return "<figure>" + (img ? '<img src="' + esc(img) + '" alt="' + esc(l.name) + '" loading="lazy" />' : "") +
+      "<figcaption>" + esc(l.name) + (card && card.ram != null ? "<br>RAM " + card.ram : "") + "</figcaption></figure>";
+  }).join("") + "</div>";
+  var slides = variants.map(function (v, vi) {
+    var mainTotal = v.main.reduce(function (t, e) { return t + e.qty; }, 0);
+    var sideTotal = (v.side || []).reduce(function (t, e) { return t + e.qty; }, 0);
+    var diffMain = vi ? metaVariantDiff(rep, v, "main") : null;
+    var diffSide = vi ? metaVariantDiff(rep, v, "side") : null;
+    var removed = "";
+    if (vi) {
+      var gone = [];
+      [["main", diffMain], ["side", diffSide]].forEach(function (pair) {
+        var inVar = {};
+        (v[pair[0]] || []).forEach(function (e) { inVar[e.n] = true; });
+        Object.keys(pair[1]).forEach(function (n) {
+          if (!inVar[n]) gone.push((pair[0] === "side" ? "Side: " : "") +
+            ((cardByNumber[n] || {}).name || n) + " " + pair[1][n]);
+        });
+      });
+      if (gone.length) removed = '<p class="small muted">Tolte rispetto alla rappresentativa: ' + esc(gone.join(" · ")) + "</p>";
+    }
+    return '<section class="meta-slide" id="metaSlide' + vi + '"><h3>' + esc(v.title) + "</h3>" +
+      '<p class="small muted">' + esc(v.criterion) + "</p>" + legendsHtml +
+      '<p class="small">RAM: ' + Object.keys(ram).map(function (c) {
+        return esc(colorLabel(c)) + " " + ram[c]; }).join(" · ") +
+      " · Main <b>" + mainTotal + "</b> carte" + (sideTotal ? " · Sideboard <b>" + sideTotal + "</b>" : "") + "</p>" +
+      "<h4>Main deck (" + mainTotal + ")</h4>" + metaListRowsHtml(v.main, diffMain) +
+      (sideTotal ? "<h4>Sideboard (" + sideTotal + ")</h4>" + metaListRowsHtml(v.side, diffSide) : "") +
+      removed +
+      '<div class="btnrow" style="flex-wrap:wrap;margin-top:12px">' +
+      '<button type="button" class="btn primary" data-action="meta-sim" data-idx="' + idx + '" data-variant="' + vi + '">Prova nel simulatore</button>' +
+      '<button type="button" class="btn cyan" data-action="meta-deck" data-idx="' + idx + '" data-variant="' + vi + '">Crea deck da questa lista</button>' +
+      "</div></section>";
+  }).join("");
+  var dots = variants.map(function (v, vi) {
+    return '<button type="button" class="' + (vi === 0 ? "active" : "") + '" data-action="meta-slide" data-slide="' + vi + '">' +
+      (vi === 0 ? "★ Rappresentativa" : "Alternativa " + vi) + "</button>";
+  }).join("");
+  sheetState = { mode: "meta", archIdx: idx };
+  openSheet(
+    '<div class="sheet-head"><div class="grow"><h2>' + esc(metaColors(arch)) + " — " +
+    esc(arch.legends.map(function (l) { return l.name; }).join(" / ")) + "</h2>" +
+    '<div class="small muted">Win rate ' + String(arch.winRate).replace(".", ",") + "% · Presenza " +
+    String(arch.share).replace(".", ",") + "% (" + arch.lists.toLocaleString("it-IT") + " liste) · Vittorie " + arch.wins +
+    "<br>Scorri in orizzontale per le alternative; le differenze sono evidenziate rispetto alla rappresentativa.</div></div>" +
+    '<button type="button" class="xbtn" data-action="close-sheet" aria-label="Chiudi">✕</button></div>' +
+    '<div class="meta-dots">' + dots + '</div><div class="meta-carousel" id="metaCarousel">' + slides + "</div>");
+  var car = document.getElementById("metaCarousel");
+  if (car) car.addEventListener("scroll", function () {
+    var w = car.querySelector(".meta-slide");
+    if (!w) return;
+    var cur = Math.round(car.scrollLeft / (w.offsetWidth + 12));
+    car.parentElement.querySelectorAll(".meta-dots button").forEach(function (b, bi) {
+      b.classList.toggle("active", bi === cur);
+    });
+  }, { passive: true });
 }
 function metaPresetEntries(arch) {
   if (arch.official) return { main: arch.official.main, side: arch.official.side || [] };
@@ -2378,22 +2504,39 @@ document.addEventListener("click", function (ev) {
   var deck = currentDeckId ? getDeck(currentDeckId) : null;
 
   if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
+  else if (action === "meta-open" && META) openMetaDetail(+el.dataset.idx);
+  else if (action === "meta-slide") {
+    var slide = document.getElementById("metaSlide" + el.dataset.slide);
+    if (slide) slide.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+  }
   else if (action === "meta-sim" && META) {
-    showView("sim");
+    var simVal = "arch:" + el.dataset.idx + (el.dataset.variant != null ? ":" + el.dataset.variant : "");
+    closeSheet(); showView("sim");
     setTimeout(function () {
       var sel = document.getElementById("simBotDeck");
-      if (sel) { sel.value = "arch:" + el.dataset.idx; toast("Preset impostato come mazzo del bot nel simulatore."); }
+      if (!sel) return;
+      if (!sel.querySelector('option[value="' + simVal + '"]')) {
+        var archS = META.archetypes[+el.dataset.idx];
+        var varS = archS && archS.variants && archS.variants[+el.dataset.variant];
+        var opt = document.createElement("option");
+        opt.value = simVal;
+        opt.textContent = metaColors(archS) + " — " + (varS ? varS.title : "preset meta");
+        sel.appendChild(opt);
+      }
+      sel.value = simVal;
+      toast("Lista impostata come mazzo del bot nel simulatore.");
     }, 60);
   }
   else if (action === "meta-deck" && META) {
     var arch = META.archetypes[+el.dataset.idx];
-    var preset = metaPresetEntries(arch);
+    var variant = el.dataset.variant != null && arch.variants ? arch.variants[+el.dataset.variant] : null;
+    var preset = variant ? { main: variant.main, side: variant.side || [] } : metaPresetEntries(arch);
     var entries = arch.legends.map(function (l) { return { cardNumber: l.n, zone: "legend", quantity: 1 }; })
       .concat(preset.main.map(function (e) { return { cardNumber: e.n, zone: "main", quantity: e.qty }; }))
       .concat(preset.side.map(function (e) { return { cardNumber: e.n, zone: "side", quantity: e.qty }; }));
     var nd = { id: uid(), name: metaColors(arch) + " " + arch.legends.map(function (l) { return l.name.split(":")[0]; }).join("/") +
-        (arch.official ? " (ufficiale Chicago " + arch.official.place + "°)" : " (preset meta)"),
-      notes: arch.official ? "Lista ufficiale " + arch.official.player + ", " + arch.official.event : "Preset ricostruito da statistiche meta " + META.generated,
+        (variant ? " (" + variant.title + ")" : arch.official ? " (ufficiale Chicago " + arch.official.place + "°)" : " (preset meta)"),
+      notes: variant ? variant.criterion : arch.official ? "Lista ufficiale " + arch.official.player + ", " + arch.official.event : "Preset ricostruito da statistiche meta " + META.generated,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), cards: entries };
     DB.decks.push(nd); saveDB(); currentDeckId = nd.id; deckAddState = { zone: "main", q: "" };
     renderStats(); showView("decks");

@@ -2825,7 +2825,20 @@ function doMulligan(p) {
 }
 
 /* ---------- Preset mazzi top tier (ricostruiti da meta.json) ---------- */
-function archetypeDeck(arch) {
+function archetypeDeck(arch, variantIdx) {
+  if (variantIdx != null && arch.variants && arch.variants[variantIdx]) {
+    var v = arch.variants[variantIdx];
+    var vc = arch.legends.map(function (l) { return l.color[0].toUpperCase(); }).sort().join("");
+    return {
+      name: arch.legends.map(function (l) { return l.name.split(":")[0]; }).join(" / ") +
+            " (" + vc + ") — " + v.title,
+      legends: arch.legends.map(function (l) { return l.n; }),
+      main: v.main.map(function (e) { return { n: e.n, qty: e.qty }; }),
+      side: (v.side || []).map(function (e) { return { n: e.n, qty: e.qty }; }),
+      meta: { lists: arch.lists, share: arch.share, winRate: arch.winRate, colors: vc },
+      reconstructed: v.kind !== "official", official: v.kind === "official"
+    };
+  }
   if (arch.official && arch.official.main) {
     var oc = arch.legends.map(function (l) { return l.color[0].toUpperCase(); }).sort().join("");
     return {
@@ -3464,7 +3477,7 @@ function resolveDeckChoice(value) {
   if (!value) return null;
   var parts = value.split(":");
   if (parts[0] === "saved") return savedDeckSpec(DB.decks[+parts[1]]);
-  if (parts[0] === "arch") return archetypeDeck(META_ARCH[+parts[1]]);
+  if (parts[0] === "arch") return archetypeDeck(META_ARCH[+parts[1]], parts[2] != null ? +parts[2] : null);
   return null;
 }
 function setupHtml() {
