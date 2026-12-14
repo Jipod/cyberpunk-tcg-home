@@ -2637,15 +2637,41 @@ function cartBtnHtml(code, listQty) {
     esc(code) + '" data-qty="' + listQty + '" aria-label="Aggiungi al carrello Mercato" title="Aggiungi al carrello">' +
     (inCart ? "🛒×" + inCart : "🛒+") + "</button>";
 }
+function shipEst() {
+  var d = { polandLetter: 1.50, polandRegistered: 3.50, euLetter: 3.00, euRegistered: 6.50, registeredAboveEUR: 25 };
+  var o = PRICES && PRICES.offers && PRICES.offers.shippingEstimatesEUR;
+  return o ? Object.assign(d, o) : d;
+}
+/* Confronto totale stimato: minimo globale (paese ignoto, guida prezzi) con spedizione
+   UE tipica vs soglia prezzo Polonia che pareggia sul totale con spedizione PL stimata. */
+function offerCompare(code, qty) {
+  var p = priceOf(code); if (!p || p.low == null) return null;
+  var low = Number(p.low), e = shipEst(), q = Math.max(1, qty || 1);
+  var reg = low * q > e.registeredAboveEUR;
+  var shipEU = reg ? e.euRegistered : e.euLetter;
+  var shipPL = reg ? e.polandRegistered : e.polandLetter;
+  return { low: low, qty: q, shipEU: shipEU, shipPL: shipPL, registered: reg,
+           totalEU: low * q + shipEU, plThreshold: low + (shipEU - shipPL) / q };
+}
+function offerCompareHtml(code, qty) {
+  var c = offerCompare(code, qty); if (!c) return "";
+  return '<br><span class="small">Minimo globale <b>' + eur(c.low) + '</b> <span class="muted">(paese non nella guida)</span>' +
+    ' · totale stimato con sped. UE ~' + eur(c.shipEU) + ': <b>' + eur(c.totalEU) + "</b>" +
+    '<br>🇵🇱 <b>Polonia conviene sul totale se ≤ ' + eur(c.plThreshold) + "/carta</b>" +
+    ' <span class="muted">(sped. PL stimata ~' + eur(c.shipPL) + (c.registered ? ", registrata >25 €" : "") +
+    ", 1–3 gg lavorativi vs 3–10 UE; stime, verifica in pagina)</span></span>";
+}
 function searchLinksHtml(card) {
   var q = encodeURIComponent(card.name + " " + card.n);
   var qName = encodeURIComponent("Cyberpunk TCG " + card.name);
   var p = priceOf(card.n);
   var cm = (p && p.url) ? p.url :
     "https://www.cardmarket.com/en/Cyberpunk/Products/Search?searchString=" + encodeURIComponent(card.name);
-  return '<span class="market-links">' +
+  var offers = p && p.offersUrl ? '<a href="' + esc(p.offersUrl) + '" target="_blank" rel="noreferrer">Offerte Cardmarket ›</a>' : "";
+  var offersPl = p && p.offersPlUrl ? '<a href="' + esc(p.offersPlUrl) + '" target="_blank" rel="noreferrer">🇵🇱 Offerte Polonia ›</a>' : "";
+  return '<span class="market-links">' + offersPl + offers +
     '<a href="' + esc(cm) + '" target="_blank" rel="noreferrer">Cardmarket</a>' +
-    '<a href="https://www.vinted.pl/catalog?search_text=' + qName + '" target="_blank" rel="noreferrer">Vinted</a>' +
+    '<a href="https://www.vinted.pl/catalog?search_text=' + qName + '" target="_blank" rel="noreferrer">Vinted PL</a>' +
     '<a href="https://www.ebay.pl/sch/i.html?_nkw=' + q + '" target="_blank" rel="noreferrer">eBay</a></span>';
 }
 function marketList() {
@@ -2682,6 +2708,7 @@ function marketRowHtml(r) {
       "Riferimento <b>" + eur(r.ref) + "</b>" + (p && p.low != null && p.trend != null ? ' <span class="muted">(min ' + eur(Number(p.low)) + ")</span>" : "") +
       " · totale stimato <b>" + eur(r.total) + "</b>") +
     (hit ? ' <span class="price-hit">≤ obiettivo</span>' : "") + "</span>" +
+    offerCompareHtml(r.card.n, r.missing) +
     '<div class="market-target"><label class="small muted">Obiettivo €</label>' +
     '<input type="number" inputmode="decimal" min="0" step="0.10" placeholder="—" data-target-card="' + esc(r.card.n) +
     '" value="' + (r.target != null ? r.target : "") + '" aria-label="Prezzo obiettivo per ' + esc(r.card.name) + '" />' +
@@ -2701,6 +2728,7 @@ function cartHtml() {
       '<div class="grow"><b>' + esc(card ? card.name : n) + '</b> <span class="small muted mono">' + esc(n) + "</span>" +
       '<br><span class="small">' + (ref == null ? '<span class="muted">Prezzo riferimento non disponibile</span>' :
         eur(ref) + " cad. · subtotale <b>" + eur(ref * qty) + "</b>") + "</span>" +
+      offerCompareHtml(n, qty) +
       '<div class="market-target"><span class="qty-ctl">' +
       '<button type="button" data-action="cart-dec" data-card="' + esc(n) + '" aria-label="Riduci quantità">−</button><b>×' + qty + "</b>" +
       '<button type="button" data-action="cart-inc" data-card="' + esc(n) + '" aria-label="Aumenta quantità">+</button></span>' +
@@ -2733,7 +2761,9 @@ function renderMarket() {
     (PRICES ? "Snapshot prezzi " + esc(fmtDate(PRICES.generated)) + (src ? " · " + esc(src.name) : "") +
       (PRICES.coverage ? " · " + esc(PRICES.coverage.label || "") : "") + ". " :
       (pricesState === "error" ? "Snapshot prezzi non disponibile offline: apri l’app con internet una volta; i link di ricerca funzionano comunque. " : "Caricamento prezzi… ")) +
-    "I prezzi sono riferimenti (trend/minimo), non offerte garantite: verifica sempre annuncio, condizione, lingua e spedizione. " +
+    "I prezzi sono riferimenti (trend/minimo globale), non offerte garantite: la guida prezzi Cardmarket non contiene venditore/provenienza, quindi per ogni carta trovi il link diretto alle <b>offerte</b> e quello già filtrato sui <b>venditori in Polonia</b> (lingua inglese), dove vedi prezzo, paese, condizione e spedizione reali. " +
+    "Il confronto in riga è una stima dichiarata: totale del minimo globale con spedizione UE tipica vs soglia prezzo Polonia che pareggia sul totale con spedizione polacca stimata (più economica e 1–3 giorni lavorativi): se l’offerta PL sta sotto la soglia, conviene la Polonia anche se la carta costa un po’ di più, come su Vinted. " +
+    "Verifica sempre annuncio, condizione, lingua e spedizione reale prima di comprare. " +
     "Prezzi obiettivo e carrello si salvano nel tuo archivio e si sincronizzano con l’account. " +
     "<b>Avvisi:</b> Muse controlla i prezzi una volta al giorno e ti avvisa solo per cali materiali o occasioni evidenti sulle carte meta; i tuoi obiettivi personali salvati qui non sono leggibili da Muse, quindi per avvisi su misura incolla in chat la lista copiata con il pulsante qui sotto.</p>" +
     '<div class="btnrow" style="flex-wrap:wrap">' + modes.map(function (o) {
@@ -2760,7 +2790,7 @@ function renderMarket() {
 function marketCopyText() {
   var lines = ["Ciao Muse, ecco la mia lista Mercato Cyberpunk TCG (snapshot prezzi " +
     (PRICES ? fmtDate(PRICES.generated) : "non disponibile") + "). " +
-    "Preparami il carrello ottimizzato (venditori Cardmarket, totale con spedizioni, confronto Vinted/eBay) " +
+    "Preparami il carrello ottimizzato (venditori Cardmarket con priorità Polonia, totale con spedizioni e tempi, confronto Vinted PL/eBay) " +
     "e avvisami se qualcosa scende sotto il mio prezzo obiettivo. Non comprare nulla senza il mio ok.", ""];
   var codes = Object.keys(DB.market.cart);
   if (codes.length) {
@@ -2769,16 +2799,22 @@ function marketCopyText() {
     codes.forEach(function (n) {
       var card = cardByNumber[n], ref = refPrice(n), t = DB.market.targets[n];
       if (ref != null) total += ref * DB.market.cart[n];
+      var cmp = offerCompare(n, DB.market.cart[n]);
       lines.push("- " + DB.market.cart[n] + "x " + (card ? card.name : n) + " (" + n + ")" +
-        (ref != null ? " · rif. " + eur(ref) : " · prezzo n.d.") + (t ? " · obiettivo " + eur(t) : ""));
+        (ref != null ? " · rif. " + eur(ref) : " · prezzo n.d.") + (t ? " · obiettivo " + eur(t) : "") +
+        (cmp ? " · minimo globale " + eur(cmp.low) + " (paese ignoto), totale stimato UE " + eur(cmp.totalEU) +
+          ", Polonia conviene se ≤ " + eur(cmp.plThreshold) + "/carta" : ""));
     });
     lines.push("Totale stimato carrello (spedizioni escluse): " + eur(total), "");
   }
   var list = marketList();
   lines.push("DA RECUPERARE (" + (marketMode === "decks" ? "deck" : marketMode === "one" ? "collezione x1" : "playset") + "):");
   list.forEach(function (r) {
+    var cmp2 = offerCompare(r.card.n, r.missing);
     lines.push("- " + r.missing + "x " + r.card.name + " (" + r.card.n + ") · hai x" + r.owned +
-      (r.ref != null ? " · rif. " + eur(r.ref) : " · prezzo n.d.") + (r.target ? " · obiettivo " + eur(r.target) : ""));
+      (r.ref != null ? " · rif. " + eur(r.ref) : " · prezzo n.d.") + (r.target ? " · obiettivo " + eur(r.target) : "") +
+      (cmp2 ? " · minimo globale " + eur(cmp2.low) + " (paese ignoto), totale stimato UE " + eur(cmp2.totalEU) +
+        ", Polonia conviene se ≤ " + eur(cmp2.plThreshold) + "/carta" : ""));
   });
   lines.push("Totale stimato mancanti (spedizioni escluse): " +
     eur(list.reduce(function (s, r) { return s + (r.total || 0); }, 0)));

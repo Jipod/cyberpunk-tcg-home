@@ -1,4 +1,4 @@
-const CACHE = "cyberpunk-tcg-v17";
+const CACHE = "cyberpunk-tcg-v18";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./prices.json", "./sim.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
       fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put("./meta.json", "./prices.json", copy));
+          caches.open(CACHE).then((cache) => cache.put("./" + url.pathname.split("/").pop(), copy));
           return res;
         })
         .catch(() => caches.match("./" + url.pathname.split("/").pop()))
