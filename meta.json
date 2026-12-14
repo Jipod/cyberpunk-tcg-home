@@ -1,16 +1,36 @@
 {
  "generated": "2026-12-14",
- "note": "Snapshot statico da dati pubblici di torneo, aggiornato dopo l'EOR Chicago (11-13 dic 2026): i dati aggregati includono Chicago, ma le decklist ufficiali top cut non risultano ancora pubblicate. Le percentuali sono l'inclusione nelle liste pubbliche dell'archetipo; le copie medie sono tra le liste che giocano la carta. La sideboard elenca le 10 carte piu' frequenti. Per BBG (Alt/Hanako/Jackie) e Adam/River/Viktor i totali sono al 14/12 ma il dettaglio carte resta quello del 13/12. Muamar/River/V Streetkid (finalista a Chicago) si basa su sole 15 liste pubbliche: campione piccolo. Dati aggregati da tracker community: campione ampio ma non ufficiale.",
+ "note": "Snapshot statico da dati pubblici, aggiornato dopo l'EOR Chicago (11-13 dic 2026). Le percentuali carte sono l'inclusione nelle liste pubbliche dell'archetipo; copie medie tra le liste che giocano la carta; sideboard = 10 carte piu' frequenti. Preset simulatore: BBG e YYB sono le liste ufficiali dei finalisti di Chicago; gli altri sono ricostruiti dalle statistiche. Tracker community con campioni e finestre diversi e possibili sovrapposizioni: i numeri non si sommano tra fonti. Dati non ufficiali salvo liste finalisti e breakdown Chicago.",
  "sources": [
   {
    "name": "Fixer Stats",
    "url": "https://fixerstats.com/",
-   "detail": "8729 decklist pubbliche, 508 tornei (letto il 2026-12-14, post-Chicago); qui sotto i 9 archetipi piu' giocati con dettaglio carte, piu' Muamar/River/V finalista a Chicago."
+   "detail": "8.729 decklist pubbliche, 508 tornei, 583 archetipi (letto 14/12/2026, include Chicago). Base di liste/share/win rate/vittorie qui sotto: 9 archetipi con dettaglio carte, 5.272 liste (60,4%). Per BBG e Adam/River/Viktor il dettaglio carte resta 13/12, totali aggiornati."
   },
   {
-   "name": "Kanto Post",
+   "name": "Ufficiale Cyberpunk TCG (Instagram/Facebook)",
+   "url": "https://www.instagram.com/p/Dg8DGYrjA1g/",
+   "detail": "Decklist complete 40+7 di Ryan Miles (1°) e Maksymilian Mlodnicki (2°) a Chicago, pubblicate 14/12/2026. Usate come preset reali BBG/YYB."
+  },
+  {
+   "name": "Cyberpunk TCG Asia (Threads)",
+   "url": "https://www.threads.com/@cyberpunk_tcgasia/post/Dg5x44YE0yB",
+   "detail": "Breakdown Top 16 e Day 2 round 9 di Chicago (13/12/2026)."
+  },
+  {
+   "name": "Kanto Post / Choom.gg",
    "url": "https://www.kantopost.com/cyberpunk-tcg/eor-chicago-first-champion/",
-   "detail": "Risultato EOR Chicago: vincitore BBG Control (Hanako/Alt/Jackie), finalista V/Muamar/River, 1.715 giocatori."
+   "detail": "Risultato Chicago (1.715 giocatori, Miles 13-1-1); Adam Smasher in 589/1.708 liste secondo Choom.gg."
+  },
+  {
+   "name": "Night City Tracker via PlayDreamz",
+   "url": "https://playdreamz.com/cyberpunk-tcg-meta/",
+   "detail": "Controllo incrociato pre-Chicago: 1.819 deck, 170 tornei, 30 giorni al 29/11/2026. Stessa direzione: BBG più giocato, GGR miglior win rate tra i grandi, YYR molto giocato ma ~50%."
+  },
+  {
+   "name": "Deckodex meta",
+   "url": "https://deckodex.com/",
+   "detail": "Controllo incrociato: snapshot 12/12/2026, 144 deck. Campione piccolo, usato solo come verifica, non nei numeri."
   }
  ],
  "totalDecklists": 8729,
@@ -249,7 +269,110 @@
      "pct": 13.6,
      "avg": 1.3
     }
-   ]
+   ],
+   "official": {
+    "player": "Ryan Miles",
+    "place": 1,
+    "event": "EOR Chicago 11-13 dic 2026",
+    "source": "Account ufficiale Cyberpunk TCG, Instagram/Facebook 14/12/2026",
+    "url": "https://www.instagram.com/p/Dg8DGYrjA1g/",
+    "main": [
+     {
+      "n": "MS01-115",
+      "qty": 3
+     },
+     {
+      "n": "MS01-091",
+      "qty": 2
+     },
+     {
+      "n": "MS01-086",
+      "qty": 3
+     },
+     {
+      "n": "MS01-118",
+      "qty": 3
+     },
+     {
+      "n": "MS01-094",
+      "qty": 1
+     },
+     {
+      "n": "MS01-129",
+      "qty": 1
+     },
+     {
+      "n": "MS01-132",
+      "qty": 3
+     },
+     {
+      "n": "MS01-101",
+      "qty": 3
+     },
+     {
+      "n": "MS01-139",
+      "qty": 3
+     },
+     {
+      "n": "MS01-103",
+      "qty": 2
+     },
+     {
+      "n": "MS01-137",
+      "qty": 3
+     },
+     {
+      "n": "MS01-131",
+      "qty": 1
+     },
+     {
+      "n": "MS01-134",
+      "qty": 3
+     },
+     {
+      "n": "MS01-135",
+      "qty": 3
+     },
+     {
+      "n": "MS01-133",
+      "qty": 3
+     },
+     {
+      "n": "MS01-138",
+      "qty": 3
+     }
+    ],
+    "side": [
+     {
+      "n": "MS01-111",
+      "qty": 2
+     },
+     {
+      "n": "MS01-122",
+      "qty": 1
+     },
+     {
+      "n": "MS01-091",
+      "qty": 1
+     },
+     {
+      "n": "MS01-094",
+      "qty": 1
+     },
+     {
+      "n": "MS01-100",
+      "qty": 1
+     },
+     {
+      "n": "MS01-104",
+      "qty": 1
+     }
+    ]
+   },
+   "chicago": {
+    "top16": 3,
+    "note": "1° posto (Ryan Miles) · 3 su 16 in Top 16 per combinazione Legends"
+   }
   },
   {
    "legends": [
@@ -754,7 +877,11 @@
      "pct": 6.7,
      "avg": 1.7
     }
-   ]
+   ],
+   "chicago": {
+    "top16": 3,
+    "note": "3 su 16 in Top 16 per combinazione Legends; colori GGR 4 su 16 (25%)"
+   }
   },
   {
    "legends": [
@@ -1743,7 +1870,102 @@
      "pct": 6.5,
      "avg": 1.0
     }
-   ]
+   ],
+   "official": {
+    "player": "Maksymilian Mlodnicki",
+    "place": 2,
+    "event": "EOR Chicago 11-13 dic 2026",
+    "source": "Account ufficiale Cyberpunk TCG, Instagram/Facebook 14/12/2026",
+    "url": "https://www.instagram.com/p/Dg8DGYrjA1g/",
+    "main": [
+     {
+      "n": "SD01-002",
+      "qty": 3
+     },
+     {
+      "n": "MS01-122",
+      "qty": 2
+     },
+     {
+      "n": "MS01-124",
+      "qty": 2
+     },
+     {
+      "n": "MS01-117",
+      "qty": 2
+     },
+     {
+      "n": "MS01-050",
+      "qty": 1
+     },
+     {
+      "n": "MS01-123",
+      "qty": 3
+     },
+     {
+      "n": "MS01-059",
+      "qty": 3
+     },
+     {
+      "n": "MS01-064",
+      "qty": 3
+     },
+     {
+      "n": "MS01-065",
+      "qty": 3
+     },
+     {
+      "n": "MS01-132",
+      "qty": 3
+     },
+     {
+      "n": "MS01-069",
+      "qty": 3
+     },
+     {
+      "n": "MS01-131",
+      "qty": 3
+     },
+     {
+      "n": "MS01-068",
+      "qty": 3
+     },
+     {
+      "n": "MS01-134",
+      "qty": 3
+     },
+     {
+      "n": "MS01-066",
+      "qty": 3
+     }
+    ],
+    "side": [
+     {
+      "n": "MS01-115",
+      "qty": 1
+     },
+     {
+      "n": "MS01-124",
+      "qty": 1
+     },
+     {
+      "n": "MS01-044",
+      "qty": 3
+     },
+     {
+      "n": "MS01-050",
+      "qty": 1
+     },
+     {
+      "n": "MS01-120",
+      "qty": 1
+     }
+    ]
+   },
+   "chicago": {
+    "top16": 3,
+    "note": "2° posto (Maksymilian Mlodnicki) · 3 su 16 in Top 16 per combinazione Legends (YYB)"
+   }
   },
   {
    "legends": [
@@ -2305,332 +2527,77 @@
      "avg": 1.6
     }
    ]
-  },
-  {
-   "legends": [
+  }
+ ],
+ "chicago": {
+  "event": "Edgerunner Open Regional Chicago, 11-13 dicembre 2026, 1.715 giocatori",
+  "winner": "Ryan Miles, BBG Alt/Hanako/Jackie (Pour One Out For Me), 13-1-1",
+  "runnerUp": "Maksymilian Mlodnicki, YYB Muamar/River/V (Corporate Exile)",
+  "top16ByLegends": [
+   {
+    "label": "BBG",
+    "count": 3,
+    "pct": 18.8
+   },
+   {
+    "label": "GGR",
+    "count": 3,
+    "pct": 18.8
+   },
+   {
+    "label": "YYB",
+    "count": 3,
+    "pct": 18.8
+   }
+  ],
+  "top16ByColors": [
+   {
+    "label": "GGR",
+    "count": 4,
+    "pct": 25.0
+   }
+  ],
+  "day2Round9": {
+   "players": 211,
+   "byLegends": [
     {
-     "n": "MS01-038",
-     "name": "Muamar Reyes: El Capitán",
-     "color": "yellow"
+     "label": "BBG",
+     "count": 34,
+     "pct": 16.1
     },
     {
-     "n": "MS01-039",
-     "name": "River Ward: Detective on the Hunt",
-     "color": "yellow"
+     "label": "GGR",
+     "count": 30,
+     "pct": 14.2
     },
     {
-     "n": "MS01-005A",
-     "name": "V: Streetkid",
-     "color": "red"
+     "label": "YYR",
+     "count": 27,
+     "pct": 12.8
     }
    ],
-   "lists": 15,
-   "wins": 0,
-   "winRate": 51.9,
-   "share": 0.2,
-   "url": "https://fixerstats.com/archetypes/muamar-reyes+river-ward+v-streetkid/",
-   "main": [
+   "byColors": [
     {
-     "n": "MS01-059",
-     "name": "Adrenaline Converter",
-     "pct": null,
-     "avg": 3.0,
-     "core": true
+     "label": "GGR",
+     "count": 45,
+     "pct": 21.3
     },
     {
-     "n": "MS01-068",
-     "name": "Live with the Aftermath",
-     "pct": null,
-     "avg": 2.8,
-     "core": true
+     "label": "YYR",
+     "count": 44,
+     "pct": 20.9
     },
     {
-     "n": "MS01-064",
-     "name": "Zetatech Faceplate",
-     "pct": null,
-     "avg": 2.9,
-     "core": true
-    },
-    {
-     "n": "MS01-011",
-     "name": "Johnny Silverhand: Never Stop Fighting",
-     "pct": 93,
-     "avg": 2.5,
-     "core": true
-    },
-    {
-     "n": "MS01-026",
-     "name": "Satori: Sword of Saburo",
-     "pct": 86.7,
-     "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-014",
-     "name": "Meredith Stout: Stone Cold Corpo",
-     "pct": 80.0,
-     "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-056",
-     "name": "Trauma Team Operatives",
-     "pct": 80.0,
-     "avg": 3.0,
-     "core": false
-    },
-    {
-     "n": "MS01-025",
-     "name": "Mantis Blades",
-     "pct": 73.3,
-     "avg": 2.9,
-     "core": false
-    },
-    {
-     "n": "MS01-070",
-     "name": "The Heist",
-     "pct": 73.3,
-     "avg": 2.5,
-     "core": false
-    },
-    {
-     "n": "MS01-060",
-     "name": "Gorilla Arms",
-     "pct": 66.7,
-     "avg": 1.7,
-     "core": false
-    },
-    {
-     "n": "MS01-053",
-     "name": "Secondhand Bombus",
-     "pct": 66.7,
-     "avg": 2.5,
-     "core": false
-    },
-    {
-     "n": "MS01-043",
-     "name": "Augmented Negotiators",
-     "pct": 60.0,
-     "avg": 2.7,
-     "core": false
-    },
-    {
-     "n": "MS01-069",
-     "name": "Safety Override",
-     "pct": 60.0,
-     "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-006",
-     "name": "6th Street Recruits",
-     "pct": 53.3,
-     "avg": 2.4,
-     "core": false
-    },
-    {
-     "n": "MS01-058",
-     "name": "Viktor Vektor: You Might Feel a Little Pinch",
-     "pct": 53.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-066",
-     "name": "Bootleg Black Sapphire Show",
-     "pct": 46.7,
-     "avg": 2.7,
-     "core": false
-    },
-    {
-     "n": "MS01-031",
-     "name": "Detonate",
-     "pct": 46.7,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-054",
-     "name": "Sketchy Ripper",
-     "pct": 40.0,
-     "avg": 2.5,
-     "core": false
-    },
-    {
-     "n": "MS01-027",
-     "name": "All is Lost",
-     "pct": 33.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-062",
-     "name": "Mandibular Upgrade",
-     "pct": 33.3,
-     "avg": 1.6,
-     "core": false
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 33.3,
-     "avg": 2.2,
-     "core": false
-    },
-    {
-     "n": "MS01-034",
-     "name": "Over the Edge",
-     "pct": 33.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-035",
-     "name": "Shattered Memories",
-     "pct": 33.3,
-     "avg": 2.6,
-     "core": false
-    },
-    {
-     "n": "MS01-063",
-     "name": "The Relic: Experimental Biochip",
-     "pct": 33.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-023",
-     "name": "Arasaka Emergency Radioport",
-     "pct": 26.7,
-     "avg": 2.5,
-     "core": false
-    },
-    {
-     "n": "MS01-046",
-     "name": "Hanako Arasaka: In a Gilded Cage",
-     "pct": 26.7,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-047",
-     "name": "Heywood Ripperdoc",
-     "pct": 26.7,
-     "avg": 1.8,
-     "core": false
-    },
-    {
-     "n": "MS01-052",
-     "name": "Rockn' Rockerboy",
-     "pct": 26.7,
-     "avg": 2.3,
-     "core": false
-    },
-    {
-     "n": "MS01-016",
-     "name": "Royce: Don't Call Me Simon",
-     "pct": 26.7,
-     "avg": 2.3,
-     "core": false
-    },
-    {
-     "n": "MS01-065",
-     "name": "Afterparty at Lizzie's",
-     "pct": 20.0,
-     "avg": 2.7,
-     "core": false
-    },
-    {
-     "n": "MS01-033",
-     "name": "Industrial Assembly",
-     "pct": 20.0,
-     "avg": 2.7,
-     "core": false
-    },
-    {
-     "n": "MS01-044",
-     "name": "Caliber: Totentanz's Top Dog",
-     "pct": 13.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-048",
-     "name": "Jackie Welles: Ride or Die Choom",
-     "pct": 13.3,
-     "avg": 2.0,
-     "core": false
-    },
-    {
-     "n": "MS01-019",
-     "name": "Swordwise Huscle",
-     "pct": 13.3,
-     "avg": 2.0,
-     "core": false
-    }
-   ],
-   "side": [
-    {
-     "n": "MS01-047",
-     "name": "Heywood Ripperdoc",
-     "pct": 46.7,
-     "avg": 1.4
-    },
-    {
-     "n": "MS01-050",
-     "name": "MaxTac Suppression Team",
-     "pct": 40.0,
-     "avg": 2.0
-    },
-    {
-     "n": "MS01-016",
-     "name": "Royce: Don't Call Me Simon",
-     "pct": 33.3,
-     "avg": 1.6
-    },
-    {
-     "n": "MS01-044",
-     "name": "Caliber: Totentanz's Top Dog",
-     "pct": 26.7,
-     "avg": 2.0
-    },
-    {
-     "n": "MS01-034",
-     "name": "Over the Edge",
-     "pct": 26.7,
-     "avg": 1.0
-    },
-    {
-     "n": "MS01-006",
-     "name": "6th Street Recruits",
-     "pct": 20.0,
-     "avg": 2.0
-    },
-    {
-     "n": "MS01-035",
-     "name": "Shattered Memories",
-     "pct": 20.0,
-     "avg": 1.7
-    },
-    {
-     "n": "MS01-031",
-     "name": "Detonate",
-     "pct": 20.0,
-     "avg": 1.7
-    },
-    {
-     "n": "MS01-051",
-     "name": "Offduty Malfini",
-     "pct": 20.0,
-     "avg": 1.7
-    },
-    {
-     "n": "MS01-014",
-     "name": "Meredith Stout: Stone Cold Corpo",
-     "pct": 13.3,
-     "avg": 2.0
+     "label": "BBG",
+     "count": 37,
+     "pct": 17.5
     }
    ]
-  }
- ]
+  },
+  "notes": [
+   "YYR: 406 giocatori nel Main Event, 0 in Top 16.",
+   "Adam Smasher in 589 delle 1.708 liste presentate (34,5%, Choom.gg via Kanto Post); nessun finalista lo giocava.",
+   "Liste ufficiali complete pubblicate solo per 1° e 2° posto; intera Top 16 non ancora pubblicata ufficialmente."
+  ]
+ }
 }

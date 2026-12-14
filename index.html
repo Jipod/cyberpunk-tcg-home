@@ -54,7 +54,7 @@ header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 0 6px}
 .brand .logo{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:1.28rem;text-transform:uppercase}
 .brand .logo b{color:var(--yellow);font-weight:700}
 .brand .sub{color:var(--muted);font-size:.86rem}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 4px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 4px}
 .stat{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
 .stat .n{font-family:"Chakra Petch",sans-serif;font-size:1.35rem;font-weight:700;line-height:1.1}
 .stat .l{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
@@ -69,7 +69,7 @@ nav.bottom{
   border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 }
-nav.bottom .row{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bottom .row{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav.bottom button{
   background:none;border:0;color:var(--muted);min-height:var(--nav-h);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -162,7 +162,7 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .filter-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .filter-row select{min-height:46px;padding:8px 10px;font-size:.92rem}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:700px){.grid{grid-template-columns:repeat(6,1fr)}}
 @media(min-width:980px){.grid{grid-template-columns:repeat(6,1fr)}}
 .card-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:left;padding:0;color:var(--text);display:flex;flex-direction:column}
 .card-tile .imgwrap{position:relative;aspect-ratio:260/363;background:#05070d}
@@ -218,7 +218,7 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .sheet h2{margin:0 0 4px;font-size:1.25rem;line-height:1.25}
 .xbtn{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.15rem;line-height:1}
 .effect{background:#0a0f1e;border:1px solid var(--line);border-radius:12px;padding:12px 14px;white-space:pre-wrap;font-size:.94rem;margin-top:12px}
-.variants{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:8px}
+.variants{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:8px}
 @media(max-width:420px){.variants{grid-template-columns:repeat(3,1fr)}}
 .variant{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px;color:var(--text);text-align:center}
 .variant img{width:100%;aspect-ratio:260/363;object-fit:cover;border-radius:8px;display:block;background:#05070d}
@@ -438,6 +438,10 @@ footer a{color:var(--muted)}
     </div>
   </section>
 
+  <section class="view" id="view-meta">
+    <div id="metaRoot"></div>
+  </section>
+
   <section class="view" id="view-sim">
     <div id="simRoot"></div>
   </section>
@@ -460,6 +464,10 @@ footer a{color:var(--muted)}
     <button type="button" data-view="decks">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
       Deck
+    </button>
+    <button type="button" data-view="meta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Meta
     </button>
     <button type="button" data-view="sim">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>
@@ -1184,6 +1192,7 @@ function loadMeta() {
     .then(function (data) {
       META = data; metaState = "ok";
       if (currentDeckId) renderDecks();
+      renderMeta();
     })
     .catch(function () {
       metaState = "error";
@@ -1201,6 +1210,90 @@ function metaAvgLabel(avg) {
 /* Trova gli archetipi simili: match esatto sulle 3 Legends, altrimenti quelli
    con 2 Legends in comune (aggregati pesati per liste), altrimenti fallback
    per colori delle Legends. Restituisce {kind, archetypes, main, side, lists}. */
+
+var metaSort = "score";
+function metaScore(arch) {
+  var top16 = (arch.chicago && arch.chicago.top16) || 0;
+  return Math.round((arch.winRate + arch.share * 0.5 + top16 * 1.5) * 10) / 10;
+}
+function metaColors(arch) {
+  return arch.legends.map(function (l) { return l.color[0].toUpperCase(); }).sort().join("");
+}
+function renderMeta() {
+  var root = document.getElementById("metaRoot");
+  if (!root) return;
+  if (!META) {
+    root.innerHTML = '<div class="panel"><h2>Meta</h2><p class="muted">' +
+      (metaState === "error" ? "Dati meta non disponibili offline: apri l’app con internet una volta." : "Caricamento dati meta…") + "</p></div>";
+    return;
+  }
+  var archs = META.archetypes.map(function (a, i) { return { a: a, i: i }; });
+  var key = { score: function (x) { return metaScore(x.a); }, winrate: function (x) { return x.a.winRate; },
+              share: function (x) { return x.a.share; }, wins: function (x) { return x.a.wins; } }[metaSort];
+  archs.sort(function (x, y) { return key(y) - key(x); });
+  var sorts = [["score", "Consigliati"], ["winrate", "Win rate"], ["share", "Presenza"], ["wins", "Vittorie tornei"]];
+  var html = '<div class="panel"><h2>Meta — migliori mazzi</h2>' +
+    '<p class="small muted">Snapshot ' + esc(fmtDate(META.generated)) + ' · ' +
+    (META.totalDecklists || 0).toLocaleString("it-IT") + ' decklist pubbliche, ' + META.totalTournaments +
+    ' tornei (Fixer Stats, include Chicago). <b>Ordinamento “Consigliati”</b>: punteggio dichiarato = ' +
+    'win rate + 0,5 × meta share + 1,5 × copie in Top 16 Chicago. Non è una verità assoluta: ' +
+    'guarda i numeri di ogni archetipo e riordina come preferisci. Funziona offline dopo il primo caricamento.</p>' +
+    '<div class="btnrow" style="flex-wrap:wrap">' + sorts.map(function (o) {
+      return '<button type="button" class="btn' + (metaSort === o[0] ? " primary" : "") +
+        '" data-action="meta-sort" data-value="' + o[0] + '">' + o[1] + "</button>";
+    }).join("") + "</div></div>";
+  if (META.chicago) {
+    var c = META.chicago;
+    html += '<div class="panel"><h3>EOR Chicago (11–13 dic 2026)</h3><p class="small">' +
+      esc(c.event) + '<br>1° ' + esc(c.winner) + '<br>2° ' + esc(c.runnerUp) + '</p>' +
+      '<p class="small muted">Top 16 per Legends: ' + c.top16ByLegends.map(function (x) {
+        return x.label + " " + x.count + "/16 (" + String(x.pct).replace(".", ",") + "%)"; }).join(" · ") +
+      ' · per colori GGR 4/16 (25%).<br>Day 2 round 9 (' + c.day2Round9.players + ' giocatori): ' +
+      c.day2Round9.byLegends.map(function (x) { return x.label + " " + x.count + " (" + String(x.pct).replace(".", ",") + "%)"; }).join(" · ") +
+      '.</p>' + c.notes.map(function (n) { return '<p class="small muted" style="margin:4px 0">' + esc(n) + "</p>"; }).join("") + "</div>";
+  }
+  html += archs.map(function (x, rank) {
+    var a = x.a;
+    var core = (a.main || []).slice().sort(function (p, q) { return (q.pct || 0) - (p.pct || 0); }).slice(0, 6);
+    return '<div class="panel"><h3>#' + (rank + 1) + " " + esc(metaColors(a)) + " — " +
+      esc(a.legends.map(function (l) { return l.name; }).join(" / ")) + "</h3>" +
+      '<p class="small">Punteggio <b>' + String(metaScore(a)).replace(".", ",") + '</b> · Win rate <b>' +
+      String(a.winRate).replace(".", ",") + '%</b> · Presenza <b>' + String(a.share).replace(".", ",") +
+      '%</b> (' + a.lists.toLocaleString("it-IT") + ' liste) · Vittorie tornei <b>' + a.wins + "</b>" +
+      (a.chicago ? '<br>Chicago: ' + esc(a.chicago.note) : "") +
+      (a.official ? '<br><b>Lista ufficiale</b> ' + a.official.place + '° posto: ' + esc(a.official.player) +
+        ' (40+7, fonte account ufficiale Cyberpunk TCG)' : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
+      '</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
+        var card = cardByNumber[e.n];
+        return esc(card ? card.name : e.n) + " " + metaPctLabel(e.pct);
+      }).join(" · ") + '</p><div class="btnrow" style="flex-wrap:wrap">' +
+      '<button type="button" class="btn primary" data-action="meta-sim" data-idx="' + x.i + '">Prova nel simulatore</button>' +
+      '<button type="button" class="btn cyan" data-action="meta-deck" data-idx="' + x.i + '">Crea deck da questo preset</button>' +
+      "</div></div>";
+  }).join("");
+  html += '<div class="panel"><h3>Fonti e limiti</h3>' + (META.sources || []).map(function (src) {
+    return '<p class="small"><a href="' + esc(src.url) + '" target="_blank" rel="noreferrer">' + esc(src.name) +
+      '</a><br><span class="muted">' + esc(src.detail) + "</span></p>";
+  }).join("") + '<p class="small muted">' + esc(META.note || "") + "</p></div>";
+  root.innerHTML = html;
+}
+function metaPresetEntries(arch) {
+  if (arch.official) return { main: arch.official.main, side: arch.official.side || [] };
+  var entries = arch.main.map(function (x) {
+    return { n: x.n, qty: Math.max(1, Math.min(3, Math.round(x.avg))), pct: x.pct || 0 };
+  }).sort(function (a, b) { return b.pct - a.pct; });
+  var total = entries.reduce(function (s, e) { return s + e.qty; }, 0), i = 0;
+  while (total > 44 && entries.length) {
+    var last = entries[entries.length - 1];
+    if (last.qty > 1) { last.qty--; total--; } else { entries.pop(); total--; }
+  }
+  while (total < 40 && i <= 200) {
+    var e = entries[i % entries.length];
+    if (e.qty < 3) { e.qty++; total++; }
+    i++;
+  }
+  return { main: entries, side: [] };
+}
 function metaMatch(deck, a) {
   if (!META || !META.archetypes || !META.archetypes.length) return null;
   var myLegends = a.legends.map(function (e) { return e.card.n; });
@@ -2269,6 +2362,7 @@ function showView(name) {
   if (name === "data") { renderData(); updateOfflineStatus(); }
   if (name === "collection") renderCollection();
   if (name === "sim" && typeof renderSim === "function") renderSim();
+  if (name === "meta") { loadMeta(); renderMeta(); }
 }
 function renderAll() { renderStats(); renderRecent(); renderCollection(); renderDecks(); renderData(); }
 
@@ -2283,7 +2377,29 @@ document.addEventListener("click", function (ev) {
   var action = el.dataset.action;
   var deck = currentDeckId ? getDeck(currentDeckId) : null;
 
-  if (action === "close-sheet") closeSheet();
+  if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
+  else if (action === "meta-sim" && META) {
+    showView("sim");
+    setTimeout(function () {
+      var sel = document.getElementById("simBotDeck");
+      if (sel) { sel.value = "arch:" + el.dataset.idx; toast("Preset impostato come mazzo del bot nel simulatore."); }
+    }, 60);
+  }
+  else if (action === "meta-deck" && META) {
+    var arch = META.archetypes[+el.dataset.idx];
+    var preset = metaPresetEntries(arch);
+    var entries = arch.legends.map(function (l) { return { cardNumber: l.n, zone: "legend", quantity: 1 }; })
+      .concat(preset.main.map(function (e) { return { cardNumber: e.n, zone: "main", quantity: e.qty }; }))
+      .concat(preset.side.map(function (e) { return { cardNumber: e.n, zone: "side", quantity: e.qty }; }));
+    var nd = { id: uid(), name: metaColors(arch) + " " + arch.legends.map(function (l) { return l.name.split(":")[0]; }).join("/") +
+        (arch.official ? " (ufficiale Chicago " + arch.official.place + "°)" : " (preset meta)"),
+      notes: arch.official ? "Lista ufficiale " + arch.official.player + ", " + arch.official.event : "Preset ricostruito da statistiche meta " + META.generated,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), cards: entries };
+    DB.decks.push(nd); saveDB(); currentDeckId = nd.id; deckAddState = { zone: "main", q: "" };
+    renderStats(); showView("decks");
+    toast("Deck creato dal preset " + metaColors(arch) + ".");
+  }
+  else if (action === "close-sheet") closeSheet();
   else if (action === "open-card") openDetail(el.dataset.card);
   else if (action === "open-detail") openDetail(el.dataset.card);
   else if (action === "pick-candidate") openAddSheet(el.dataset.card, true);

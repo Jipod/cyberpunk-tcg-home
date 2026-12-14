@@ -2826,6 +2826,18 @@ function doMulligan(p) {
 
 /* ---------- Preset mazzi top tier (ricostruiti da meta.json) ---------- */
 function archetypeDeck(arch) {
+  if (arch.official && arch.official.main) {
+    var oc = arch.legends.map(function (l) { return l.color[0].toUpperCase(); }).sort().join("");
+    return {
+      name: arch.legends.map(function (l) { return l.name.split(":")[0]; }).join(" / ") +
+            " (" + oc + ") — lista ufficiale Chicago " + arch.official.place + "° (" + arch.official.player + ")",
+      legends: arch.legends.map(function (l) { return l.n; }),
+      main: arch.official.main.map(function (e) { return { n: e.n, qty: e.qty }; }),
+      side: (arch.official.side || []).map(function (e) { return { n: e.n, qty: e.qty }; }),
+      meta: { lists: arch.lists, share: arch.share, winRate: arch.winRate, colors: oc },
+      reconstructed: false, official: true
+    };
+  }
   // Lista legale ricostruita: copie = round(avg) cappate a 3, ordinate per
   // inclusione; riempie fino a 40, taglia oltre 44 mantenendo le più giocate.
   var entries = arch.main.map(function (x) {
@@ -3439,7 +3451,7 @@ function deckOptionsHtml(selected) {
       return '<option value="saved:' + i + '">' + escHtml(d.name) + "</option>";
     }).join("") + "</optgroup>";
   }
-  html += '<optgroup label="Preset top tier (liste ricostruite da statistiche meta)">' +
+  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, altri ricostruiti)">' +
     META_ARCH.map(function (arch, i) {
       var spec = archetypeDeck(arch);
       return '<option value="arch:' + i + '">' + escHtml(spec.name) + " · " +
@@ -3462,8 +3474,8 @@ function setupHtml() {
     "Regole core automatizzate (Gig, Eddies, Call, Go Solo, attacchi, Blocker, Quick, overtime) e " +
     "effetti automatizzati per le carte degli archetipi GGR/RRG e dei principali mazzi meta; " +
     "gli effetti rari non automatizzati vengono segnalati e risolti con gli strumenti manuali. " +
-    "Le liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate), " +
-    "non decklist ufficiali.</p>" +
+    "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; le altre liste top tier sono " +
+    "<b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Chi inizia</label><select id="simFirst">' +
@@ -4213,7 +4225,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v12";
+var SIM_CACHE = "cyberpunk-tcg-v13";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
