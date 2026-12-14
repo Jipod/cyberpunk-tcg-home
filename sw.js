@@ -1,4 +1,4 @@
-const CACHE = "cyberpunk-tcg-v14";
+const CACHE = "cyberpunk-tcg-v15";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./sim.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (event) => {
   // Pagine/app: prima la rete (aggiornamenti subito), cache come riserva offline.
   if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/cyberpunk-tcg-home/")) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put("./index.html", copy));
@@ -36,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (/\/sim(-images-[123])?\.js$/.test(url.pathname)) {
     const name = "./" + url.pathname.split("/").pop();
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(name, copy));
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
   // Snapshot meta: prima la rete (dati aggiornati), cache come riserva offline.
   if (url.pathname.endsWith("/meta.json")) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put("./meta.json", copy));

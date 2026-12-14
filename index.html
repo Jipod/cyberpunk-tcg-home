@@ -1286,10 +1286,12 @@ function renderMeta() {
       (a.chicago ? '<br>Chicago: ' + esc(a.chicago.note) : "") +
       (a.official ? '<br><b>Lista ufficiale</b> ' + a.official.place + '° posto: ' + esc(a.official.player) +
         ' (40+7, fonte account ufficiale Cyberpunk TCG)' : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
-      '</p><p class="small meta-hint">Tocca per la lista più rappresentativa e le alternative ›</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
+      '</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
         var card = cardByNumber[e.n];
         return esc(card ? card.name : e.n) + " " + metaPctLabel(e.pct);
-      }).join(" · ") + '</p><div class="btnrow" style="flex-wrap:wrap">' +
+      }).join(" · ") + '</p><button type="button" class="btn cyan block" data-action="meta-open" data-idx="' + x.i +
+      '" style="margin:4px 0 10px;min-height:50px">Apri lista rappresentativa e alternative ›</button>' +
+      '<div class="btnrow" style="flex-wrap:wrap">' +
       '<button type="button" class="btn primary" data-action="meta-sim" data-idx="' + x.i + '">Prova nel simulatore</button>' +
       '<button type="button" class="btn cyan" data-action="meta-deck" data-idx="' + x.i + '">Crea deck da questo preset</button>' +
       "</div></div>";
@@ -2504,7 +2506,13 @@ document.addEventListener("click", function (ev) {
   var deck = currentDeckId ? getDeck(currentDeckId) : null;
 
   if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
-  else if (action === "meta-open" && META) openMetaDetail(+el.dataset.idx);
+  else if (action === "meta-open") {
+    if (!META) { toast("Dati meta in caricamento: riprova tra un attimo."); loadMeta(); }
+    else {
+      try { openMetaDetail(+el.dataset.idx); }
+      catch (err) { toast("Non riesco ad aprire il dettaglio: chiudi e riapri l’app con internet per aggiornare."); }
+    }
+  }
   else if (action === "meta-slide") {
     var slide = document.getElementById("metaSlide" + el.dataset.slide);
     if (slide) slide.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
@@ -2757,7 +2765,16 @@ function init() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    var hadController = !!navigator.serviceWorker.controller;
+    var swReloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController || swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      if (reg && reg.update) reg.update().catch(function () {});
+    }).catch(function () {});
   }
   fillFilterOptions();
   renderAll();
