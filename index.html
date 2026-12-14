@@ -69,11 +69,11 @@ nav.bottom{
   border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 }
-nav.bottom .row{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav.bottom .row{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr)}
 nav.bottom button{
   background:none;border:0;color:var(--muted);min-height:var(--nav-h);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  font-size:.74rem;font-weight:600;letter-spacing:.03em;padding:8px 2px;
+  font-size:.66rem;font-weight:600;letter-spacing:.01em;padding:8px 1px;position:relative;
 }
 nav.bottom button svg{width:23px;height:23px}
 nav.bottom button.active{color:var(--yellow)}
@@ -282,6 +282,20 @@ footer a{color:var(--muted)}
 .card-zoom-x{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:96;width:64px;height:64px;border-radius:50%;border:3px solid var(--cyan);background:rgba(2,14,20,.95);color:var(--cyan);font-size:32px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 26px rgba(0,229,255,.5)}
 .card-zoom-hint{text-align:center;color:var(--muted);font-size:.82rem;margin:12px 0 0;text-transform:uppercase;letter-spacing:.08em}
 .card-zoom-box .effect{text-align:left}
+.nav-badge{position:absolute;top:5px;right:calc(50% - 20px);background:var(--yellow);color:#111;border-radius:99px;min-width:18px;height:18px;padding:0 5px;font-size:.68rem;font-weight:900;display:flex;align-items:center;justify-content:center}
+.market-row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(35,47,77,.55)}
+.market-row:last-child{border-bottom:0}
+.market-row img{width:44px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:#05070d;cursor:pointer}
+.market-row .grow{flex:1;min-width:0}
+.market-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.market-links a{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:99px;padding:6px 10px;font-size:.8rem;font-weight:700;text-decoration:none}
+.market-target{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
+.market-target input{width:92px;background:#0a0f1e;border:1px solid var(--line);border-radius:10px;padding:8px;color:var(--text);min-height:40px}
+.price-hit{color:#0b0f1c;background:var(--ok,#3ddc84);border-radius:99px;padding:2px 9px;font-weight:900;font-size:.78rem}
+.cart-btn{flex:none;align-self:center;min-width:48px;min-height:48px;border-radius:12px;border:1px solid rgba(252,238,10,.55);background:rgba(252,238,10,.12);color:var(--yellow);font-weight:900;font-size:1.05rem;padding:6px 9px}
+.cart-btn.in{background:var(--yellow);color:#111}
+.qty-ctl{display:inline-flex;align-items:center;gap:8px}
+.qty-ctl button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-weight:900;font-size:1.05rem}
 .sheet-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,var(--bg2) 32%);padding:18px 0 2px;margin-top:6px}
 </style>
 </head>
@@ -476,6 +490,10 @@ footer a{color:var(--muted)}
     <div id="metaRoot"></div>
   </section>
 
+  <section class="view" id="view-market">
+    <div id="marketRoot"></div>
+  </section>
+
   <section class="view" id="view-sim">
     <div id="simRoot"></div>
   </section>
@@ -502,6 +520,10 @@ footer a{color:var(--muted)}
     <button type="button" data-view="meta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       Meta
+    </button>
+    <button type="button" data-view="market">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg>
+      Mercato<span class="nav-badge hidden" id="cartBadge">0</span>
     </button>
     <button type="button" data-view="sim">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>
@@ -530,8 +552,19 @@ var BAKED_AT = "2026-12-12T23:50:41.662000+00:00";
 
 var LS_KEY = "cyberpunk-tcg-home-v1";
 var storageOK = true;
-var DB = { owned: [], decks: [], catalog: null, catalogAt: null };
+var DB = { owned: [], decks: [], catalog: null, catalogAt: null, market: { targets: {}, cart: {} } };
 
+function sanitizeMarket(m) {
+  var out = { targets: {}, cart: {} };
+  if (!m || typeof m !== "object") return out;
+  if (m.targets && typeof m.targets === "object") Object.keys(m.targets).forEach(function (k) {
+    var v = Number(m.targets[k]); if (v > 0) out.targets[k] = Math.round(v * 100) / 100;
+  });
+  if (m.cart && typeof m.cart === "object") Object.keys(m.cart).forEach(function (k) {
+    var v = Math.round(Number(m.cart[k])); if (v > 0) out.cart[k] = Math.min(v, 99);
+  });
+  return out;
+}
 function loadDB() {
   try {
     var raw = localStorage.getItem(LS_KEY);
@@ -540,6 +573,7 @@ function loadDB() {
       if (parsed && typeof parsed === "object") {
         DB.owned = Array.isArray(parsed.owned) ? parsed.owned : [];
         DB.decks = Array.isArray(parsed.decks) ? parsed.decks : [];
+        DB.market = sanitizeMarket(parsed.market);
         DB.catalog = parsed.catalog || null;
         DB.catalogAt = parsed.catalogAt || null;
       }
@@ -1344,7 +1378,7 @@ function metaListRowsHtml(entries, diff) {
       '<br><span class="small muted">' + esc(card ? cardMetaLine(card) : e.n) +
       (e.pct != null ? " · inclusione " + metaPctLabel(e.pct) : "") + "</span></span>" +
       (d ? '<span class="meta-diff ' + (d > 0 ? "plus" : "minus") + '">' + (d > 0 ? "+" : "") + d + " vs rappr.</span>" : "") +
-      "</div>";
+      cartBtnHtml(e.n, e.qty) + "</div>";
   }).join("");
 }
 /* Zoom carta a pop-up per sezione Meta e Consulente meta.
@@ -1423,7 +1457,9 @@ function openMetaDetail(idx) {
     var card = cardByNumber[l.n], img = card ? cardImg(card) : null;
     return '<figure data-action="meta-zoom" data-card="' + esc(l.n) + '" role="button" aria-label="Ingrandisci ' + esc(l.name) + '">' +
       (img ? '<img src="' + esc(img) + '" alt="' + esc(l.name) + '" loading="lazy" />' : "") +
-      "<figcaption>" + esc(l.name) + (card && card.ram != null ? "<br>RAM " + card.ram : "") + "</figcaption></figure>";
+      "<figcaption>" + esc(l.name) + (card && card.ram != null ? "<br>RAM " + card.ram : "") +
+      '<br><button type="button" class="cart-btn' + (DB.market.cart[l.n] ? " in" : "") + '" data-action="cart-add" data-card="' + esc(l.n) +
+      '" data-qty="1" aria-label="Aggiungi Legend al carrello Mercato">' + (DB.market.cart[l.n] ? "🛒×" + DB.market.cart[l.n] : "🛒+") + "</button></figcaption></figure>";
   }).join("") + "</div>";
   var slides = variants.map(function (v, vi) {
     var mainTotal = v.main.reduce(function (t, e) { return t + e.qty; }, 0);
@@ -1454,6 +1490,7 @@ function openMetaDetail(idx) {
       '<div class="btnrow" style="flex-wrap:wrap;margin-top:12px">' +
       '<button type="button" class="btn primary" data-action="meta-sim" data-idx="' + idx + '" data-variant="' + vi + '">Prova nel simulatore</button>' +
       '<button type="button" class="btn cyan" data-action="meta-deck" data-idx="' + idx + '" data-variant="' + vi + '">Crea deck da questa lista</button>' +
+      '<button type="button" class="btn" data-action="cart-add-variant" data-idx="' + idx + '" data-variant="' + vi + '">🛒 Aggiungi le mancanti di questa lista al carrello</button>' +
       "</div></section>";
   }).join("");
   var dots = variants.map(function (v, vi) {
@@ -1966,11 +2003,11 @@ function ensureFreshToken() {
     if (!adoptSession(body)) throw new Error("Sessione scaduta: accedi di nuovo.");
   });
 }
-function localArchive() { return { version: 1, owned: DB.owned, decks: DB.decks }; }
+function localArchive() { return { version: 2, owned: DB.owned, decks: DB.decks, market: DB.market }; }
 function archiveIsEmpty(a) { return !a || (!(a.owned || []).length && !(a.decks || []).length); }
 function archivesEqual(a, b) {
-  return JSON.stringify({ owned: (a && a.owned) || [], decks: (a && a.decks) || [] }) ===
-         JSON.stringify({ owned: (b && b.owned) || [], decks: (b && b.decks) || [] });
+  return JSON.stringify({ owned: (a && a.owned) || [], decks: (a && a.decks) || [], market: sanitizeMarket(a && a.market) }) ===
+         JSON.stringify({ owned: (b && b.owned) || [], decks: (b && b.decks) || [], market: sanitizeMarket(b && b.market) });
 }
 function fetchCloudRow() {
   return ensureFreshToken().then(function () {
@@ -1996,7 +2033,7 @@ function applyCloudRow(row) {
   var clean = sanitizeImported(row.data || {});
   if (!clean) throw new Error("Archivio online non valido.");
   cloudApplying = true;
-  DB.owned = clean.owned; DB.decks = clean.decks;
+  DB.owned = clean.owned; DB.decks = clean.decks; DB.market = clean.market;
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
   cloudApplying = false;
   cloudDirty = false;
@@ -2144,7 +2181,7 @@ function renderData() {
   renderCloud();
 }
 function backupObject() {
-  return { app: "cyberpunk-tcg-home", version: 1, exportedAt: new Date().toISOString(), owned: DB.owned, decks: DB.decks };
+  return { app: "cyberpunk-tcg-home", version: 2, exportedAt: new Date().toISOString(), owned: DB.owned, decks: DB.decks, market: DB.market };
 }
 function downloadText(filename, text, type) {
   var blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
@@ -2194,7 +2231,7 @@ function sanitizeImported(data) {
       }).map(function (e) { return { cardNumber: e.cardNumber, zone: e.zone, quantity: Math.round(Number(e.quantity)) }; })
     };
   });
-  return { owned: owned, decks: decks };
+  return { owned: owned, decks: decks, market: sanitizeMarket(data.market) };
 }
 function transformCatalog(cardsJson, setsJson) {
   var cards = (cardsJson.cards || []).map(function (c) {
@@ -2557,6 +2594,197 @@ function renderManualResults() {
     : '<div class="small muted" style="padding:8px 0">Nessuna carta trovata con «' + esc(q) + "».</div>";
 }
 
+/* ---------- Mercato: lista spesa, prezzi riferimento, carrello ---------- */
+var PRICES = null, pricesState = "idle";
+var marketMode = "decks", marketSort = "total";
+function loadPrices() {
+  if (pricesState === "loading" || pricesState === "ok") return;
+  pricesState = "loading";
+  fetch("prices.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) { PRICES = data; pricesState = "ok"; renderMarket(); })
+    .catch(function () { pricesState = "error"; renderMarket(); });
+}
+function priceOf(code) {
+  var p = PRICES && PRICES.prices && PRICES.prices[code];
+  if (p == null) return null;
+  if (typeof p === "number") return { trend: p };
+  return p;
+}
+function refPrice(code) {
+  var p = priceOf(code); if (!p) return null;
+  var v = p.trend != null ? p.trend : (p.low != null ? p.low : p.avg);
+  return v == null ? null : Number(v);
+}
+function eur(v) { return v == null ? "—" : v.toFixed(2).replace(".", ",") + " €"; }
+function cartCount() {
+  return Object.keys(DB.market.cart).reduce(function (s, k) { return s + DB.market.cart[k]; }, 0);
+}
+function updateCartBadge() {
+  var b = document.getElementById("cartBadge"); if (!b) return;
+  var n = cartCount();
+  b.textContent = n; b.classList.toggle("hidden", !n);
+}
+function addToCart(code, qty) {
+  DB.market.cart[code] = Math.min(99, (DB.market.cart[code] || 0) + qty);
+  saveDB(); updateCartBadge();
+  var card = cardByNumber[code];
+  toast((card ? card.name : code) + ": nel carrello ×" + DB.market.cart[code] + ".");
+}
+function cartBtnHtml(code, listQty) {
+  var inCart = DB.market.cart[code] || 0;
+  return '<button type="button" class="cart-btn' + (inCart ? " in" : "") + '" data-action="cart-add" data-card="' +
+    esc(code) + '" data-qty="' + listQty + '" aria-label="Aggiungi al carrello Mercato" title="Aggiungi al carrello">' +
+    (inCart ? "🛒×" + inCart : "🛒+") + "</button>";
+}
+function searchLinksHtml(card) {
+  var q = encodeURIComponent(card.name + " " + card.n);
+  var qName = encodeURIComponent("Cyberpunk TCG " + card.name);
+  var p = priceOf(card.n);
+  var cm = (p && p.url) ? p.url :
+    "https://www.cardmarket.com/en/Cyberpunk/Products/Search?searchString=" + encodeURIComponent(card.name);
+  return '<span class="market-links">' +
+    '<a href="' + esc(cm) + '" target="_blank" rel="noreferrer">Cardmarket</a>' +
+    '<a href="https://www.vinted.pl/catalog?search_text=' + qName + '" target="_blank" rel="noreferrer">Vinted</a>' +
+    '<a href="https://www.ebay.pl/sch/i.html?_nkw=' + q + '" target="_blank" rel="noreferrer">eBay</a></span>';
+}
+function marketList() {
+  var byPrint = ownedByPrint(), required = {};
+  if (marketMode === "decks") {
+    DB.decks.forEach(function (deck) {
+      var per = {};
+      deckEntries(deck).forEach(function (e) { per[e.card.n] = (per[e.card.n] || 0) + e.quantity; });
+      Object.keys(per).forEach(function (n) { required[n] = Math.max(required[n] || 0, per[n]); });
+    });
+  } else {
+    CATALOG.cards.forEach(function (card) {
+      required[card.n] = marketMode === "playset" ? (card.type === "Legend" ? 1 : 3) : 1;
+    });
+  }
+  return Object.keys(required).map(function (n) {
+    var card = cardByNumber[n]; if (!card) return null;
+    var owned = ownedQtyCard(card, byPrint);
+    var missing = Math.max(0, required[n] - owned);
+    if (!missing) return null;
+    var ref = refPrice(n);
+    return { card: card, required: required[n], owned: owned, missing: missing, ref: ref,
+             total: ref == null ? null : ref * missing, target: DB.market.targets[n] || null };
+  }).filter(Boolean);
+}
+function marketRowHtml(r) {
+  var img = cardImg(r.card), p = priceOf(r.card.n);
+  var hit = r.target != null && r.ref != null && r.ref <= r.target;
+  return '<div class="market-row">' +
+    (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-action="meta-zoom" data-card="' + esc(r.card.n) + '" />' : "") +
+    '<div class="grow"><b>' + esc(r.card.name) + '</b> <span class="small muted mono">' + esc(r.card.n) + "</span>" +
+    '<br><span class="small">Mancano <b>×' + r.missing + "</b> · hai ×" + r.owned + " · servono ×" + r.required + "</span>" +
+    '<br><span class="small">' + (r.ref == null ? '<span class="muted">Prezzo riferimento non disponibile</span>' :
+      "Riferimento <b>" + eur(r.ref) + "</b>" + (p && p.low != null && p.trend != null ? ' <span class="muted">(min ' + eur(Number(p.low)) + ")</span>" : "") +
+      " · totale stimato <b>" + eur(r.total) + "</b>") +
+    (hit ? ' <span class="price-hit">≤ obiettivo</span>' : "") + "</span>" +
+    '<div class="market-target"><label class="small muted">Obiettivo €</label>' +
+    '<input type="number" inputmode="decimal" min="0" step="0.10" placeholder="—" data-target-card="' + esc(r.card.n) +
+    '" value="' + (r.target != null ? r.target : "") + '" aria-label="Prezzo obiettivo per ' + esc(r.card.name) + '" />' +
+    cartBtnHtml(r.card.n, r.required) + "</div>" +
+    searchLinksHtml(r.card) + "</div></div>";
+}
+function cartHtml() {
+  var codes = Object.keys(DB.market.cart);
+  if (!codes.length) return '<div class="panel"><h3>🛒 Carrello</h3><p class="small muted">Vuoto. Aggiungi carte da qui sotto o dal dettaglio archetipo in <b>Meta</b> con il pulsante 🛒+ accanto a ogni carta: la quantità proposta è quella della lista meno le copie che hai già (minimo 1).</p></div>';
+  var total = 0, priced = 0;
+  var rows = codes.map(function (n) {
+    var card = cardByNumber[n], qty = DB.market.cart[n], ref = refPrice(n);
+    if (ref != null) { total += ref * qty; priced += qty; }
+    var img = card ? cardImg(card) : null;
+    return '<div class="market-row">' +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" data-action="meta-zoom" data-card="' + esc(n) + '" />' : "") +
+      '<div class="grow"><b>' + esc(card ? card.name : n) + '</b> <span class="small muted mono">' + esc(n) + "</span>" +
+      '<br><span class="small">' + (ref == null ? '<span class="muted">Prezzo riferimento non disponibile</span>' :
+        eur(ref) + " cad. · subtotale <b>" + eur(ref * qty) + "</b>") + "</span>" +
+      '<div class="market-target"><span class="qty-ctl">' +
+      '<button type="button" data-action="cart-dec" data-card="' + esc(n) + '" aria-label="Riduci quantità">−</button><b>×' + qty + "</b>" +
+      '<button type="button" data-action="cart-inc" data-card="' + esc(n) + '" aria-label="Aumenta quantità">+</button></span>' +
+      '<button type="button" class="btn sm" data-action="cart-remove" data-card="' + esc(n) + '">Rimuovi</button></div>' +
+      (card ? searchLinksHtml(card) : "") + "</div></div>";
+  }).join("");
+  return '<div class="panel"><h3>🛒 Carrello (' + cartCount() + ' carte)</h3>' + rows +
+    '<p class="small">Totale stimato ai prezzi di riferimento: <b>' + eur(total) + "</b>" +
+    (priced < cartCount() ? ' <span class="muted">(solo ' + priced + "/" + cartCount() + " carte con prezzo noto; spedizioni escluse)</span>" :
+      ' <span class="muted">(spedizioni escluse)</span>') + "</p>" +
+    '<div class="btnrow" style="flex-wrap:wrap"><button type="button" class="btn primary" data-action="market-copy">Copia lista per Muse</button>' +
+    '<button type="button" class="btn danger" data-action="cart-clear">Svuota carrello</button></div></div>';
+}
+function renderMarket() {
+  var root = document.getElementById("marketRoot"); if (!root) return;
+  updateCartBadge();
+  var list = marketList();
+  var key = { total: function (r) { return r.total == null ? -1 : r.total; },
+              price: function (r) { return r.ref == null ? -1 : r.ref; },
+              name: null }[marketSort];
+  list.sort(key ? function (a, b) { return key(b) - key(a) || a.card.name.localeCompare(b.card.name); }
+                : function (a, b) { return a.card.name.localeCompare(b.card.name); });
+  var total = list.reduce(function (s, r) { return s + (r.total || 0); }, 0);
+  var pricedCards = list.filter(function (r) { return r.ref != null; }).length;
+  var modes = [["decks", "Da recuperare (deck)"], ["one", "Collezione ×1"], ["playset", "Playset ×3"]];
+  var sorts = [["total", "Valore mancante"], ["price", "Prezzo"], ["name", "Nome"]];
+  var src = PRICES && PRICES.source ? PRICES.source : null;
+  var html = '<div class="panel"><h2>Mercato</h2>' +
+    '<p class="small muted">Lista della spesa automatica dalle carte che ti mancano, con prezzo di riferimento Cardmarket e ricerche già compilate su Cardmarket, Vinted ed eBay. ' +
+    (PRICES ? "Snapshot prezzi " + esc(fmtDate(PRICES.generated)) + (src ? " · " + esc(src.name) : "") +
+      (PRICES.coverage ? " · " + esc(PRICES.coverage.label || "") : "") + ". " :
+      (pricesState === "error" ? "Snapshot prezzi non disponibile offline: apri l’app con internet una volta; i link di ricerca funzionano comunque. " : "Caricamento prezzi… ")) +
+    "I prezzi sono riferimenti (trend/minimo), non offerte garantite: verifica sempre annuncio, condizione, lingua e spedizione. " +
+    "Prezzi obiettivo e carrello si salvano nel tuo archivio e si sincronizzano con l’account. " +
+    "<b>Avvisi:</b> Muse controlla i prezzi una volta al giorno e ti avvisa solo per cali materiali o occasioni evidenti sulle carte meta; i tuoi obiettivi personali salvati qui non sono leggibili da Muse, quindi per avvisi su misura incolla in chat la lista copiata con il pulsante qui sotto.</p>" +
+    '<div class="btnrow" style="flex-wrap:wrap">' + modes.map(function (o) {
+      return '<button type="button" class="btn' + (marketMode === o[0] ? " primary" : "") +
+        '" data-action="market-mode" data-value="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+    '<div class="btnrow" style="flex-wrap:wrap;margin-top:8px">' + sorts.map(function (o) {
+      return '<button type="button" class="btn sm' + (marketSort === o[0] ? " primary" : "") +
+        '" data-action="market-sort" data-value="' + o[0] + '">' + o[1] + "</button>"; }).join("") + "</div>" +
+    '<p class="small" style="margin-top:12px"><b>' + list.length + "</b> carte da recuperare · <b>" +
+    list.reduce(function (s, r) { return s + r.missing; }, 0) + "</b> copie · totale stimato <b>" + eur(total) + "</b>" +
+    (pricedCards < list.length ? ' <span class="muted">(' + pricedCards + "/" + list.length + " con prezzo noto, spedizioni escluse)</span>" : "") + "</p>" +
+    '<button type="button" class="btn primary block" data-action="market-copy">Copia lista per Muse (carrello + mancanti + obiettivi)</button></div>';
+  html += cartHtml();
+  html += '<div class="panel"><h3>' + (marketMode === "decks" ? "Da recuperare dai tuoi deck" :
+    marketMode === "one" ? "Mancanti per completare la collezione (×1)" : "Mancanti per il playset (×3, Legends ×1)") + "</h3>" +
+    (list.length ? list.map(marketRowHtml).join("") :
+      '<p class="small muted">' + (marketMode === "decks" && !DB.decks.length ?
+        "Non hai ancora deck: creane uno o copialo dalla sezione Meta, e qui troverai le carte da recuperare." :
+        "Niente da recuperare in questa vista: hai già tutto. 🎉") + "</p>") + "</div>";
+  if (src) html += '<div class="panel"><h3>Fonte prezzi e limiti</h3><p class="small"><a href="' + esc(src.url || "#") +
+    '" target="_blank" rel="noreferrer">' + esc(src.name) + '</a><br><span class="muted">' + esc(src.detail || "") + "</span></p></div>";
+  root.innerHTML = html;
+}
+function marketCopyText() {
+  var lines = ["Ciao Muse, ecco la mia lista Mercato Cyberpunk TCG (snapshot prezzi " +
+    (PRICES ? fmtDate(PRICES.generated) : "non disponibile") + "). " +
+    "Preparami il carrello ottimizzato (venditori Cardmarket, totale con spedizioni, confronto Vinted/eBay) " +
+    "e avvisami se qualcosa scende sotto il mio prezzo obiettivo. Non comprare nulla senza il mio ok.", ""];
+  var codes = Object.keys(DB.market.cart);
+  if (codes.length) {
+    lines.push("CARRELLO:");
+    var total = 0;
+    codes.forEach(function (n) {
+      var card = cardByNumber[n], ref = refPrice(n), t = DB.market.targets[n];
+      if (ref != null) total += ref * DB.market.cart[n];
+      lines.push("- " + DB.market.cart[n] + "x " + (card ? card.name : n) + " (" + n + ")" +
+        (ref != null ? " · rif. " + eur(ref) : " · prezzo n.d.") + (t ? " · obiettivo " + eur(t) : ""));
+    });
+    lines.push("Totale stimato carrello (spedizioni escluse): " + eur(total), "");
+  }
+  var list = marketList();
+  lines.push("DA RECUPERARE (" + (marketMode === "decks" ? "deck" : marketMode === "one" ? "collezione x1" : "playset") + "):");
+  list.forEach(function (r) {
+    lines.push("- " + r.missing + "x " + r.card.name + " (" + r.card.n + ") · hai x" + r.owned +
+      (r.ref != null ? " · rif. " + eur(r.ref) : " · prezzo n.d.") + (r.target ? " · obiettivo " + eur(r.target) : ""));
+  });
+  lines.push("Totale stimato mancanti (spedizioni escluse): " +
+    eur(list.reduce(function (s, r) { return s + (r.total || 0); }, 0)));
+  return lines.join("\n");
+}
+
 /* ---------- Navigazione e azioni ---------- */
 function showView(name) {
   if (name !== "scan" && window.__liveActive) stopLiveScanner(true);
@@ -2568,8 +2796,9 @@ function showView(name) {
   if (name === "collection") renderCollection();
   if (name === "sim" && typeof renderSim === "function") renderSim();
   if (name === "meta") { loadMeta(); renderMeta(); }
+  if (name === "market") { loadPrices(); renderMarket(); }
 }
-function renderAll() { renderStats(); renderRecent(); renderCollection(); renderDecks(); renderData(); }
+function renderAll() { renderStats(); renderRecent(); renderCollection(); renderDecks(); renderData(); renderMarket(); }
 
 document.addEventListener("click", function (ev) {
   var navBtn = ev.target.closest("nav.bottom button[data-view]");
@@ -2588,6 +2817,51 @@ document.addEventListener("click", function (ev) {
     try { openCardZoom(el.dataset.card, el.dataset.qty, el.dataset.pct); }
     catch (err) { toast("Non riesco a ingrandire la carta."); }
   }
+  else if (action === "cart-add") {
+    var cc = cardByNumber[el.dataset.card];
+    var ownedC = cc ? ownedQtyCard(cc) : 0;
+    addToCart(el.dataset.card, Math.max(1, (+el.dataset.qty || 1) - ownedC));
+    el.classList.add("in"); el.textContent = "🛒×" + DB.market.cart[el.dataset.card];
+    if (document.getElementById("view-market").classList.contains("active")) renderMarket();
+  }
+  else if (action === "cart-add-variant") {
+    var archV = META && META.archetypes[+el.dataset.idx];
+    var variant = archV && archV.variants && archV.variants[+el.dataset.variant];
+    if (!archV || !variant) { toast("Lista non disponibile."); return; }
+    var req = {};
+    archV.legends.forEach(function (l) { req[l.n] = (req[l.n] || 0) + 1; });
+    variant.main.concat(variant.side || []).forEach(function (e) { req[e.n] = (req[e.n] || 0) + e.qty; });
+    var added = 0;
+    Object.keys(req).forEach(function (n) {
+      var card = cardByNumber[n]; if (!card) return;
+      var miss = Math.max(0, req[n] - ownedQtyCard(card));
+      if (miss) { DB.market.cart[n] = Math.min(99, (DB.market.cart[n] || 0) + miss); added += miss; }
+    });
+    saveDB(); updateCartBadge();
+    toast(added ? "Aggiunte " + added + " copie mancanti al carrello Mercato." : "Hai già tutte le carte di questa lista.");
+    closeSheet(); showView("market");
+  }
+  else if (action === "cart-inc" || action === "cart-dec" || action === "cart-remove") {
+    var code = el.dataset.card;
+    if (action === "cart-remove") delete DB.market.cart[code];
+    else {
+      DB.market.cart[code] = (DB.market.cart[code] || 0) + (action === "cart-inc" ? 1 : -1);
+      if (DB.market.cart[code] <= 0) delete DB.market.cart[code];
+    }
+    saveDB(); renderMarket();
+  }
+  else if (action === "cart-clear") {
+    openSheet("<h2>Svuotare il carrello?</h2><p class=\"muted\">Verranno rimosse " + cartCount() +
+      " carte dal carrello Mercato. Prezzi obiettivo e collezione restano.</p>" +
+      '<div class="btnrow"><button type="button" class="btn" data-action="close-sheet">Annulla</button>' +
+      '<button type="button" class="btn danger" id="confirmCartClear">Svuota</button></div>');
+    document.getElementById("confirmCartClear").addEventListener("click", function () {
+      DB.market.cart = {}; saveDB(); closeSheet(); renderMarket(); toast("Carrello svuotato.");
+    });
+  }
+  else if (action === "market-mode") { marketMode = el.dataset.value; renderMarket(); }
+  else if (action === "market-sort") { marketSort = el.dataset.value; renderMarket(); }
+  else if (action === "market-copy") { copyText(marketCopyText(), "Lista Mercato copiata: incollala nella chat con Muse."); }
   else if (action === "meta-sort") { metaSort = el.dataset.value; renderMeta(); }
   else if (action === "meta-open") {
     if (!META) { toast("Dati meta in caricamento: riprova tra un attimo."); loadMeta(); }
@@ -2862,6 +3136,8 @@ function init() {
   fillFilterOptions();
   renderAll();
   loadMeta();
+  loadPrices();
+  updateCartBadge();
   updateOfflineStatus();
   initCloud();
 
@@ -2914,7 +3190,7 @@ function init() {
         '<div class="btnrow"><button type="button" class="btn" data-action="close-sheet">Annulla</button>' +
         '<button type="button" class="btn primary" id="confirmImport">Importa e sostituisci</button></div>');
       document.getElementById("confirmImport").addEventListener("click", function () {
-        DB.owned = clean.owned; DB.decks = clean.decks;
+        DB.owned = clean.owned; DB.decks = clean.decks; DB.market = clean.market;
         saveDB(); closeSheet(); currentDeckId = null; renderAll();
         toast("Backup importato: " + copies + " copie, " + clean.decks.length + " deck.");
       });
@@ -2940,7 +3216,7 @@ function init() {
       '<div class="btnrow"><button type="button" class="btn" data-action="close-sheet">Annulla</button>' +
       '<button type="button" class="btn danger" id="confirmReset">Cancella tutto</button></div>');
     document.getElementById("confirmReset").addEventListener("click", function () {
-      DB.owned = []; DB.decks = [];
+      DB.owned = []; DB.decks = []; DB.market = { targets: {}, cart: {} };
       saveDB(); closeSheet(); currentDeckId = null; renderAll();
       toast("Dati cancellati. Collezione vuota.");
     });
@@ -2949,6 +3225,15 @@ function init() {
     if (ev.key === "Escape") closeSheet();
   });
 }
+document.addEventListener("change", function (ev) {
+  var inp = ev.target.closest ? ev.target.closest("[data-target-card]") : null;
+  if (!inp) return;
+  var v = parseFloat(String(inp.value).replace(",", "."));
+  if (v > 0) DB.market.targets[inp.dataset.targetCard] = Math.round(v * 100) / 100;
+  else delete DB.market.targets[inp.dataset.targetCard];
+  saveDB(); renderMarket();
+  toast(v > 0 ? "Prezzo obiettivo salvato." : "Prezzo obiettivo rimosso.");
+});
 init();
 </script>
 <script src="sim-images-1.js"></script>

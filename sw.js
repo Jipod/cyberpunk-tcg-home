@@ -1,5 +1,5 @@
-const CACHE = "cyberpunk-tcg-v16";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./sim.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
+const CACHE = "cyberpunk-tcg-v17";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./prices.json", "./sim.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -48,15 +48,15 @@ self.addEventListener("fetch", (event) => {
   }
 
   // Snapshot meta: prima la rete (dati aggiornati), cache come riserva offline.
-  if (url.pathname.endsWith("/meta.json")) {
+  if (url.pathname.endsWith("/meta.json") || url.pathname.endsWith("/prices.json")) {
     event.respondWith(
       fetch(req, { cache: "no-cache" })
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put("./meta.json", copy));
+          caches.open(CACHE).then((cache) => cache.put("./meta.json", "./prices.json", copy));
           return res;
         })
-        .catch(() => caches.match("./meta.json"))
+        .catch(() => caches.match("./" + url.pathname.split("/").pop()))
     );
     return;
   }
