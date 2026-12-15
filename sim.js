@@ -95,7 +95,7 @@ function powerOf(p, inst, ctx) {
     if (f.uid !== inst.uid && f.n === "MS01-089") pow += ctx.attacking ? 2 : 0; // Saul
   });
   if (ctx.attacking && /ARASAKA/i.test(c.traits || "")) {
-    if (pl.legends.some(function (l) { return l.n === "SD02-013" && !l.removed; })) pow += 1; // Saburo
+    if (pl.legends.some(function (l) { return l.n === "SD02-013" && l.faceUp && !l.removed; })) pow += 1; // Saburo
   }
   if (inst.n === "MS01-014" && ctx.vsLegend) pow += 2; // Meredith
   if (inst.isLegend && inst.n === "MS01-004") pow += 2 * (inst.gear || []).length; // Royce Legend
@@ -153,16 +153,24 @@ function removeFromField(p, inst, destination) {
   else if (destination === "hand") pl.hand.push(inst.uid);
   else trashCard(p, inst.uid);
 }
+/* Jackie Mama's Favorite: protezione attiva SOLO da scoperta (testo di
+   una Legend coperta non è attivo), in Legends area o Go Solo in campo. */
+function jackieProtectionLegend(p) {
+  return S.players[p].legends.filter(function (l) {
+    return l.n === "MS01-073" && l.faceUp && !l.removed;
+  })[0] || null;
+}
 /* Sconfigge una Unit in campo (con protezione Jackie Mama's Favorite). */
 function defeatUnit(p, inst, cause) {
   var pl = S.players[p];
   if (!findField(p, inst.uid)) return false;
-  var jackie = pl.legends.filter(function (l) {
-    return l.n === "MS01-073" && !l.removed && !l.inField;
-  })[0];
-  if (jackie && !inst.isLegend && availableEddies(p) >= 1 && pl.jackieProtect !== false &&
+  var jackie = jackieProtectionLegend(p);
+  if (jackie && jackie.uid !== inst.uid && !inst.isLegend &&
+      availableEddies(p) >= 1 && pl.jackieProtect !== false &&
       (powerOf(p, inst) >= 5 || (cardOf(inst).cost || 0) >= 5)) {
     payCost(p, 1);
+    var jackieInst = jackie.inField ? findField(p, jackie.uid) : null;
+    if (jackieInst) removeFromField(p, jackieInst, "trash");
     jackie.removed = true;
     log(pname(p) + " paga 1 €$: Jackie Welles: Mama's Favorite è sconfitta al posto di " +
         cardOf(inst).name + " ed è rimossa dal gioco.");
@@ -606,10 +614,8 @@ function botOverwatchHosts(p) {
   });
 }
 function botJackieProtection(p) {
-  var pl = S.players[p];
-  return pl.legends.some(function (l) {
-    return l.n === "MS01-073" && !l.removed && !l.inField;
-  }) && availableEddies(p) >= 1;
+  return !!jackieProtectionLegend(p) &&
+    S.players[p].jackieProtect !== false && availableEddies(p) >= 1;
 }
 function botSpentMercLegends(p) {
   return S.players[p].legends.filter(function (l) {
@@ -2086,7 +2092,7 @@ function botReserve(p) {
       return playCost(p, CARDS[S.cards[id].n]);
     }));
   }
-  var jackie = pl.legends.some(function (l) { return l.n === "MS01-073" && !l.removed && !l.inField; });
+  var jackie = !!jackieProtectionLegend(p);
   if (jackie && pl.field.some(function (f) { return botUnitThreat(p, f) >= 11; }))
     reserve = Math.max(reserve, 1);
   if (botIsGGR(p)) {
@@ -2438,7 +2444,9 @@ function botCallScore(p) {
       case "MS01-005A": return pl.trash.some(function (id) {
         return /BRAINDANCE/i.test(CARDS[S.cards[id].n].name);
       }) ? 8 : (botIsGGR(p) && botRivalBlue(p) ? 7 : 4.5);
-      case "MS01-073": return 3.5; // protezione già attiva coperta
+      case "MS01-073": return pl.field.some(function (f) {
+          return botUnitThreat(p, f) >= 10;
+        }) ? 7 : 5.5; // scoprirlo attiva la protezione
       default: return 4.5;         // corpi Go Solo
     }
   });
@@ -4521,7 +4529,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v21";
+var SIM_CACHE = "cyberpunk-tcg-v22";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -4628,6 +4636,7 @@ if (typeof module !== "undefined" && module.exports) {
     botCardValue: botCardValue, botUnitThreat: botUnitThreat, botProfile: botProfile,
     botSellChoice: botSellChoice, botAttackChoice: botAttackChoice, botEval: botEval,
     botIsGGR: botIsGGR, botPepeReadyValue: botPepeReadyValue,
+    defeatUnit: defeatUnit, botJackieProtection: botJackieProtection,
     botProgramScore: botProgramScore, botGearChoice: botGearChoice,
     botGoSoloScore: botGoSoloScore, botUnitPlayScore: botUnitPlayScore,
     resolveAttack: resolveAttack, botGigUtility: botGigUtility,
