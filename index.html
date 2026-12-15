@@ -1339,7 +1339,11 @@ function renderMeta() {
       '%</b> (' + a.lists.toLocaleString("it-IT") + ' liste) · Vittorie tornei <b>' + a.wins + "</b>" +
       (a.chicago ? '<br>Chicago: ' + esc(a.chicago.note) : "") +
       (a.official ? '<br><b>Lista ufficiale</b> ' + a.official.place + '° posto: ' + esc(a.official.player) +
-        ' (40+7, fonte account ufficiale Cyberpunk TCG)' : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
+        ' (40+7, fonte account ufficiale Cyberpunk TCG)'
+        : (a.variants && a.variants[0] && a.variants[0].kind === "real")
+          ? '<br><b>Lista reale Top 16 Chicago</b> (40+7, Choom.gg/Melee — community, non ufficiale): ' +
+            esc(a.variants[0].title.replace(/^Più rappresentativa — /, ""))
+          : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
       '</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
         var card = cardByNumber[e.n];
         return esc(card ? card.name : e.n) + " " + metaPctLabel(e.pct);
@@ -1528,6 +1532,8 @@ function openMetaDetail(idx) {
 }
 function metaPresetEntries(arch) {
   if (arch.official) return { main: arch.official.main, side: arch.official.side || [] };
+  if (arch.variants && arch.variants[0] && arch.variants[0].kind === "real")
+    return { main: arch.variants[0].main, side: arch.variants[0].side || [] };
   var entries = arch.main.map(function (x) {
     return { n: x.n, qty: Math.max(1, Math.min(3, Math.round(x.avg))), pct: x.pct || 0 };
   }).sort(function (a, b) { return b.pct - a.pct; });
@@ -3045,7 +3051,8 @@ document.addEventListener("click", function (ev) {
   }
   else if (action === "meta-deck" && META) {
     var arch = META.archetypes[+el.dataset.idx];
-    var variant = el.dataset.variant != null && arch.variants ? arch.variants[+el.dataset.variant] : null;
+    var variant = el.dataset.variant != null && arch.variants ? arch.variants[+el.dataset.variant]
+      : (arch.variants && arch.variants[0] && arch.variants[0].kind === "real" ? arch.variants[0] : null);
     var preset = variant ? { main: variant.main, side: variant.side || [] } : metaPresetEntries(arch);
     var entries = arch.legends.map(function (l) { return { cardNumber: l.n, zone: "legend", quantity: 1 }; })
       .concat(preset.main.map(function (e) { return { cardNumber: e.n, zone: "main", quantity: e.qty }; }))

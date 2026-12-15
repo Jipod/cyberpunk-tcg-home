@@ -3088,9 +3088,12 @@ function archetypeDeck(arch, variantIdx) {
                   archCodes.indexOf("MS01-074") >= 0 &&
                   archCodes.indexOf("MS01-005A") >= 0;
   if (variantIdx == null && isGGRArch && arch.variants) {
-    var guideIdx = -1;
-    arch.variants.forEach(function (v, i) { if (v.kind === "guide") guideIdx = i; });
-    if (guideIdx >= 0) variantIdx = guideIdx;
+    /* Default GGR: lista reale Top 16 Chicago #7 Cer0 (Choom.gg/Melee,
+       community non ufficiale). La variante guida Chippin Cards resta
+       selezionabile esplicitamente come variante (kind "guide"). */
+    var realIdx = -1;
+    arch.variants.forEach(function (v, i) { if (realIdx < 0 && v.kind === "real") realIdx = i; });
+    if (realIdx >= 0) variantIdx = realIdx;
   }
   if (variantIdx != null && arch.variants && arch.variants[variantIdx]) {
     var v = arch.variants[variantIdx];
@@ -3102,7 +3105,7 @@ function archetypeDeck(arch, variantIdx) {
       main: v.main.map(function (e) { return { n: e.n, qty: e.qty }; }),
       side: (v.side || []).map(function (e) { return { n: e.n, qty: e.qty }; }),
       meta: { lists: arch.lists, share: arch.share, winRate: arch.winRate, colors: vc },
-      reconstructed: v.kind !== "official", official: v.kind === "official"
+      reconstructed: v.kind !== "official" && v.kind !== "real", official: v.kind === "official", real: v.kind === "real"
     };
   }
   if (arch.official && arch.official.main) {
@@ -3730,13 +3733,21 @@ function deckOptionsHtml(selected) {
       return '<option value="saved:' + i + '">' + escHtml(d.name) + "</option>";
     }).join("") + "</optgroup>";
   }
-  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, altri ricostruiti)">' +
+  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, GGR reale #7 Choom/Melee, altri ricostruiti)">' +
     META_ARCH.map(function (arch, i) {
       var spec = archetypeDeck(arch);
       return '<option value="arch:' + i + '">' + escHtml(spec.name) + " · " +
         arch.share.toString().replace(".", ",") + "% meta · WR " +
         arch.winRate.toString().replace(".", ",") + "% · " + arch.lists + " liste</option>";
     }).join("") + "</optgroup>";
+  META_ARCH.forEach(function (arch, i) {
+    var codes = arch.legends.map(function (l) { return l.n; });
+    if (codes.indexOf("MS01-073") < 0 || !arch.variants) return;
+    html += '<optgroup label="Varianti GGR (reali Chicago + guida Chippin Cards)">' +
+      arch.variants.map(function (v, vi) {
+        return '<option value="arch:' + i + ":" + vi + '">' + escHtml(v.title) + "</option>";
+      }).join("") + "</optgroup>";
+  });
   return html;
 }
 function resolveDeckChoice(value) {
@@ -3753,8 +3764,10 @@ function setupHtml() {
     "Regole core automatizzate (Gig, Eddies, Call, Go Solo, attacchi, Blocker, Quick, overtime) e " +
     "effetti automatizzati per le carte degli archetipi GGR/RRG e dei principali mazzi meta; " +
     "gli effetti rari non automatizzati vengono segnalati e risolti con gli strumenti manuali. " +
-    "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; le altre liste top tier sono " +
-    "<b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
+    "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; GGR usa di default la " +
+    "<b>lista reale Chicago #7 di Cer0</b> (Choom.gg/Melee, tracker community non ufficiale; " +
+    "#9/#10 reali e variante guida Chippin Cards selezionabili tra le varianti GGR); " +
+    "le altre liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Chi inizia</label><select id="simFirst">' +
@@ -4529,7 +4542,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v22";
+var SIM_CACHE = "cyberpunk-tcg-v23";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
