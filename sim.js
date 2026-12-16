@@ -119,22 +119,25 @@ function powerBreakdown(p, inst, ctx) {
   var total = powerOf(p, inst, ctx);
   return { total: total, base: base, gear: gear, other: total - base - gear };
 }
-function availableEddies(p) {
+function availableEddies(p, excludeUid) {
   var pl = S.players[p];
   var n = pl.eddies.filter(function (e) { return !e.spent; }).length;
-  n += pl.legends.filter(function (l) { return !l.spent && !l.removed && !l.inField; }).length;
+  n += pl.legends.filter(function (l) {
+    return !l.spent && !l.removed && !l.inField && l.uid !== excludeUid;
+  }).length;
   return n;
 }
 /* Paga costi: prima Eddies, poi Legends coperte, poi scoperte. */
-function payCost(p, amount) {
+function payCost(p, amount, excludeUid) {
   if (amount <= 0) return true;
-  if (availableEddies(p) < amount) return false;
+  if (availableEddies(p, excludeUid) < amount) return false;
   var pl = S.players[p];
   var left = amount;
   pl.eddies.forEach(function (e) { if (left > 0 && !e.spent) { e.spent = true; left--; } });
   [false, true].forEach(function (faceUp) {
     pl.legends.forEach(function (l) {
-      if (left > 0 && !l.spent && !l.removed && !l.inField && !!l.faceUp === faceUp) {
+      if (left > 0 && !l.spent && !l.removed && !l.inField && l.uid !== excludeUid &&
+          !!l.faceUp === faceUp) {
         l.spent = true; left--;
         onLegendSpent(p, l);
       }
@@ -541,7 +544,9 @@ function targetCandidates(p, filter) {
           if (powerOf(side, f) >= best) return;
         }
         out.push({ side: side, uid: f.uid, label: c.name + " (" + powerOf(side, f) + "⚔" +
-                   (f.spent ? ", spent" : "") + ") — " + pname(side) });
+                   ", costo " + (c.cost || 0) + (f.spent ? ", spent" : "") + ")" +
+                   (S.attack && S.attack.attackerUid === f.uid ? " — ATTACCANTE" : "") +
+                   " — " + pname(side) });
       });
     } else if (filter.zone === "gear") {
       pl.field.forEach(function (f) {
@@ -654,12 +659,76 @@ function botRivalYellowRed(p) {
          c.indexOf("red") >= 0;
 }
 function botOverwatchHosts(p) {
+  return overwatchHostsAll(p).filter(function (f) { return !f.spent; });
+}
+/* Overwatch: host = Unit in campo, Legend Go Solo in campo o Legend scoperta
+   in Legends area. Bersagli = Unit rivali spent (attaccante incluso: diventa
+   spent dichiarando l'attacco, prima della finestra di reazione). */
+function overwatchHostsAll(p) {
   var pl = S.players[p];
   return pl.field.concat(pl.legends.filter(function (l) {
     return l.faceUp && !l.removed && !l.inField;
   })).filter(function (f) {
-    return !f.spent && (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-093"; });
+    return (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-093"; });
   });
+}
+function overwatchTargets(p) {
+  return S.players[opp(p)].field.filter(function (f) { return f.spent && !f.isLegend; });
+}
+function overwatchDiscardOptions(p) {
+  var targets = overwatchTargets(p);
+  if (!targets.length) return [];
+  var minCost = Math.min.apply(null, targets.map(function (t) {
+    return cardOf(t).cost || 0;
+  }));
+  return S.players[p].hand.filter(function (id) {
+    return (CARDS[S.cards[id].n].cost || 0) >= minCost;
+  });
+}
+function overwatchStatus(p, hostUid) {
+  var hosts = overwatchHostsAll(p);
+  var host = hostUid ? hosts.filter(function (h) { return h.uid === hostUid; })[0]
+                     : hosts.filter(function (h) { return !h.spent; })[0] || hosts[0];
+  var targets = overwatchTargets(p);
+  var discards = overwatchDiscardOptions(p);
+  var st = { host: host || null, hosts: hosts, targets: targets,
+             discards: discards, ok: false, reason: "" };
+  if (!host) { st.reason = "nessun host con Overwatch"; return st; }
+  if (host.spent) { st.reason = "host spent"; return st; }
+  if (availableEddies(p, host.uid) < 1) {
+    st.reason = "serve 1 €$ oltre allo spend dell'host"; return st;
+  }
+  if (!targets.length) { st.reason = "nessuna Unit spent rivale"; return st; }
+  if (!discards.length) {
+    var atk = S.attack && S.attack.p === opp(p)
+      ? findField(opp(p), S.attack.attackerUid) : null;
+    st.reason = "nessuno scarto di costo sufficiente" +
+      (atk ? " per l'attaccante (costo " + (cardOf(atk).cost || 0) + ")" : "");
+    return st;
+  }
+  st.ok = true;
+  return st;
+}
+function startOverwatchPick(p, hostUid) {
+  var st = overwatchStatus(p, hostUid);
+  if (!st.ok) return st.reason;
+  S.pending = { type: "pickCard", p: p,
+    label: "Overwatch: scarta 1 carta (poi scegli la Unit spent da sconfiggere)",
+    options: st.discards.map(function (id) {
+      var dc = CARDS[S.cards[id].n].cost || 0;
+      var names = st.targets.filter(function (t) {
+        return (cardOf(t).cost || 0) <= dc;
+      }).map(function (t) {
+        return cardOf(t).name + " (costo " + (cardOf(t).cost || 0) + ")" +
+          (S.attack && S.attack.attackerUid === t.uid ? " — attaccante" : "");
+      }).join(", ");
+      return { uid: id, label: CARDS[S.cards[id].n].name + " (costo " + dc +
+               ") → sconfigge: " + names };
+    }),
+    action: "overwatchDiscard", hostUid: st.host.uid, cancel: true };
+  if (S.attack) S.attack.waitingEffect = true;
+  saveSim(); renderSim();
+  return null;
 }
 function botJackieProtection(p) {
   return !!jackieProtectionLegend(p) &&
@@ -1453,8 +1522,8 @@ var SPECIFIC = {
   "MS01-086": function (p) { // Pepe Najarro {Attack}
     return [{ kind: "readyMercLegends", p: p, count: 2 }];
   },
-  "MS01-093": function (p) { // Overwatch {Quick} {Spend}
-    return [{ kind: "overwatchSpend", p: p }];
+  "MS01-093": function (p, sourceUid) { // Overwatch {Quick} {Spend}
+    return [{ kind: "overwatchSpend", p: p, gearUid: sourceUid }];
   },
   "MS01-088": function (p) { // Sandayu Oda
     var steps = [];
@@ -1864,14 +1933,21 @@ executeStep = function (step) {
       break;
     }
     case "overwatchSpend": {
-      var owTargets = S.players[opp(p)].field.filter(function (f) { return f.spent; });
+      var owTargets = overwatchTargets(p);
       if (!owTargets.length || !pl.hand.length) {
         log("Overwatch: nessun bersaglio spent rivale o mano vuota.");
         break;
       }
       if (pl.isBot) {
+        /* In reazione il bersaglio è l'attaccante spent, se lo scarto basta. */
+        var owAtk = S.attack && S.attack.p === opp(p)
+          ? findField(opp(p), S.attack.attackerUid) : null;
+        var owPool = owAtk && owTargets.indexOf(owAtk) >= 0 &&
+          pl.hand.some(function (id) {
+            return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(owAtk).cost || 0);
+          }) ? [owAtk] : owTargets;
         var owBest = null;
-        owTargets.forEach(function (t) {
+        owPool.forEach(function (t) {
           var disc = pl.hand.filter(function (id) {
             return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(t).cost || 0);
           }).sort(function (a, b) {
@@ -1889,11 +1965,11 @@ executeStep = function (step) {
         log("Bot scarta " + CARDS[S.cards[owBest.disc].n].name + " per Overwatch.");
         defeatUnit(opp(p), owBest.t, "Overwatch");
       } else {
-        S.pending = { type: "pickCard", p: p, label: "Overwatch: scarta 1 carta",
-          options: pl.hand.map(function (id) {
-            return { uid: id, label: CARDS[S.cards[id].n].name +
-              " (costo " + (CARDS[S.cards[id].n].cost || 0) + ")" };
-          }), action: "overwatchDiscardPaid" };
+        var owHost = overwatchHostsAll(p).filter(function (h) {
+          return (h.gear || []).indexOf(step.gearUid) >= 0;
+        })[0] || overwatchHostsAll(p)[0];
+        var owErr = startOverwatchPick(p, owHost && owHost.uid);
+        if (owErr) log("Overwatch: " + owErr + ".");
       }
       break;
     }
@@ -2289,25 +2365,28 @@ function spendAbility(p, uidCard) {
     cost = Math.max(0, cost - pl.gigs.filter(function (g) { return g.value >= 8; }).length);
   }
   if (card.n === "MS01-093") {
-    var owT = S.players[opp(p)].field.filter(function (f) { return f.spent; });
-    var owOk = owT.some(function (t) {
-      return pl.hand.some(function (id) {
-        return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(t).cost || 0);
-      });
-    });
-    if (!owOk) return "Overwatch: serve una Unit spent rivale e una carta da scartare di costo sufficiente.";
+    var owHost2 = inst || leg;
+    var owSt = overwatchStatus(p, owHost2 && owHost2.uid);
+    if (!owSt.ok) return "Overwatch: " + owSt.reason + ".";
+    if (!pl.isBot) {
+      /* Niente pagamento anticipato: prima scegli lo scarto (annullabile),
+         poi paghi 1 €$, spendi l'host e scegli il bersaglio. */
+      return startOverwatchPick(p, owHost2.uid);
+    }
   }
   if (inst) {
     if (inst.spent) return "Carta già spent.";
-    if (availableEddies(p) < cost) return "Eddies insufficienti.";
-    payCost(p, cost);
+    if (availableEddies(p, card.n === "MS01-093" ? inst.uid : null) < cost)
+      return "Eddies insufficienti.";
+    payCost(p, cost, card.n === "MS01-093" ? inst.uid : null);
     inst.spent = true;
     onUnitSpent(p, inst);
   } else if (leg) {
     if (leg.spent || leg.removed || leg.inField) return "Legend già spent.";
     if (!leg.faceUp) return "Legend coperta.";
-    if (availableEddies(p) < cost) return "Eddies insufficienti.";
-    payCost(p, cost);
+    if (availableEddies(p, card.n === "MS01-093" ? leg.uid : null) < cost)
+      return "Eddies insufficienti.";
+    payCost(p, cost, card.n === "MS01-093" ? leg.uid : null);
     leg.spent = true;
     onLegendSpent(p, leg);
   } else return "Carta non trovata.";
@@ -2382,6 +2461,7 @@ function declareAttack(p, attackerUid, targetUid) {
 function reactionWindow() {
   var atk = S.attack;
   if (!atk) return;
+  if (!findField(atk.p, atk.attackerUid)) { resolveAttack(); return; }
   var defender = opp(atk.p);
   if (S.players[defender].isBot) {
     /* RISOLUZIONE IMMEDIATA: reazione del bot, combattimento, sconfitte
@@ -3152,7 +3232,8 @@ function botReactStep(d) {
   }
   /* Overwatch equipaggiata: sconfitta diretta dell'attaccante spent. */
   var overwatchHost = botOverwatchHosts(d)[0];
-  if (overwatchHost && stopValue >= 12 && availableEddies(d) >= 1) {
+  if (overwatchHost && stopValue >= 12 &&
+      overwatchStatus(d, overwatchHost.uid).ok) {
     var discardable = pl.hand.filter(function (id) {
       return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(attacker).cost || 0);
     }).sort(function (a, b) {
@@ -3675,7 +3756,7 @@ var SIM_CSS = [
 "#view-sim .sim-decisionbar .sim-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
 "#view-sim .sim-decisionbar .btn{min-height:44px;padding:6px 12px;font-size:14px;flex:1 1 auto}",
 "#view-sim .sim-decisionbar .btn.primary{background:rgba(20,46,10,.95);color:var(--cp-green);border-color:var(--cp-green)}",
-"#view-sim .sim-card.can-block{border-color:var(--cp-green);box-shadow:0 0 0 3px rgba(141,255,46,.9),0 0 26px rgba(141,255,46,.75);cursor:pointer}",
+"#view-sim .sim-card.can-block,#view-sim .sim-card.can-target{border-color:var(--cp-green);box-shadow:0 0 0 3px rgba(141,255,46,.9),0 0 26px rgba(141,255,46,.75);cursor:pointer}",
 "#view-sim .sim-card .blocktag{position:absolute;left:2px;right:2px;bottom:2px;z-index:4;background:rgba(3,20,8,.92);border:1.5px solid var(--cp-green);color:var(--cp-green);font-weight:900;font-size:10px;letter-spacing:.06em;text-align:center;padding:2px 0;border-radius:5px}",
 /* Badge potenza effettiva: sempre visibile su Unit/Legend/Gear */
 "#view-sim .sim-card .powbadge{position:absolute;top:5px;right:5px;z-index:3;background:#0a2438;border:2px solid var(--cp-cyan);color:#fff;font-weight:900;padding:1px 6px;font-size:14px;border-radius:999px;line-height:1.25;text-shadow:0 1px 2px #000}",
@@ -3879,18 +3960,25 @@ function tileHtml(p, inst, opts) {
   }
   var canBlock = !!(S.pending && S.pending.type === "reaction" && p === 0 &&
     !inst.spent && findField(0, inst.uid) && hasKeyword(inst, "Blocker"));
+  var targetIdx = (S.pending && S.pending.type === "target")
+    ? S.pending.options.findIndex(function (o) {
+        return o.uid === inst.uid && o.side === p;
+      }) : -1;
   return '<button type="button" class="sim-card' + (opts.big ? " big" : "") +
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
-    (canBlock ? " can-block" : "") +
+    (canBlock ? " can-block" : "") + (targetIdx >= 0 ? " can-target" : "") +
     (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
     (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '"' +
     (canBlock ? ' data-sim-block="' + inst.uid + '" aria-label="Blocca con ' +
-      escHtml(c.name) + " (" + pow + '⚔)"' : "") + ">" +
+      escHtml(c.name) + " (" + pow + '⚔)"' : "") +
+    (targetIdx >= 0 ? ' data-sim-target="' + targetIdx +
+      '" aria-label="Scegli ' + escHtml(c.name) + ' come bersaglio"' : "") + ">" +
     (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
     powBadge +
     (canBlock ? '<span class="blocktag">TOCCA PER BLOCCARE</span>' : "") +
+    (targetIdx >= 0 ? '<span class="blocktag">TOCCA PER SCEGLIERE</span>' : "") +
     (inst.spent ? '<span class="spenttag">SPENT</span>' : "") +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
     '<div class="nm">' + escHtml(c.name) + "</div>" +
@@ -4080,7 +4168,9 @@ function pendingInner() {
       '<div class="sim-actions">' + pend.options.map(function (o) {
         return '<button class="btn" data-sim-act="pick" data-uid="' + o.uid + '">' + escHtml(o.label) + "</button>";
       }).join("") +
-      (pend.action === "playFromTrash" || pend.action === "pepeReady"
+      (pend.cancel
+        ? '<button class="btn" data-sim-act="pick-none">Annulla (nessun pagamento)</button>'
+        : pend.action === "playFromTrash" || pend.action === "pepeReady"
         ? '<button class="btn" data-sim-act="pick-none">Nessuna / basta così</button>' : "") +
       "</div>";
   } else if (pend.type === "manual") {
@@ -4189,10 +4279,22 @@ function reactionHtml() {
           escHtml(c.name) + " (" + playCost(0, c) + " €$)</button>";
       }).join("") + "</div>";
   }
-  var overwatch = botOverwatchHosts(0);
-  if (overwatch.length && availableEddies(0) >= 1 && pl.hand.length) {
-    html += '<div class="sim-actions"><button class="btn" data-sim-act="overwatch" data-uid="' +
-      overwatch[0].uid + '">Overwatch: spend, scarta 1, sconfiggi Unit spent rivale</button></div>';
+  var owHosts = overwatchHostsAll(0);
+  if (owHosts.length) {
+    var owReady = owHosts.filter(function (h) { return overwatchStatus(0, h.uid).ok; });
+    if (owReady.length) {
+      html += '<div class="sim-label">Overwatch {Quick} 1 €$</div><div class="sim-actions">' +
+        owReady.map(function (h) {
+          return '<button class="btn primary" data-sim-act="overwatch" data-uid="' + h.uid +
+            '">Overwatch su ' + escHtml(cardOf(h).name) +
+            ": spend, scarta 1, sconfiggi l'attaccante spent (costo " +
+            (cardOf(attacker).cost || 0) + ") o altra Unit spent</button>";
+        }).join("") + "</div>";
+    } else {
+      var owReason = overwatchStatus(0, owHosts[0].uid).reason;
+      html += '<div class="sim-actions"><button class="btn" disabled>Overwatch non attivabile: ' +
+        escHtml(owReason) + "</button></div>";
+    }
   }
   if (!pl.calledThisTurn && pl.legends.some(function (l) { return !l.faceUp && !l.removed; }) &&
       availableEddies(0) >= 1) {
@@ -4637,16 +4739,19 @@ function renderSim() {
 function afterPending() {
   saveSim();
   if (S.over) { renderSim(); return; }
-  if (S.attack && S.attack.waitingEffect && !S.pending) {
+  /* Prima gli step dell'effetto in coda (es. scelta bersaglio Overwatch/Quick):
+     solo quando la coda è vuota e non c'è una decisione aperta si torna
+     alla finestra di reazione. Invertire l'ordine faceva sparire la scelta
+     del bersaglio con host già spent e scarto già pagato. */
+  if (!S.pending && S.queue.length) processQueue();
+  if (S.pending) { renderSim(); return; }
+  if (S.attack && S.attack.waitingEffect) {
     S.attack.waitingEffect = false;
     reactionWindow();
     renderSim();
     return;
   }
-  if (!S.pending) {
-    processQueue();
-    if (S.turn === 1 && !S.pending && !S.over) scheduleBot();
-  }
+  if (S.turn === 1 && !S.pending && !S.over) scheduleBot();
   renderSim();
 }
 function cardActionMenu(p, uidCard) {
@@ -4730,6 +4835,11 @@ function handleSimClick(ev) {
   if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
   var actEl = ev.target.closest("[data-sim-act]");
   var cardEl = ev.target.closest("[data-sim-card],[data-sim-legend]");
+  var targetEl = ev.target.closest("[data-sim-target]");
+  if (targetEl && S && S.pending && S.pending.type === "target") {
+    handleAction("target", { dataset: { i: targetEl.dataset.simTarget } });
+    return;
+  }
   var blockEl = ev.target.closest("[data-sim-block]");
   if (blockEl && S && S.pending && S.pending.type === "reaction") {
     handleAction("block", { dataset: { uid: blockEl.dataset.simBlock } });
@@ -4839,7 +4949,14 @@ function handleAction(act, el) {
   }
   if (act === "pick" || act === "pick-none") {
     var pend3 = S.pending;
+    if (!pend3) return;
     S.pending = null;
+    if (act === "pick-none" && pend3.action === "overwatchDiscard") {
+      /* Annullato prima di pagare: host ready, scarto in mano, reazione aperta. */
+      if (S.attack) { S.attack.waitingEffect = false; S.pending = { type: "reaction", p: 0 }; }
+      saveSim(); renderSim();
+      return;
+    }
     if (act === "pick") {
       var id = el.dataset.uid;
       if (pend3.action === "trashToHand") {
@@ -4870,26 +4987,37 @@ function handleAction(act, el) {
         }
       } else if (pend3.action === "playFreeUnit") {
         playFreeUnit(0, id);
-      } else if (pend3.action === "overwatchDiscard") {
+      } else if (pend3.action === "overwatchDiscard" ||
+                 pend3.action === "overwatchDiscardPaid") {
         var discardedCost = CARDS[S.cards[id].n].cost || 0;
-        S.players[0].hand = S.players[0].hand.filter(function (x) { return x !== id; });
-        S.players[0].trash.push(id);
-        payCost(0, 1);
         var host = findField(0, pend3.hostUid) ||
           S.players[0].legends.filter(function (l) { return l.uid === pend3.hostUid; })[0];
-        if (host) { host.spent = true; if (findField(0, host.uid)) onUnitSpent(0, host); }
-        log("Overwatch: scarti " + CARDS[S.cards[id].n].name + ".");
-        S.queue.unshift({ kind: "target", p: 0,
-          filter: { side: "rival", zone: "field", spentOnly: true, maxCost: discardedCost },
-          action: "defeat", label: "Overwatch: sconfiggi Unit spent rivale costo ≤" + discardedCost });
-      } else if (pend3.action === "overwatchDiscardPaid") {
-        var discardedCost2 = CARDS[S.cards[id].n].cost || 0;
+        var owValid = host && !host.spent &&
+          S.players[0].hand.indexOf(id) >= 0 &&
+          overwatchTargets(0).some(function (t) {
+            return (cardOf(t).cost || 0) <= discardedCost;
+          }) &&
+          (pend3.action === "overwatchDiscardPaid" ||
+           availableEddies(0, host.uid) >= 1);
+        if (!owValid) {
+          log("Overwatch: attivazione non più valida, nessun pagamento.");
+          if (S.attack) { S.attack.waitingEffect = false;
+                          S.pending = { type: "reaction", p: 0 }; }
+          saveSim(); renderSim();
+          return;
+        }
         S.players[0].hand = S.players[0].hand.filter(function (x) { return x !== id; });
         S.players[0].trash.push(id);
-        log("Overwatch: scarti " + CARDS[S.cards[id].n].name + ".");
+        if (pend3.action !== "overwatchDiscardPaid") payCost(0, 1, host.uid);
+        host.spent = true;
+        if (findField(0, host.uid)) onUnitSpent(0, host); else onLegendSpent(0, host);
+        log("Overwatch: paghi 1 €$, spendi " + cardOf(host).name +
+            ", scarti " + CARDS[S.cards[id].n].name + " (costo " + discardedCost + ").");
         S.queue.unshift({ kind: "target", p: 0,
-          filter: { side: "rival", zone: "field", spentOnly: true, maxCost: discardedCost2 },
-          action: "defeat", label: "Overwatch: sconfiggi Unit spent rivale costo ≤" + discardedCost2 });
+          filter: { side: "rival", zone: "field", spentOnly: true, maxCost: discardedCost },
+          action: "defeat",
+          label: "Overwatch: sconfiggi Unit spent rivale costo ≤" + discardedCost +
+                 (S.attack ? " — l'attaccante è un bersaglio valido" : "") });
       } else if (pend3.action === "discard") {
         S.players[0].hand = S.players[0].hand.filter(function (x) { return x !== id; });
         S.players[0].trash.push(id);
@@ -4954,30 +5082,35 @@ function handleAction(act, el) {
     return;
   }
   if (act === "quick") {
+    /* La pending "reaction" bloccherebbe processQueue: va tolta prima di
+       giocare il Quick, così i suoi step (bersaglio/scelta) si aprono.
+       afterPending processa la coda e poi riapre la reazione. */
+    S.pending = null;
+    S.attack.waitingEffect = true;
     err = playCard(0, el.dataset.uid);
-    if (err) { alert(err); return; }
-    if (!S.pending) renderSim(); // resta nella finestra di reazione
-    else { S.attack.waitingEffect = true; renderSim(); }
+    if (err) {
+      S.attack.waitingEffect = false;
+      S.pending = { type: "reaction", p: 0 };
+      log(err); renderSim(); return;
+    }
+    afterPending();
     return;
   }
   if (act === "overwatch") {
-    var host = findField(0, el.dataset.uid) ||
-      S.players[0].legends.filter(function (l) { return l.uid === el.dataset.uid; })[0];
-    var discardable = S.players[0].hand.slice();
-    if (!host || !discardable.length) return;
-    S.pending = { type: "pickCard", p: 0, label: "Overwatch: scarta 1 carta",
-      options: discardable.map(function (id) {
-        return { uid: id, label: CARDS[S.cards[id].n].name + " (costo " + (CARDS[S.cards[id].n].cost || 0) + ")" };
-      }), action: "overwatchDiscard", hostUid: host.uid };
-    S.attack.waitingEffect = true;
-    renderSim();
+    var owErr2 = startOverwatchPick(0, el.dataset.uid);
+    if (owErr2) { log("Overwatch: " + owErr2 + "."); renderSim(); }
     return;
   }
   if (act === "call-react") {
+    S.pending = null;
+    S.attack.waitingEffect = true;
     err = callLegend(0, false);
-    if (err) alert(err);
-    if (!S.pending) { S.pending = { type: "reaction", p: 0 }; renderSim(); }
-    else { S.attack.waitingEffect = true; renderSim(); }
+    if (err) {
+      S.attack.waitingEffect = false;
+      S.pending = { type: "reaction", p: 0 };
+      log(err); renderSim(); return;
+    }
+    afterPending();
     return;
   }
   if (act === "no-react") {
@@ -5044,7 +5177,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v27";
+var SIM_CACHE = "cyberpunk-tcg-v28";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5168,7 +5301,7 @@ if (typeof module !== "undefined" && module.exports) {
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
     powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, decisionBarHtml: decisionBarHtml, pendingInner: pendingInner,
-    stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, gearPower: gearPower,
+    stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, handleAction: handleAction, gearPower: gearPower,
     powerBreakdown: powerBreakdown, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
