@@ -574,7 +574,7 @@ function applyTargetAction(step, cand) {
   }
   if (!inst) return;
   if (step.action === "defeat") defeatUnit(cand.side, inst, "effetto");
-  else if (step.action === "spend") { inst.spent = true; log(cardOf(inst).name + " viene spent."); onUnitSpent(cand.side, inst); }
+  else if (step.action === "spend") { var wasReadySpend = !inst.spent; inst.spent = true; log(cardOf(inst).name + " viene spent."); onUnitSpent(cand.side, inst, wasReadySpend); }
   else if (step.action === "ready") { inst.spent = false; log(cardOf(inst).name + " torna ready."); }
   else if (step.action === "fightBonus") {
     inst.fightBonus = (inst.fightBonus || 0) + step.amount;
@@ -1092,6 +1092,169 @@ function finishSteal(p, attackerInst, stolen, opts) {
   saveSim(); renderSim();
   return stolen.length;
 }
+/* Alt Cunningham: Mother of Daemons (MS01-042) — seconda abilità:
+   "When a rival Unit would steal a Gig, you may discard 1 with cost
+   equal to that Gig's value. If you do, the Gig isn't stolen."
+   Interpretazioni letterali dichiarate:
+   - una decisione per OGNI singolo Gig che sta per essere rubato
+     (power 10+ = 2 tentativi separati; prevenire consuma quel tentativo,
+     l'attaccante non sceglie un Gig sostitutivo oltre il conteggio);
+   - Legend in Go Solo in campo RUBA come Unit (testo Go Solo: "play it
+     as a ready Unit"), quindi il suo furto è prevenibile;
+   - furto da effetto senza Unit attaccante (step stealGig, attackerInst
+     null, es. Program/manual tool): il testo dice "rival Unit", quindi
+     NON prevenibile;
+   - Gorilla Arms / Appetite: è la Unit che ruba, prevenibile;
+   - più copie di Alt in campo: una sola prevenzione per Gig (un solo
+     scarto basta, il Gig non viene rubato);
+   - Alt spent o equipaggiata o no: irrilevante, basta sia in campo;
+   - scarto con costo ESATTAMENTE pari al valore del Gig (costo nullo
+     non conta), va nel trash del difensore; non prevenire non paga nulla. */
+function altDiscardOptions(d, value) {
+  return S.players[d].hand.filter(function (id) {
+    return CARDS[S.cards[id].n].cost === value;
+  });
+}
+function altCanPrevent(p, attackerInst, gig) {
+  return !!attackerInst && !!gig && altCountInField(opp(p)) > 0 &&
+    altDiscardOptions(opp(p), gig.value).length > 0;
+}
+/* Valore dello scarto per il bot (duplicati in mano valgono meno). */
+function botAltDiscardValue(d, id) {
+  var c = CARDS[S.cards[id].n];
+  var v = botCardValue(d, c);
+  var dup = S.players[d].hand.filter(function (x) { return S.cards[x].n === c.n; }).length;
+  if (dup >= 2) v *= 0.55;
+  return v;
+}
+function botAltBestDiscard(d, value) {
+  var opts = altDiscardOptions(d, value);
+  if (!opts.length) return null;
+  var best = null;
+  opts.forEach(function (id) {
+    var v = botAltDiscardValue(d, id);
+    if (!best || v < best.value) best = { uid: id, value: v };
+  });
+  return best;
+}
+/* Quanto vale prevenire questo furto per il difensore (euristica bot,
+   usata anche dal bot attaccante per prevedere la prevenzione umana). */
+function altPreventBenefit(p, gig, remaining) {
+  var d = opp(p);
+  var benefit = 10 + gig.value * 0.6;
+  if (S.players[p].gigs.length + 1 >= 7) benefit += 40;      // settimo Gig: critico
+  else if (S.players[p].gigs.length + 1 === 6) benefit += 11;
+  if (S.players[d].gigs.length >= 7) benefit += 18;          // tenere il totale vincente
+  else if (S.players[d].gigs.length >= 6) benefit += 10;     // non scendere da 6
+  if (S.players[d].gigs.length - S.players[p].gigs.length >= 2) benefit += 4;
+  if (remaining > 1 && gig.value <= 2) benefit -= 3;         // non sprecare lo scarto sul Gig piccolo
+  return benefit;
+}
+/* Decisione difensore bot: previene solo se il beneficio supera il valore
+   della carta scartata più economica a costo esatto (+ margine).
+   Ritorna uid da scartare o null. */
+function botAltPreventDecision(p, gig, remaining) {
+  var d = opp(p);
+  if (!altCountInField(d) || !gig) return null;
+  var best = botAltBestDiscard(d, gig.value);
+  if (!best) return null;
+  return altPreventBenefit(p, gig, remaining) > best.value + 2 ? best.uid : null;
+}
+function doAltPreventDiscard(d, discardUid, gig, attackerInst) {
+  S.players[d].hand = S.players[d].hand.filter(function (x) { return x !== discardUid; });
+  S.players[d].trash.push(discardUid);
+  var dc = CARDS[S.cards[discardUid].n];
+  log("Alt Cunningham: " + pname(d) + " scarta " + dc.name + " (costo " + dc.cost +
+      " = valore del Gig) e previene il furto del Gig d" + gig.die + " (valore " +
+      gig.value + ")" + (attackerInst ? " da parte di " + cardOf(attackerInst).name : "") +
+      ". Il Gig resta a " + pname(d) + " (" + S.players[d].gigs.length + " Gig).");
+  emitVis("steal", "Alt Cunningham: " + (isBotSide(d) ? "il bot scarta " : "scarti ") +
+    dc.name + " e il Gig d" + gig.die + " (valore " + gig.value + ") non viene rubato.",
+    null, null, "gigs-" + d, !isBotSide(d));
+}
+/* Guadagno atteso del bot attaccante per un Gig, tenendo conto di Alt:
+   se il difensore prevedibilmente previene, il guadagno è solo forzare
+   lo scarto; altrimenti il furto pieno. Così preferisce Gig non
+   prevenibili, ma può forzare uno scarto costoso/chiave. */
+function botStealGain(p, idx, remaining) {
+  var rv = S.players[opp(p)], g = rv.gigs[idx];
+  var mineAfter = S.players[p].gigs.concat([g]);
+  var rivalAfter = rv.gigs.filter(function (x, k) { return k !== idx; });
+  var gain = botGigUtility(p, mineAfter) - botGigUtility(p, S.players[p].gigs) +
+    (botGigUtility(opp(p), rv.gigs) - botGigUtility(opp(p), rivalAfter)) * 0.9;
+  var attackerProbe = { uid: "__probe__" };
+  if (altCanPrevent(p, attackerProbe, g)) {
+    var discardUid = botAltPreventDecision(p, g, remaining);
+    if (discardUid)
+      gain = botAltDiscardValue(opp(p), discardUid) * 0.75 + 1;
+  }
+  return gain;
+}
+/* Un tentativo di furto su un Gig specifico. Ritorna "pending" se il
+   difensore umano deve decidere (pending altPrevent, remaining include
+   ancora questo tentativo), altrimenti "done" (remaining decrementato). */
+function attemptStealOne(state, idx, attackerInst) {
+  var p = state.p, d = opp(p);
+  var gig = S.players[d].gigs[idx];
+  if (!gig) { state.remaining--; return "done"; }
+  if (altCanPrevent(p, attackerInst, gig)) {
+    if (S.players[d].isBot) {
+      var discardUid = botAltPreventDecision(p, gig, state.remaining);
+      state.remaining--;
+      if (discardUid) doAltPreventDiscard(d, discardUid, gig, attackerInst);
+      else performStealOne(p, idx, state.stolen);
+      return "done";
+    }
+    S.pending = { type: "altPrevent", p: d, attackerP: p,
+                  attackerUid: state.attackerUid, gigIdx: idx,
+                  gigDie: gig.die, gigValue: gig.value,
+                  remaining: state.remaining, total: state.total,
+                  stolen: state.stolen, gorillaExtra: state.gorillaExtra,
+                  afterManual: state.afterManual };
+    saveSim(); renderSim();
+    return "pending";
+  }
+  state.remaining--;
+  performStealOne(p, idx, state.stolen);
+  return "done";
+}
+/* Sequenza furto: un Gig alla volta. L'attaccante umano sceglie il Gig
+   (anche quando i Gig rubabili sono pari ai tentativi ma Alt può
+   prevenire: l'ordine conta), poi il difensore bot decide subito;
+   l'attaccante bot sceglie tenendo conto di Alt, poi il difensore umano
+   decide nella pending altPrevent con campo visibile. */
+function continueSteal(state) {
+  var p = state.p, rv = S.players[opp(p)];
+  while (state.remaining > 0) {
+    var attackerInst = state.attackerUid ? findField(p, state.attackerUid) : null;
+    var eligible = stealEligibleIdx(p, attackerInst, { gorillaExtra: state.gorillaExtra });
+    if (!eligible.length) break;
+    var altPossible = !!attackerInst && altCountInField(opp(p)) > 0 &&
+      eligible.some(function (j) { return altDiscardOptions(opp(p), rv.gigs[j].value).length > 0; });
+    if (!S.players[p].isBot && (eligible.length > state.remaining || altPossible)) {
+      S.pending = { type: "stealChoice", p: p, remaining: state.remaining,
+                    total: state.total, attackerUid: state.attackerUid,
+                    stolen: state.stolen, gorillaExtra: state.gorillaExtra,
+                    afterManual: state.afterManual };
+      saveSim(); renderSim();
+      return 0;
+    }
+    var idx = eligible[0];
+    if (S.players[p].isBot) {
+      var bestGain = -Infinity;
+      eligible.forEach(function (j) {
+        var gain = botStealGain(p, j, state.remaining);
+        if (gain > bestGain) { bestGain = gain; idx = j; }
+      });
+    } else {
+      idx = eligible.slice().sort(function (a, b) { return rv.gigs[b].value - rv.gigs[a].value; })[0];
+    }
+    if (attemptStealOne(state, idx, attackerInst) === "pending") return 0;
+  }
+  var attackerFinal = state.attackerUid ? findField(p, state.attackerUid) : null;
+  return finishSteal(p, attackerFinal, state.stolen,
+    { gorillaExtra: state.gorillaExtra, afterManual: state.afterManual });
+}
 function stealGigs(p, count, attackerInst, opts) {
   opts = opts || {};
   var rv = S.players[opp(p)];
@@ -1101,39 +1264,9 @@ function stealGigs(p, count, attackerInst, opts) {
     if (rv.gigs.length) log(pname(p) + " non può rubare Gig (nessun Gig rubabile).");
     return finishSteal(p, attackerInst, [], opts);
   }
-  /* Scelta umana: se c'è davvero una scelta (più Gig rubabili di quanti
-     ne rubi), il giocatore sceglie uno alla volta, valori visibili.
-     Il trasferimento avviene subito a ogni scelta. */
-  if (!S.players[p].isBot && eligible.length > count) {
-    S.pending = { type: "stealChoice", p: p, remaining: count, total: count,
-                  attackerUid: attackerInst ? attackerInst.uid : null,
-                  stolen: [], gorillaExtra: !!opts.gorillaExtra,
-                  afterManual: opts.afterManual || null };
-    saveSim(); renderSim();
-    return 0;
-  }
-  var stolen = [];
-  for (var i = 0; i < count; i++) {
-    var idxs = stealEligibleIdx(p, attackerInst, opts);
-    if (!idxs.length) break;
-    var idx = idxs[0];
-    if (S.players[p].isBot) {
-      /* Bot: sceglie il Gig che massimizza utilità propria + danno rivale. */
-      var bestGain = -Infinity;
-      idxs.forEach(function (j) {
-        var g = rv.gigs[j];
-        var mineAfter = S.players[p].gigs.concat([g]);
-        var rivalAfter = rv.gigs.filter(function (x, k) { return k !== j; });
-        var gain = botGigUtility(p, mineAfter) - botGigUtility(p, S.players[p].gigs) +
-          (botGigUtility(opp(p), rv.gigs) - botGigUtility(opp(p), rivalAfter)) * 0.9;
-        if (gain > bestGain) { bestGain = gain; idx = j; }
-      });
-    } else {
-      idx = idxs.slice().sort(function (a, b) { return rv.gigs[b].value - rv.gigs[a].value; })[0];
-    }
-    performStealOne(p, idx, stolen);
-  }
-  return finishSteal(p, attackerInst, stolen, opts);
+  return continueSteal({ p: p, remaining: count, total: count,
+    attackerUid: attackerInst ? attackerInst.uid : null, stolen: [],
+    gorillaExtra: !!opts.gorillaExtra, afterManual: opts.afterManual || null });
 }
 function resolveStealChoice(idx) {
   var pend = S.pending;
@@ -1143,16 +1276,51 @@ function resolveStealChoice(idx) {
   var eligible = stealEligibleIdx(p, attacker, { gorillaExtra: pend.gorillaExtra });
   if (eligible.indexOf(idx) < 0) return;
   S.pending = null;
-  performStealOne(p, idx, pend.stolen);
-  pend.remaining--;
-  if (pend.remaining > 0 &&
-      stealEligibleIdx(p, attacker, { gorillaExtra: pend.gorillaExtra }).length) {
-    S.pending = pend;
-    saveSim(); renderSim();
+  var state = { p: p, remaining: pend.remaining, total: pend.total,
+                attackerUid: pend.attackerUid, stolen: pend.stolen,
+                gorillaExtra: pend.gorillaExtra, afterManual: pend.afterManual };
+  if (attemptStealOne(state, idx, attacker) === "pending") return;
+  continueSteal(state);
+  if (!S.pending) afterPending();
+}
+/* Risoluzione decisione umana Alt: discardUid = carta da scartare per
+   prevenire, null = non prevenire (nessun pagamento, Gig rubato). */
+function resolveAltPrevent(discardUid) {
+  var pend = S.pending;
+  if (!pend || pend.type !== "altPrevent") return;
+  var p = pend.attackerP, d = pend.p;
+  var attacker = pend.attackerUid ? findField(p, pend.attackerUid) : null;
+  var gigs = S.players[d].gigs;
+  var idx = pend.gigIdx;
+  if (!gigs[idx] || gigs[idx].die !== pend.gigDie || gigs[idx].value !== pend.gigValue) {
+    idx = gigs.findIndex(function (g) { return g.die === pend.gigDie && g.value === pend.gigValue; });
+  }
+  var state = { p: p, remaining: pend.remaining, total: pend.total,
+                attackerUid: pend.attackerUid, stolen: pend.stolen,
+                gorillaExtra: pend.gorillaExtra, afterManual: pend.afterManual };
+  if (idx < 0) {
+    S.pending = null;
+    state.remaining--;
+    continueSteal(state);
+    if (!S.pending) afterPending();
     return;
   }
-  finishSteal(p, attacker, pend.stolen,
-    { gorillaExtra: pend.gorillaExtra, afterManual: pend.afterManual });
+  var gig = gigs[idx];
+  if (discardUid) {
+    var valid = altCountInField(d) > 0 &&
+      S.players[d].hand.indexOf(discardUid) >= 0 &&
+      CARDS[S.cards[discardUid].n].cost === gig.value;
+    if (!valid) { renderSim(); return; }  // scelta non valida: resta la decisione
+    S.pending = null;
+    doAltPreventDiscard(d, discardUid, gig, attacker);
+  } else {
+    S.pending = null;
+    log("Alt Cunningham: " + pname(d) + " non previene il furto del Gig d" +
+        gig.die + " (valore " + gig.value + ").");
+    performStealOne(p, idx, state.stolen);
+  }
+  state.remaining--;
+  continueSteal(state);
   if (!S.pending) afterPending();
 }
 function botAutoPick(pend) {
@@ -1286,7 +1454,10 @@ function executeStep(step) {
       break;
     }
     case "spendAll":
-      S.players[opp(p)].field.forEach(function (f) { f.spent = true; });
+      S.players[opp(p)].field.forEach(function (f) {
+        var wasReadyAll = !f.spent; f.spent = true;
+        altSpentDraw(opp(p), f, wasReadyAll);
+      });
       log("Tutte le Unit rivali vengono spent.");
       break;
     case "gigAdjust": {
@@ -1458,8 +1629,35 @@ function gearSpentTriggers(p, gear) {
     }
   });
 }
-function onUnitSpent(p, inst) { gearSpentTriggers(p, inst.gear); }
-function onLegendSpent(p, legend) { gearSpentTriggers(p, legend.gear); }
+/* Alt Cunningham: Mother of Daemons (MS01-042) — prima abilità:
+   "When a friendly equipped Unit or Legend is spent, draw 1."
+   Hook centrale: ogni transizione ready->spent di Unit/Legend amica
+   EQUIPAGGIATA (Gear presente al momento dello spend) fa pescare 1 per
+   ogni copia di Alt in campo del proprietario (testo letterale: due
+   copie = due trigger). Alt stessa equipaggiata e spent pesca.
+   wasReady=false (già spent) = nessun trigger. La pesca è immediata e
+   non apre scelte: nessun loop possibile. */
+function altCountInField(p) {
+  return S.players[p].field.filter(function (f) { return f.n === "MS01-042"; }).length;
+}
+function altSpentDraw(p, inst, wasReady) {
+  if (wasReady === false || !inst || !(inst.gear || []).length) return;
+  var copies = altCountInField(p);
+  for (var i = 0; i < copies; i++) {
+    if (S.over) return;
+    drawCards(p, 1);
+    log("Alt Cunningham: " + cardOf(inst).name + " equipaggiata viene spent, " +
+        pname(p) + " pesca 1.");
+  }
+}
+function onUnitSpent(p, inst, wasReady) {
+  altSpentDraw(p, inst, wasReady);
+  gearSpentTriggers(p, inst.gear);
+}
+function onLegendSpent(p, legend, wasReady) {
+  altSpentDraw(p, legend, wasReady);
+  gearSpentTriggers(p, legend.gear);
+}
 function faceplateDraw(p) {
   var vals = {};
   S.players[p].gigs.forEach(function (g) { vals[g.value] = 1; });
@@ -2053,10 +2251,11 @@ applyTargetAction = function (step, cand) {
     inst.attackReady = true; log(cardOf(inst).name + " può attaccare Unit ready questo turno."); return;
   }
   if (inst && step.action === "spendCantReady") {
+    var wasReadyCant = !inst.spent;
     inst.spent = true; inst.cantReadyUntil = S.players[step.p].turns + 1;
     inst.cantReadyOwner = step.p;
     log(cardOf(inst).name + " viene spent e non può tornare ready fino al prossimo turno di " + pname(step.p) + ".");
-    onUnitSpent(cand.side, inst);
+    onUnitSpent(cand.side, inst, wasReadyCant);
     return;
   }
   _applyTargetBase(step, cand);
@@ -3115,6 +3314,11 @@ function botStealOutcome(p, attacker) {
   if (race.mustSteal > 0) stealValue += Math.min(count, race.mustSteal) * 22;
   if (S.players[p].gigs.length + count >= 7) stealValue += 26;
   if (S.players[p].gigs.length + count >= 6) stealValue += 8;
+  /* Alt Cunningham del difensore: se può prevenire, il furto vale meno
+     (resta il valore di forzare lo scarto). */
+  if (altCountInField(opp(p)) > 0 &&
+      rv.gigs.some(function (g) { return botAltPreventDecision(p, g, count); }))
+    stealValue = stealValue * 0.65 + 4;
   var blockers = rv.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
   if (!blockers.length) return { score: stealValue, count: count, blocked: false };
   /* Il rivale blocca se gli conviene: valuta il suo miglior blocco. */
@@ -3226,6 +3430,10 @@ function botReactStep(d) {
     if (S.players[atk.p].gigs.length + stealCount >= 7) stopValue += 30;
     if (pl.gigs.length - stealCount <= 5 && race.mine >= 6) stopValue += 18;
     if (race.mine - stealCount < 0) stopValue += 0;
+    /* Alt Cunningham pronta a prevenire: non sprecare blocco/Quick. */
+    if (altCountInField(d) > 0 &&
+        pl.gigs.some(function (g) { return botAltPreventDecision(atk.p, g, stealCount); }))
+      stopValue *= 0.55;
   } else if (target) {
     var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend });
     if (tPow <= aPow) stopValue = botUnitThreat(d, target) * 0.9;
@@ -4214,9 +4422,29 @@ function pendingInner() {
       rvGigs.length + " Gig (SC " + streetCred(1) + ").</p>" +
       '<div class="sim-actions">' + rvGigs.map(function (g, i) {
         var ok = eligible.indexOf(i) >= 0;
+        var altNote = ok && atkInst && altCountInField(1) > 0
+          ? " · Alt può prevenire (scarto costo " + g.value + ")" : "";
         return '<button class="btn' + (ok ? " primary" : "") + '" data-sim-act="steal-pick" data-i="' + i + '"' +
-          (ok ? "" : " disabled") + ">Ruba d" + g.die + " = " + g.value + "</button>";
+          (ok ? "" : " disabled") + ">Ruba d" + g.die + " = " + g.value + altNote + "</button>";
       }).join("") + "</div>";
+  } else if (pend.type === "altPrevent") {
+    var altAtk = pend.attackerUid ? findField(pend.attackerP, pend.attackerUid) : null;
+    var altOpts = altDiscardOptions(0, pend.gigValue);
+    inner = "<h3>Alt Cunningham — prevenire il furto?</h3><p>" +
+      (altAtk ? "<b>" + escHtml(cardOf(altAtk).name) + "</b> sta per rubare" : "Sta per essere rubato") +
+      " il tuo Gig <b>d" + pend.gigDie + " = " + pend.gigValue + "</b>" +
+      (pend.total > 1 ? " (tentativo " + (pend.total - pend.remaining + 1) + " di " + pend.total + ")" : "") +
+      (pend.gorillaExtra ? " (furto extra Gorilla Arms)" : "") +
+      ". Tu " + S.players[0].gigs.length + " Gig (SC " + streetCred(0) + ") · Bot " +
+      S.players[1].gigs.length + " Gig (SC " + streetCred(1) + "). " +
+      "Scarta 1 carta di costo esattamente " + pend.gigValue + " per prevenire: il Gig resta a te. " +
+      "Oppure non prevenire: non paghi nulla e il Gig viene rubato.</p>" +
+      '<div class="sim-actions">' + altOpts.map(function (id) {
+        var c = CARDS[S.cards[id].n];
+        return '<button class="btn primary" data-sim-act="alt-prevent" data-uid="' + id + '">' +
+          "Scarta " + escHtml(c.name) + " (costo " + c.cost + ") — previeni</button>";
+      }).join("") +
+      '<button class="btn" data-sim-act="alt-prevent-none">Non prevenire — lascia rubare il Gig</button></div>';
   } else if (pend.type === "swapGigs") {
     inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello rivale da prendere.</p>" +
       '<div class="sim-label">Tuoi</div><div class="sim-actions">' +
@@ -5062,21 +5290,25 @@ function handleAction(act, el) {
     return;
   }
   if (act === "steal-pick") { resolveStealChoice(+el.dataset.i); return; }
+  if (act === "alt-prevent") { resolveAltPrevent(el.dataset.uid); return; }
+  if (act === "alt-prevent-none") { resolveAltPrevent(null); return; }
   if (act === "block") {
     var blocker = findField(0, el.dataset.uid);
+    var blockerWasReady = !blocker.spent;
     blocker.spent = true;
     S.attack.blockedBy = blocker.uid;
     log("Blocchi con " + cardOf(blocker).name + ".");
     emitVis("block", "Blocchi l'attacco con " + cardOf(blocker).name +
       " (" + powerOf(0, blocker) + "⚔).", blocker.uid, S.attack.attackerUid, null, true);
     if (blocker.n === "MS01-013" && S.players[0].gigs.length) {
+      altSpentDraw(0, blocker, blockerWasReady);
       S.pending = { type: "gigAdjust", p: 0,
         step: { label: "La Llorona: aumenta un Gig fino a 3", amount: 3, mode: "increase" } };
       S.attack.waitingEffect = true;
       renderSim();
       return;
     }
-    onUnitSpent(0, blocker);
+    onUnitSpent(0, blocker, blockerWasReady);
     S.pending = null;
     resolveAttack();
     return;
@@ -5177,7 +5409,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v28";
+var SIM_CACHE = "cyberpunk-tcg-v29";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5301,7 +5533,9 @@ if (typeof module !== "undefined" && module.exports) {
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
     powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, decisionBarHtml: decisionBarHtml, pendingInner: pendingInner,
-    stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, handleAction: handleAction, gearPower: gearPower,
+    stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
+    altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
+    botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
     powerBreakdown: powerBreakdown, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
