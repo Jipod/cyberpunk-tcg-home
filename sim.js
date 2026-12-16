@@ -72,6 +72,7 @@ function hasMinGig(p) {
   return S.players[p].gigs.some(function (g) { return g.value === 1; });
 }
 function hasKeyword(inst, kw) {
+  if (kw === "Blocker" && inst.tempBlocker) return true;
   var c = cardOf(inst);
   if ((c.keywords || []).indexOf(kw) >= 0) return true;
   return (inst.gear || []).some(function (g) {
@@ -84,7 +85,14 @@ function gearPower(inst) {
     return s + (p || 0);
   }, 0);
 }
-/* Potenza corrente di una Unit/Legend in campo. ctx: {attacking, vsLegend} */
+/* Potenza corrente di una Unit/Legend in campo.
+   ctx: {attacking, vsLegend, fightingUnit}
+   Include SEMPRE: potenza stampata + potenza di ogni Gear equipaggiata
+   (Mantis Blades +2, Sandevistan +2, Overwatch +4, ecc.) + modificatori
+   temporanei. I bonus condizionali valgono solo nelle loro condizioni:
+   Saul/Saburo solo in attacco, Meredith solo contro una Legend,
+   Royce Legend solo nel proprio turno, Synapse Burnout (fightBonus)
+   solo mentre combatte contro Unit rivali — non per rubare Gig. */
 function powerOf(p, inst, ctx) {
   ctx = ctx || {};
   var c = cardOf(inst);
@@ -98,9 +106,18 @@ function powerOf(p, inst, ctx) {
     if (pl.legends.some(function (l) { return l.n === "SD02-013" && l.faceUp && !l.removed; })) pow += 1; // Saburo
   }
   if (inst.n === "MS01-014" && ctx.vsLegend) pow += 2; // Meredith
-  if (inst.isLegend && inst.n === "MS01-004") pow += 2 * (inst.gear || []).length; // Royce Legend
-  if (inst.fightBonus) pow += inst.fightBonus;
+  if (inst.isLegend && inst.n === "MS01-004" && S.turn === p)
+    pow += 2 * (inst.gear || []).length; // Royce Legend: solo nel proprio turno
+  if (inst.fightBonus && ctx.fightingUnit) pow += inst.fightBonus;
   return Math.max(0, pow);
+}
+/* Scomposizione per il badge: totale, base stampata, bonus Gear/altri. */
+function powerBreakdown(p, inst, ctx) {
+  var c = cardOf(inst);
+  var base = c.power || 0;
+  var gear = gearPower(inst);
+  var total = powerOf(p, inst, ctx);
+  return { total: total, base: base, gear: gear, other: total - base - gear };
 }
 function availableEddies(p) {
   var pl = S.players[p];
@@ -164,6 +181,16 @@ function jackieProtectionLegend(p) {
 function defeatUnit(p, inst, cause) {
   var pl = S.players[p];
   if (!findField(p, inst.uid)) return false;
+  var deadman = (inst.gear || []).filter(function (g) { return S.cards[g].n === "MS01-024"; })[0];
+  if (deadman && !inst.deadmanUsed) {
+    inst.deadmanUsed = true;
+    inst.gear = inst.gear.filter(function (g) { return g !== deadman; });
+    trashCard(p, deadman);
+    log("Deadman Transmitter: il Gear viene sconfitto al posto di " + cardOf(inst).name + ".");
+    emitVis("defeat", "Deadman Transmitter salva " + cardOf(inst).name + ".", inst.uid, null, null, !isBotSide(p));
+    saveSim(); renderSim();
+    return false;
+  }
   var jackie = jackieProtectionLegend(p);
   if (jackie && jackie.uid !== inst.uid && !inst.isLegend &&
       availableEddies(p) >= 1 && pl.jackieProtect !== false &&
@@ -179,7 +206,23 @@ function defeatUnit(p, inst, cause) {
   var wasArasaka = /ARASAKA/i.test(cardOf(inst).traits || "");
   log(cardOf(inst).name + " di " + pname(p) + " è sconfitta" + (cause ? " (" + cause + ")" : "") + ".");
   var defeatedText = triggerSegment(cardOf(inst), "Defeated");
+  var hasRelic = (inst.gear || []).some(function (g) { return S.cards[g].n === "MS01-063"; });
   removeFromField(p, inst, "trash");
+  if (hasRelic) {
+    var relicCand = pl.trash.filter(function (id) {
+      return id !== inst.uid && CARDS[S.cards[id].n].type === "Unit" &&
+        (CARDS[S.cards[id].n].cost || 0) <= 9;
+    }).sort(function (a, b) {
+      return (CARDS[S.cards[b].n].power || 0) - (CARDS[S.cards[a].n].power || 0);
+    })[0];
+    if (relicCand) {
+      log("The Relic: " + pname(p) + " gioca " + CARDS[S.cards[relicCand].n].name + " dal trash gratis.");
+      playUnitFromTrash(p, relicCand);
+    }
+    pl.trash = pl.trash.filter(function (x) { return x !== inst.uid; });
+    pl.deck.unshift(inst.uid);
+    log("The Relic: " + cardOf(inst).name + " va in fondo al deck.");
+  }
   if (wasArasaka && pl.field.some(function (f) { return f.n === "MS01-022"; }) && !pl.yorinobuDrew) {
     pl.yorinobuDrew = true;
     drawCards(p, 1);
@@ -492,6 +535,7 @@ function targetCandidates(p, filter) {
         if (filter.maxCost != null && (c.cost || 0) > filter.maxCost) return;
         if (filter.spentOnly && !f.spent) return;
         if (filter.readyOnly && f.spent) return;
+        if (filter.equipped && !(f.gear || []).length) return;
         if (filter.lessThanFriendly) {
           var best = Math.max.apply(null, S.players[p].field.map(function (x) { return powerOf(p, x); }).concat([0]));
           if (powerOf(side, f) >= best) return;
@@ -527,7 +571,11 @@ function applyTargetAction(step, cand) {
   if (step.action === "defeat") defeatUnit(cand.side, inst, "effetto");
   else if (step.action === "spend") { inst.spent = true; log(cardOf(inst).name + " viene spent."); onUnitSpent(cand.side, inst); }
   else if (step.action === "ready") { inst.spent = false; log(cardOf(inst).name + " torna ready."); }
-  else if (step.action === "tempPow") {
+  else if (step.action === "fightBonus") {
+    inst.fightBonus = (inst.fightBonus || 0) + step.amount;
+    log(cardOf(inst).name + " +" + step.amount +
+        " potenza mentre combatte contro Unit rivali questo turno.");
+  } else if (step.action === "tempPow") {
     inst.tempPow = (inst.tempPow || 0) + step.amount;
     log(cardOf(inst).name + " " + (step.amount >= 0 ? "+" : "") + step.amount +
         " potenza questo turno (ora " + powerOf(cand.side, inst) + ").");
@@ -885,18 +933,48 @@ function adjustGig(p, gigIdx, delta, byPlayer) {
     }
   }
 }
-function stealGigs(p, count, attackerInst) {
+/* Furto Gig: l'ATTACCANTE sceglie quali Gig rubare (non il difensore),
+   il trasferimento è IMMEDIATO nella stessa risoluzione e la Street Cred
+   si ricalcola subito. Nessun limite a 7: si possono tenere più di 7 Gig;
+   si vince iniziando il proprio turno con 7 o più.
+   opts: {gorillaExtra, afterManual} */
+function stealEligibleIdx(p, attackerInst, opts) {
+  opts = opts || {};
+  var rv = S.players[opp(p)], pl = S.players[p];
+  var atkPow = attackerInst ? powerOf(p, attackerInst, { attacking: true }) : null;
+  var idxs = [];
+  rv.gigs.forEach(function (g, j) {
+    if (opts.gorillaExtra &&
+        pl.gigs.some(function (h) { return h.value === g.value; })) return;
+    // Chrome Fang: fino al prossimo turno, le Unit rivali non rubano
+    // Gig amici con valore superiore alla loro potenza.
+    if (attackerInst && !attackerInst.isLegend && rv.stealProtect &&
+        rv.stealProtect.untilTurn >= rv.turns && g.value > atkPow) return;
+    // Westbrook Netrunner: le Legend rivali non rubano Gig con valore
+    // inferiore alla loro potenza.
+    if (attackerInst && attackerInst.isLegend && rv.legendStealProtect &&
+        rv.legendStealProtect.untilTurn >= rv.turns && g.value < atkPow) return;
+    idxs.push(j);
+  });
+  return idxs;
+}
+function performStealOne(p, idx, stolen) {
   var rv = S.players[opp(p)];
-  var stolen = [];
-  for (var i = 0; i < count && rv.gigs.length; i++) {
-    // Il difensore sceglie quale Gig perdere: cede il valore più basso.
-    var idx = 0;
-    rv.gigs.forEach(function (g, j) { if (g.value < rv.gigs[idx].value) idx = j; });
-    var g = rv.gigs.splice(idx, 1)[0];
-    S.players[p].gigs.push(g);
-    stolen.push(g);
-    log(pname(p) + " ruba un Gig d" + g.die + " (valore " + g.value + ").");
-  }
+  var g = rv.gigs.splice(idx, 1)[0];
+  if (!g) return null;
+  S.players[p].gigs.push(g);
+  stolen.push(g);
+  log(pname(p) + " ruba un Gig d" + g.die + " (valore " + g.value +
+      ") — ora " + S.players[p].gigs.length + " Gig, Street Cred " +
+      streetCred(p) + "; " + pname(opp(p)) + " " + rv.gigs.length +
+      " Gig, Street Cred " + streetCred(opp(p)) + ".");
+  emitVis("steal", whoVerb(p, "Il bot ti ruba", "Rubi") + " un Gig d" + g.die +
+    " (valore " + g.value + ") — Gig " + S.players[p].gigs.length + "–" +
+    rv.gigs.length + ".", null, null, "gigs-" + p, !isBotSide(p));
+  return g;
+}
+function finishSteal(p, attackerInst, stolen, opts) {
+  opts = opts || {};
   if (stolen.length && attackerInst) {
     // 6th Street Recruits: rubare un d6 aumenta un Gig fino a 6.
     if (stolen.some(function (g) { return g.die === 6; }) &&
@@ -905,9 +983,108 @@ function stealGigs(p, count, attackerInst) {
       var target = own.slice().sort(function (a, b) { return a.value - b.value; })[0];
       if (target) adjustGig(p, own.indexOf(target), 6, p);
     }
+    // Wraith Marauders: ready un'altra Unit amica con potenza = valore Gig.
+    var wraith = S.players[p].field.filter(function (f) { return f.n === "MS01-092"; })[0];
+    if (wraith) {
+      stolen.forEach(function (g) {
+        var cand = S.players[p].field.filter(function (f) {
+          return f.uid !== wraith.uid && f.spent && powerOf(p, f) === g.value;
+        })[0];
+        if (cand) { cand.spent = false; log("Wraith Marauders: " + cardOf(cand).name + " torna ready."); }
+      });
+    }
+    // Rogue Amendiares (Unit): prima volta che un'altra Unit amica ruba
+    // un Gig con valore inferiore alla sua potenza, ready 2 Eddies.
+    var rogue = S.players[p].field.filter(function (f) { return f.n === "MS01-126"; })[0];
+    if (rogue && attackerInst.uid !== rogue.uid && !S.players[p].rogueEddiesUsed &&
+        stolen.some(function (g) { return g.value < powerOf(p, attackerInst, { attacking: true }); })) {
+      S.players[p].rogueEddiesUsed = true;
+      var readied = 0;
+      S.players[p].eddies.forEach(function (e) {
+        if (readied < 2 && e.spent) { e.spent = false; readied++; }
+      });
+      if (readied) log("Rogue Amendiares: " + readied + " Eddies tornano ready.");
+    }
+    // Gorilla Arms: prima volta che questa Unit ruba 1+ Gig nel turno,
+    // ruba un Gig rivale con valore non condiviso da un Gig amico.
+    if (!opts.gorillaExtra && attackerInst.gorillaTurn !== S.players[p].turns &&
+        (attackerInst.gear || []).some(function (g) { return S.cards[g].n === "MS01-060"; }) &&
+        findField(p, attackerInst.uid)) {
+      attackerInst.gorillaTurn = S.players[p].turns;
+      if (stealEligibleIdx(p, attackerInst, { gorillaExtra: true }).length) {
+        log("Gorilla Arms: furto extra di un Gig con valore non condiviso.");
+        return stealGigs(p, 1, attackerInst,
+          { gorillaExtra: true, afterManual: opts.afterManual });
+      }
+    }
   }
   checkOvertime();
+  if (opts.afterManual) S.pending = opts.afterManual;
+  saveSim(); renderSim();
   return stolen.length;
+}
+function stealGigs(p, count, attackerInst, opts) {
+  opts = opts || {};
+  var rv = S.players[opp(p)];
+  var eligible = stealEligibleIdx(p, attackerInst, opts);
+  count = Math.min(count, eligible.length);
+  if (count <= 0) {
+    if (rv.gigs.length) log(pname(p) + " non può rubare Gig (nessun Gig rubabile).");
+    return finishSteal(p, attackerInst, [], opts);
+  }
+  /* Scelta umana: se c'è davvero una scelta (più Gig rubabili di quanti
+     ne rubi), il giocatore sceglie uno alla volta, valori visibili.
+     Il trasferimento avviene subito a ogni scelta. */
+  if (!S.players[p].isBot && eligible.length > count) {
+    S.pending = { type: "stealChoice", p: p, remaining: count, total: count,
+                  attackerUid: attackerInst ? attackerInst.uid : null,
+                  stolen: [], gorillaExtra: !!opts.gorillaExtra,
+                  afterManual: opts.afterManual || null };
+    saveSim(); renderSim();
+    return 0;
+  }
+  var stolen = [];
+  for (var i = 0; i < count; i++) {
+    var idxs = stealEligibleIdx(p, attackerInst, opts);
+    if (!idxs.length) break;
+    var idx = idxs[0];
+    if (S.players[p].isBot) {
+      /* Bot: sceglie il Gig che massimizza utilità propria + danno rivale. */
+      var bestGain = -Infinity;
+      idxs.forEach(function (j) {
+        var g = rv.gigs[j];
+        var mineAfter = S.players[p].gigs.concat([g]);
+        var rivalAfter = rv.gigs.filter(function (x, k) { return k !== j; });
+        var gain = botGigUtility(p, mineAfter) - botGigUtility(p, S.players[p].gigs) +
+          (botGigUtility(opp(p), rv.gigs) - botGigUtility(opp(p), rivalAfter)) * 0.9;
+        if (gain > bestGain) { bestGain = gain; idx = j; }
+      });
+    } else {
+      idx = idxs.slice().sort(function (a, b) { return rv.gigs[b].value - rv.gigs[a].value; })[0];
+    }
+    performStealOne(p, idx, stolen);
+  }
+  return finishSteal(p, attackerInst, stolen, opts);
+}
+function resolveStealChoice(idx) {
+  var pend = S.pending;
+  if (!pend || pend.type !== "stealChoice") return;
+  var p = pend.p;
+  var attacker = pend.attackerUid ? findField(p, pend.attackerUid) : null;
+  var eligible = stealEligibleIdx(p, attacker, { gorillaExtra: pend.gorillaExtra });
+  if (eligible.indexOf(idx) < 0) return;
+  S.pending = null;
+  performStealOne(p, idx, pend.stolen);
+  pend.remaining--;
+  if (pend.remaining > 0 &&
+      stealEligibleIdx(p, attacker, { gorillaExtra: pend.gorillaExtra }).length) {
+    S.pending = pend;
+    saveSim(); renderSim();
+    return;
+  }
+  finishSteal(p, attacker, pend.stolen,
+    { gorillaExtra: pend.gorillaExtra, afterManual: pend.afterManual });
+  if (!S.pending) afterPending();
 }
 function botAutoPick(pend) {
   var p = pend.p, pl = S.players[p];
@@ -1025,7 +1202,18 @@ function executeStep(step) {
       break;
     case "selfTempPow": {
       var inst = findField(p, step.uid);
-      if (inst) inst.tempPow = (inst.tempPow || 0) + step.amount;
+      if (inst) { inst.tempPow = (inst.tempPow || 0) + step.amount;
+        log(cardOf(inst).name + " +" + step.amount + " potenza questo turno (ora " +
+            powerOf(p, inst, { attacking: true }) + " in attacco)."); }
+      break;
+    }
+    case "payAndSelfTempPow": {
+      var inst2 = findField(p, step.uid);
+      if (inst2 && payCost(p, step.cost)) {
+        inst2.tempPow = (inst2.tempPow || 0) + step.amount;
+        log(cardOf(inst2).name + ": paghi " + step.cost + " €$, +" + step.amount +
+            " potenza (ora " + powerOf(p, inst2, { attacking: true }) + " in attacco).");
+      }
       break;
     }
     case "spendAll":
@@ -1033,11 +1221,19 @@ function executeStep(step) {
       log("Tutte le Unit rivali vengono spent.");
       break;
     case "gigAdjust": {
-      var ownGigs = pl.gigs;
+      var gigOwner = step.side === "rival" ? opp(p) : p;
+      var ownGigs = S.players[gigOwner].gigs;
       if (!ownGigs.length) { log("Nessun Gig da modificare."); break; }
       if (pl.isBot) {
-        var adjBest = botBestGigAdjust(p, step.mode, step.amount);
-        if (adjBest) adjustGig(p, adjBest.idx, adjBest.delta, p);
+        if (step.side === "rival") {
+          var rvIdx = 0;
+          ownGigs.forEach(function (g, i) { if (g.value > ownGigs[rvIdx].value) rvIdx = i; });
+          adjustGig(gigOwner, rvIdx, -step.amount, p);
+        } else {
+          var adjBest = botBestGigAdjust(p, step.mode, step.amount);
+          if (adjBest) adjustGig(p, adjBest.idx, adjBest.delta, p);
+        }
+        if (step.faceplate) faceplateDraw(p);
       } else {
         S.pending = { type: "gigAdjust", p: p, step: step };
       }
@@ -1170,15 +1366,37 @@ function playUnitFromTrash(p, uidCard) {
   var playText = triggerSegment(cardOf(inst), "Play");
   if (playText) resolveEffectText(playText, p, uidCard, cardOf(inst));
 }
-function onUnitSpent(p, inst) {
-  // Arasaka Emergency Radioport: quando l'host viene spent, Call gratis possibile.
-  if ((inst.gear || []).some(function (g) { return S.cards[g].n === "MS01-023"; })) {
-    maybeRadioport(p);
-  }
+function gearSpentTriggers(p, gear) {
+  var pl = S.players[p];
+  (gear || []).forEach(function (g) {
+    var gn = S.cards[g].n;
+    if (gn === "MS01-023") maybeRadioport(p);
+    else if (gn === "MS01-129") { drawCards(p, 1); log("NetWatch Netdriver: " + pname(p) + " pesca 1."); }
+    else if (gn === "MS01-130") {
+      var top = pl.deck[pl.deck.length - 1];
+      if (top) {
+        var tc = CARDS[S.cards[top].n];
+        if (pl.isBot) {
+          if ((tc.cost || 0) <= 1) { pl.deck.pop(); trashCard(p, top); log("Tetratronic Rippler: il bot manda nel trash la carta in cima."); }
+        } else {
+          log("Tetratronic Rippler: in cima al tuo deck c'è " + tc.name + " (resta lì; usa gli strumenti manuali per mandarla nel trash).");
+        }
+      }
+    } else if (gn === "MS01-064") {
+      S.queue.push({ kind: "gigAdjust", p: p, mode: "adjust", amount: 1,
+                     label: "Zetatech Faceplate: modifica un Gig di 1", faceplate: true });
+      processQueue();
+    }
+  });
 }
-function onLegendSpent(p, legend) {
-  if ((legend.gear || []).some(function (g) { return S.cards[g].n === "MS01-023"; })) {
-    maybeRadioport(p);
+function onUnitSpent(p, inst) { gearSpentTriggers(p, inst.gear); }
+function onLegendSpent(p, legend) { gearSpentTriggers(p, legend.gear); }
+function faceplateDraw(p) {
+  var vals = {};
+  S.players[p].gigs.forEach(function (g) { vals[g.value] = 1; });
+  if (Object.keys(vals).length >= 3) {
+    drawCards(p, 1);
+    log("Zetatech Faceplate: 3+ valori Gig diversi, " + pname(p) + " pesca 1.");
   }
 }
 function maybeRadioport(p) {
@@ -1265,13 +1483,15 @@ var SPECIFIC = {
               action: "defeat", label: "Carnage at the Colosseum: sconfiggi Unit rivale più debole di una tua Unit" }];
   },
   "MS01-032": function (p) { // Gunpoint Diplomacy
+    if (streetCred(p) >= streetCred(opp(p))) {
+      return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
+                action: "gunpointBoth", label: "Gunpoint Diplomacy: attacca ready e +3 potenza" }];
+    }
     return [{ kind: "choice", p: p, label: "Gunpoint Diplomacy: scegli un effetto", options: [
-      { label: "Una tua Unit può attaccare Unit ready questo turno", score: 1, steps: [
-        { kind: "target", p: p, filter: { side: "friendly", zone: "field" },
-          action: "attackReady", label: "Scegli la Unit" }] },
-      { label: "Una tua Unit +3 potenza questo turno", score: 2, steps: [
-        { kind: "target", p: p, filter: { side: "friendly", zone: "field" },
-          action: "tempPow", amount: 3, label: "Scegli la Unit (+3)" }] }
+      { label: "Può attaccare Unit ready", steps: [{ kind: "target", p: p,
+          filter: { side: "friendly", zone: "field" }, action: "attackReady", label: "Scegli la Unit" }] },
+      { label: "+3 potenza questo turno", steps: [{ kind: "target", p: p,
+          filter: { side: "friendly", zone: "field" }, action: "tempPow", amount: 3, label: "Scegli la Unit" }] }
     ]}];
   },
   "MS01-033": function (p) {
@@ -1373,7 +1593,7 @@ var SPECIFIC = {
   "MS01-102": function (p) {
     var n = S.players[p].legends.filter(function (l) { return l.faceUp && !l.removed; }).length;
     return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
-              action: "tempPow", amount: n, label: "Synapse Burnout: +" + n + " potenza a una tua Unit" }];
+              action: "fightBonus", amount: n, label: "Synapse Burnout: +" + n + " potenza in combattimento contro Unit" }];
   },
   "MS01-067": function (p) { // Cyberpsychosis
     return [{ kind: "cyberpsychosis", p: p }];
@@ -1428,7 +1648,71 @@ var SPECIFIC = {
     if (programs.length < 2) return [{ kind: "log", text: "Maman Brigitte: meno di 2 Program in mano." }];
     return [{ kind: "mamanBrigitte", p: p }];
   }
-  ,"MS01-108": function (p) { return [{ kind: "judySpend", p: p }]; }
+  ,"MS01-110": function (p) { // Wakako Okada {Call}
+    return [{ kind: "choice", p: p, label: "Wakako Okada: scegli", options: [
+      { label: "Unit rivale −2 potenza", steps: [{ kind: "target", p: p,
+          filter: { side: "rival", zone: "field" }, action: "tempPow", amount: -2, label: "Scegli la Unit rivale" }] },
+      { label: "Pesca 1", steps: [{ kind: "draw", p: p, n: 1 }] }
+    ]}];
+  }
+  ,"MS01-108": function (p, uidCard, text) {
+    if (/Trash the top/.test(text)) return [{ kind: "judySpend", p: p }];
+    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
+              action: "tempPow", amount: 1, label: "Judy Álvarez: +1 potenza a una tua Unit" }];
+  }
+  ,"MS01-036": function (p, uidCard, text) { // Dum Dum
+    if (/defeat a friendly Gear/.test(text)) return null; // parser/choice generico
+    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
+              action: "tempPowPerGear", label: "Dum Dum: +1 potenza per ogni Gear equipaggiata" }];
+  }
+  ,"MS01-071": function (p, uidCard, text) { // Goro Takemura Legend
+    if (/uses \{Blocker\}/.test(text)) return [{ kind: "log", text: "Goro: effetto Blocker/pesca non automatizzato in questo momento." }];
+    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field", maxCost: 4 },
+              action: "blockerTemp", amount: valuePairs(p) ? 1 : 0,
+              label: "Goro Takemura: {Blocker} a una tua Unit (costo ≤4)" + (valuePairs(p) ? " e +1 potenza (value-pair)" : "") }];
+  }
+  ,"MS01-126": function (p, uidCard, text) { // Rogue Unit {Quick}{Spend}
+    if (/loses power/.test(text))
+      return [{ kind: "target", p: p, filter: { side: "rival", zone: "field" },
+                action: "losePowerEqualSource", sourceUid: uidCard,
+                label: "Rogue Amendiares: Unit rivale perde potenza pari alla sua" }];
+    return null;
+  }
+  ,"MS01-003": function (p) { // Johnny Legend {Spend}
+    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
+              action: "johnnyLegendBuff", label: "Johnny: Unit attacca spent il turno in cui è giocata (+2 se ROCKER)" }];
+  }
+  ,"MS01-008": function (p) { // Chrome Fang {Play}
+    S.players[p].stealProtect = { untilTurn: S.players[p].turns + 1 };
+    return [{ kind: "log", text: "Chrome Fang: fino al tuo prossimo turno le Unit rivali non rubano tuoi Gig con valore superiore alla loro potenza." }];
+  }
+  ,"MS01-127": function (p) { // Westbrook Netrunner {Play}
+    S.players[p].legendStealProtect = { untilTurn: S.players[p].turns + 1 };
+    return [{ kind: "log", text: "Westbrook Netrunner: fino al tuo prossimo turno le Legend rivali non rubano tuoi Gig con valore inferiore alla loro potenza." }];
+  }
+  ,"MS01-048": function (p, uidCard, text) { // Jackie Ride or Die {Attack}/{Defeated}
+    if (/Draw 1 for each/.test(text)) {
+      var odd = S.players[p].gigs.filter(function (g) { return g.value % 2 === 1; }).length;
+      return odd ? [{ kind: "draw", p: p, n: odd }] : [{ kind: "log", text: "Jackie: nessun Gig dispari, non pesca." }];
+    }
+    var even = S.players[p].gigs.filter(function (g) { return g.value % 2 === 0; }).length;
+    return [{ kind: "selfTempPow", p: p, uid: uidCard, amount: 2 * even }];
+  }
+  ,"SD02-017": function (p, uidCard) { // Goro Takemura Unit {Attack}
+    var allUp = S.players[p].legends.every(function (l) { return l.faceUp || l.removed; });
+    return allUp ? [{ kind: "selfTempPow", p: p, uid: uidCard, amount: 5 }]
+      : [{ kind: "log", text: "Goro Takemura: non tutte le Legend sono scoperte, nessun +5." }];
+  }
+  ,"MS01-009": function (p, uidCard) { // El Sombrerón {Attack}
+    var maxGig = S.players[p].gigs.reduce(function (m, g) { return Math.max(m, g.value); }, 0);
+    if (!maxGig || availableEddies(p) < 2)
+      return [{ kind: "log", text: "El Sombrerón: nessun Gig o Eddies insufficienti per il +potenza." }];
+    return [{ kind: "choice", p: p, label: "El Sombrerón: paga 2 €$ per +" + maxGig + " potenza?", options: [
+      { label: "Paga 2 €$: +" + maxGig + " potenza", score: maxGig >= 6 ? 2 : 0,
+        steps: [{ kind: "payAndSelfTempPow", p: p, uid: uidCard, cost: 2, amount: maxGig }] },
+      { label: "Non pagare", score: 1, steps: [{ kind: "log", text: "El Sombrerón: non paghi." }] }
+    ]}];
+  }
   ,"MS01-106": function (p, uidCard, text) {
     if (/next Program/.test(text)) {
       S.players[p].programDiscount = S.players[p].gigs.filter(function (g) { return g.value === 1; }).length;
@@ -1481,6 +1765,12 @@ executeStep = function (step) {
     case "cyberpsychosis": {
       var equipped = pl.field.filter(function (f) { return (f.gear || []).length; });
       if (!equipped.length) { log("Cyberpsychosis: nessuna Unit equipaggiata."); break; }
+      if (!pl.isBot && equipped.length > 1) {
+        S.pending = { type: "target", p: p, step: { kind: "target", p: p,
+          filter: { side: "friendly", zone: "field", equipped: true },
+          action: "cyberTarget", label: "Cyberpsychosis: scegli la Unit equipaggiata (+3 per Gear)" } };
+        break;
+      }
       var best = equipped.slice().sort(function (a, b) { return b.gear.length - a.gear.length; })[0];
       best.tempPow = (best.tempPow || 0) + 3 * best.gear.length;
       best.cyberpsychosis = true;
@@ -1641,6 +1931,48 @@ applyTargetAction = function (step, cand) {
   if (inst && step.action === "adrenaline") {
     inst.lag = false; log(cardOf(inst).name + " guadagna Adrenaline questo turno."); return;
   }
+  if (inst && step.action === "tempPowPerGear") {
+    var amt = (inst.gear || []).length;
+    inst.tempPow = (inst.tempPow || 0) + amt;
+    log(cardOf(inst).name + " +" + amt + " potenza (1 per Gear) questo turno.");
+    return;
+  }
+  if (inst && step.action === "blockerTemp") {
+    inst.tempBlocker = true;
+    if (step.amount) inst.tempPow = (inst.tempPow || 0) + step.amount;
+    log(cardOf(inst).name + " guadagna {Blocker} questo turno" +
+        (step.amount ? " e +" + step.amount + " potenza" : "") + ".");
+    return;
+  }
+  if (inst && step.action === "losePowerEqualSource") {
+    var src = findField(step.p, step.sourceUid);
+    var amt2 = src ? powerOf(step.p, src) : 0;
+    inst.tempPow = (inst.tempPow || 0) - amt2;
+    log(cardOf(inst).name + " -" + amt2 + " potenza questo turno (ora " +
+        powerOf(cand.side, inst) + ").");
+    return;
+  }
+  if (inst && step.action === "johnnyLegendBuff") {
+    inst.canAttackUnitsLag = true;
+    if (/ROCKER/i.test(cardOf(inst).traits || "")) {
+      inst.tempPow = (inst.tempPow || 0) + 2;
+      log(cardOf(inst).name + " (ROCKER) +2 potenza e può attaccare Unit spent questo turno.");
+    } else log(cardOf(inst).name + " può attaccare Unit spent questo turno.");
+    return;
+  }
+  if (inst && step.action === "cyberTarget") {
+    var cg = (inst.gear || []).length;
+    inst.tempPow = (inst.tempPow || 0) + 3 * cg;
+    inst.cyberpsychosis = true;
+    log("Cyberpsychosis: " + cardOf(inst).name + " +" + (3 * cg) + " potenza (ora " +
+        powerOf(p, inst) + "⚔); sconfitta a fine turno se combatte o ruba.");
+    return;
+  }
+  if (inst && step.action === "gunpointBoth") {
+    inst.attackReady = true; inst.tempPow = (inst.tempPow || 0) + 3;
+    log(cardOf(inst).name + " può attaccare Unit ready e ha +3 potenza (ora " + powerOf(p, inst) + "⚔).");
+    return;
+  }
   if (inst && step.action === "attackReady") {
     inst.attackReady = true; log(cardOf(inst).name + " può attaccare Unit ready questo turno."); return;
   }
@@ -1664,6 +1996,10 @@ function playCost(p, card) {
   }
   if (card.n === "MS01-104" && S.players[opp(p)].gigs.length >= pl.gigs.length + 2) cost = 3;
   if (card.n === "MS01-134" && pl.fixer.length === 0) cost = 1;
+  if (card.n === "MS01-096") { // Zetatech Berserk: -1 per Legend scoperta, min 1
+    var fu = pl.legends.filter(function (l) { return l.faceUp && !l.removed; }).length;
+    cost = Math.max(1, cost - fu);
+  }
   if (card.type === "Program" && pl.programDiscount) {
     cost = Math.max(1, cost - pl.programDiscount);
   }
@@ -1679,7 +2015,7 @@ function startTurn(p) {
   pl.yorinobuDrew = false;
   pl.johnnyReadied = false;
   pl.appetite = false; pl.safetyOverride = false; pl.rebootOptics = false;
-  pl.stealMinus = 0; pl.goSoloDiscount = 0;
+  pl.stealMinus = 0; pl.goSoloDiscount = 0; pl.rogueEddiesUsed = false;
   log("— Turno " + pl.turns + " di " + pname(p) + " (Gig " + pl.gigs.length +
       "–" + S.players[opp(p)].gigs.length + ") —");
   if (pl.isBot) BOTSEQ = null;
@@ -1693,7 +2029,7 @@ function startTurn(p) {
   pl.field.forEach(function (f) {
     if (f.cantReadyUntil != null && f.cantReadyOwner != null &&
         S.players[f.cantReadyOwner].turns < f.cantReadyUntil) return;
-    f.spent = false; f.lag = false; f.tempPow = 0; f.fightBonus = 0;
+    f.spent = false; f.lag = false; f.tempPow = 0; f.fightBonus = 0; f.tempBlocker = false;
     f.attackReady = false; f.canAttackUnitsLag = false;
   });
   pl.eddies.forEach(function (e) { e.spent = false; });
@@ -1742,7 +2078,7 @@ function gainGig(p, die) {
   log(pname(p) + " guadagna un Gig d" + die + " (valore " + value + ", Street Cred " + streetCred(p) + ").");
   emitVis("gig", whoVerb(p, "Il bot guadagna", "Guadagni") + " un Gig d" + die +
     ": valore " + value + " (Street Cred " + streetCred(p) + ", Gig " +
-    pl.gigs.length + "/7).", null, null, "gigs-" + p, !isBotSide(p),
+    pl.gigs.length + " Gig; 7+ a inizio turno vince).", null, null, "gigs-" + p, !isBotSide(p),
     { die: die, value: value, side: p });
   S.phase = "main";
   checkOvertime();
@@ -1772,7 +2108,36 @@ function endTurn(p) {
     });
     if (readied) log("Saul Bright: " + readied + " Unit tornano ready.");
   }
-  pl.field.forEach(function (f) { f.tempPow = 0; f.fightBonus = 0; });
+  pl.legends.forEach(function (l) {
+    if (l.faceUp && !l.removed && !l.inField &&
+        (l.gear || []).some(function (g) { return S.cards[g].n === "MS01-095"; })) {
+      l.spent = false; log("Sandevistan: " + CARDS[l.n].name + " torna ready.");
+    }
+    if ((l.gear || []).some(function (g) { return S.cards[g].n === "MS01-128"; }) &&
+        CARDS[l.n].name.split(":")[0].trim() === "V") {
+      var rd = 0;
+      pl.eddies.forEach(function (e) { if (e.spent && rd < 2) { e.spent = false; rd++; } });
+      if (rd) log("Dying Night: " + rd + " Eddies tornano ready.");
+    }
+  });
+  pl.field.forEach(function (f) {
+    if ((f.gear || []).some(function (g) { return S.cards[g].n === "MS01-128"; }) &&
+        cardOf(f).name.split(":")[0].trim() === "V") {
+      var rd2 = 0;
+      pl.eddies.forEach(function (e) { if (e.spent && rd2 < 2) { e.spent = false; rd2++; } });
+      if (rd2) log("Dying Night: " + rd2 + " Eddies tornano ready.");
+    }
+  });
+  [0, 1].forEach(function (q) {
+    S.players[q].field.slice().forEach(function (f) {
+      if (q !== p && f.cyberpsychosis && f.foughtThisTurn) {
+        f.cyberpsychosis = false;
+        defeatUnit(q, f, "Cyberpsychosis");
+      }
+      f.foughtThisTurn = false;
+      f.tempPow = 0; f.fightBonus = 0; f.tempBlocker = false;
+    });
+  });
   saveSim();
   if (!S.over) startTurn(opp(p));
 }
@@ -1796,7 +2161,12 @@ function playCard(p, uidCard, equipTargetUid) {
   var card = CARDS[S.cards[uidCard].n];
   var cost = playCost(p, card);
   if (availableEddies(p) < cost) return "Eddies insufficienti (costo " + cost + ").";
-  if (card.type === "Gear" && !equipTargetUid) return "Scegli a chi equipaggiare.";
+  if (card.type === "Gear") {
+    if (!equipTargetUid) return "Scegli a chi equipaggiare.";
+    var hostCheck = findField(p, equipTargetUid) ||
+      pl.legends.filter(function (l) { return l.uid === equipTargetUid && l.faceUp && !l.removed; })[0];
+    if (!hostCheck) return "Puoi equipaggiare solo una tua Unit o una Legend scoperta.";
+  }
   payCost(p, cost);
   pl.hand = pl.hand.filter(function (x) { return x !== uidCard; });
   if (card.type === "Unit") {
@@ -1819,7 +2189,14 @@ function playCard(p, uidCard, equipTargetUid) {
     if (!host) { pl.hand.push(uidCard); return "Bersaglio Gear non valido."; }
     host.gear = host.gear || [];
     host.gear.push(uidCard);
-    log(pname(p) + " equipaggia " + card.name + " a " + CARDS[host.n].name + ".");
+    if (card.n === "MS01-059" && host.lag &&
+        S.players[opp(p)].gigs.length >= pl.gigs.length + 2) {
+      host.lag = false;
+      log("Adrenaline Converter: " + CARDS[host.n].name + " guadagna Adrenaline (niente Lag).");
+    }
+    var hostField = findField(p, host.uid);
+    log(pname(p) + " equipaggia " + card.name + " (+" + (card.power || 0) + "⚔) a " +
+      CARDS[host.n].name + (hostField ? ": potenza ora " + powerOf(p, hostField) + "⚔." : "."));
     emitVis("equip", whoVerb(p, "Il bot equipaggia ", "Equipaggi ") + card.name + " a " +
       CARDS[host.n].name + ".", uidCard, equipTargetUid, null, !isBotSide(p));
   } else if (card.type === "Program") {
@@ -1829,6 +2206,14 @@ function playCard(p, uidCard, equipTargetUid) {
       card.name + " (" + cost + " €$).", uidCard, null, null, !isBotSide(p));
     trashCard(p, uidCard);
     resolveEffectText(programText(card), p, uidCard, card);
+    // Judy Álvarez scoperta: quando giochi un Program BRAINDANCE, +1 a una Unit.
+    if (/BRAINDANCE/i.test(card.traits || "") &&
+        pl.legends.some(function (l) { return l.n === "MS01-108" && l.faceUp && !l.removed; }) &&
+        pl.field.length && !S.pending) {
+      S.queue.push({ kind: "target", p: p, filter: { side: "friendly", zone: "field" },
+                     action: "tempPow", amount: 1, label: "Judy Álvarez: +1 potenza a una tua Unit" });
+      processQueue();
+    }
   }
   saveSim(); renderSim();
   return null;
@@ -1898,8 +2283,11 @@ function spendAbility(p, uidCard) {
   var card = CARDS[S.cards[uidCard].n];
   var text = triggerSegment(card, "Spend");
   if (!text) return "Nessuna abilità Spend.";
-  var costMatch = (card.effect || "").match(/(\d+) €\$, \{Spend\}/);
+  var costMatch = (card.effect || "").match(/(\d+)\s*€\$,\s*\{Spend\}/);
   var cost = costMatch ? +costMatch[1] : 0;
+  if (card.n === "MS01-003") {
+    cost = Math.max(0, cost - pl.gigs.filter(function (g) { return g.value >= 8; }).length);
+  }
   if (card.n === "MS01-093") {
     var owT = S.players[opp(p)].field.filter(function (f) { return f.spent; });
     var owOk = owT.some(function (t) {
@@ -1970,6 +2358,22 @@ function declareAttack(p, attackerUid, targetUid) {
     attackerUid, targetUid, targetUid ? null : "gigs-1", true);
   var atkText = triggerSegment(cardOf(atk), "Attack");
   if (atkText) resolveEffectText(atkText, p, attackerUid, cardOf(atk));
+  if (atk.n === "MS01-019" && powerOf(p, atk, { attacking: true }) >= 5) {
+    drawCards(p, 1);
+    log("Swordwise Huscle: potenza 5+, " + pname(p) + " pesca 1.");
+  }
+  (atk.gear || []).forEach(function (g) {
+    var gn = S.cards[g].n;
+    if (gn === "MS01-061") { // Kiroshi Optics
+      var fd = pl.legends.filter(function (l) { return !l.faceUp && !l.removed; })[0];
+      if (fd && !pl.isBot) log("Kiroshi Optics: una tua Legend coperta è " + CARDS[fd.n].name + ".");
+      else if (fd) log("Kiroshi Optics: il bot guarda una sua Legend coperta.");
+    } else if (gn === "MS01-128") { // Dying Night {Attack}
+      S.queue.push({ kind: "gigAdjust", p: p, side: "rival", mode: "decrease", amount: 2,
+                     label: "Dying Night: diminuisci un Gig del rivale fino a 2" });
+    }
+  });
+  if (S.queue.length && !S.pending) processQueue();
   if (S.pending) { S.attack.waitingEffect = true; saveSim(); renderSim(); return null; }
   reactionWindow();
   saveSim(); renderSim();
@@ -1980,13 +2384,14 @@ function reactionWindow() {
   if (!atk) return;
   var defender = opp(atk.p);
   if (S.players[defender].isBot) {
-    if (typeof window !== "undefined" && !VIS.skipping) {
-      VIS.reactionStage = 0;
-      scheduleBot();
-    } else {
-      botReact(defender);
-      resolveAttack();
-    }
+    /* RISOLUZIONE IMMEDIATA: reazione del bot, combattimento, sconfitte
+       (Unit nel Trash subito) e furto Gig avvengono ADESSO, nella stessa
+       azione. L'animazione è solo presentazione di uno stato già
+       committato: non deve mai rimandare la risoluzione a dopo, né
+       essere bloccata da Pausa/coda eventi. */
+    VIS.reactionStage = null;
+    botReact(defender);
+    if (S.attack) resolveAttack();
   } else {
     S.pending = { type: "reaction", p: defender };
   }
@@ -2005,8 +2410,8 @@ function resolveAttack() {
     var target = findField(d, targetUid);
     if (!target) { log("Il bersaglio non è più in campo."); afterAttack(p); return; }
     target.foughtThisTurn = true;
-    var aPow = powerOf(p, attacker, { attacking: true, vsLegend: !!target.isLegend });
-    var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend });
+    var aPow = powerOf(p, attacker, { attacking: true, vsLegend: !!target.isLegend, fightingUnit: !target.isLegend });
+    var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend, fightingUnit: !attacker.isLegend });
     // Johnny Silverhand vince contro CORPO
     var johnnyWins = attacker.n === "MS01-011" && /CORPO/i.test(cardOf(target).traits || "");
     var targetJohnnyWins = target.n === "MS01-011" && /CORPO/i.test(cardOf(attacker).traits || "");
@@ -3262,6 +3667,22 @@ var SIM_CSS = [
 "#view-sim .sim-modal .box h3{color:var(--cp-green);font-size:22px;margin-top:0}",
 "#view-sim .sim-modal .sim-actions{justify-content:center}",
 "#view-sim .sim-modal .btn{min-width:190px;min-height:58px;font-size:17px;border-radius:14px}",
+/* Barra decisionale integrata nel layout: il campo si restringe ma resta
+   SEMPRE visibile (mai popup a tutto schermo durante le decisioni) */
+"#view-sim .sim-decisionbar{flex:0 0 auto;max-height:32dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:rgba(3,14,8,.97);border:2px solid var(--cp-green);border-radius:14px;padding:7px 10px;margin:2px 0;color:#eef9ff;box-shadow:0 -6px 24px rgba(0,0,0,.55)}",
+"#view-sim .sim-decisionbar h3{margin:0 0 3px;font-size:16px;color:var(--cp-green)}",
+"#view-sim .sim-decisionbar p{margin:2px 0 6px;font-size:13px;line-height:1.3}",
+"#view-sim .sim-decisionbar .sim-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
+"#view-sim .sim-decisionbar .btn{min-height:44px;padding:6px 12px;font-size:14px;flex:1 1 auto}",
+"#view-sim .sim-decisionbar .btn.primary{background:rgba(20,46,10,.95);color:var(--cp-green);border-color:var(--cp-green)}",
+"#view-sim .sim-card.can-block{border-color:var(--cp-green);box-shadow:0 0 0 3px rgba(141,255,46,.9),0 0 26px rgba(141,255,46,.75);cursor:pointer}",
+"#view-sim .sim-card .blocktag{position:absolute;left:2px;right:2px;bottom:2px;z-index:4;background:rgba(3,20,8,.92);border:1.5px solid var(--cp-green);color:var(--cp-green);font-weight:900;font-size:10px;letter-spacing:.06em;text-align:center;padding:2px 0;border-radius:5px}",
+/* Badge potenza effettiva: sempre visibile su Unit/Legend/Gear */
+"#view-sim .sim-card .powbadge{position:absolute;top:5px;right:5px;z-index:3;background:#0a2438;border:2px solid var(--cp-cyan);color:#fff;font-weight:900;padding:1px 6px;font-size:14px;border-radius:999px;line-height:1.25;text-shadow:0 1px 2px #000}",
+"#view-sim .sim-card .powbadge.buffed{border-color:var(--cp-green);color:var(--cp-green)}",
+"#view-sim .sim-card .powbadge.nerfed{border-color:var(--cp-magenta);color:#ff7aa5}",
+"#view-sim .sim-stage .sim-card .powbadge{font-size:12px;padding:0 5px;top:3px;right:3px}",
+"#view-sim .sim-stage .sim-card .gearmeta{bottom:16px}",
 "#view-sim .sim-zoom img{width:min(72vw,420px);display:block;margin:0 auto;border-radius:12px}",
 "#view-sim select,#view-sim textarea{width:100%;padding:12px;background:#04101d;color:#fff;border:1px solid rgba(55,200,232,.5);border-radius:10px;margin:4px 0 10px;font-size:16px}",
 "#view-sim .sim-progress{height:14px;background:#10283c;border:1px solid rgba(55,200,232,.5);border-radius:8px;margin:8px 0;overflow:hidden}",
@@ -3433,14 +3854,43 @@ function tileHtml(p, inst, opts) {
   opts = opts || {};
   var c = cardOf(inst);
   var img = cardImgUrl(c);
-  var pow = (c.type === "Unit" || inst.isLegend) ? powerOf(p, inst) : c.power;
+  /* Potenza effettiva SEMPRE visibile: in campo/Legends area include Gear
+     e modificatori; in mano/trash mostra la potenza stampata (Gear: +N). */
+  var inPlay = !!findField(p, inst.uid) ||
+    S.players[p].legends.some(function (l) { return l.uid === inst.uid && l.faceUp && !l.removed; });
+  var pow = null, powBadge = "";
+  if (c.type === "Unit" || c.type === "Legend") {
+    if (inPlay) {
+      var bd = powerBreakdown(p, inst);
+      pow = bd.total;
+      var bonus = bd.total - bd.base;
+      powBadge = '<span class="powbadge' + (bonus > 0 ? " buffed" : bonus < 0 ? " nerfed" : "") +
+        '" title="Potenza ' + bd.total + " = base " + bd.base +
+        (bd.gear ? " + Gear " + bd.gear : "") +
+        (bd.other ? (bd.other > 0 ? " + effetti " : " − effetti ") + Math.abs(bd.other) : "") +
+        '">' + bd.total + "⚔" + (bonus ? " (" + (bonus > 0 ? "+" : "") + bonus + ")" : "") + "</span>";
+    } else if (c.power != null) {
+      pow = c.power;
+      powBadge = '<span class="powbadge" title="Potenza stampata">' + c.power + "⚔</span>";
+    }
+  } else if (c.type === "Gear" && c.power != null) {
+    pow = c.power;
+    powBadge = '<span class="powbadge" title="Bonus potenza del Gear">+' + c.power + "⚔</span>";
+  }
+  var canBlock = !!(S.pending && S.pending.type === "reaction" && p === 0 &&
+    !inst.spent && findField(0, inst.uid) && hasKeyword(inst, "Blocker"));
   return '<button type="button" class="sim-card' + (opts.big ? " big" : "") +
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
+    (canBlock ? " can-block" : "") +
     (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
     (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
-    '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '">' +
+    '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '"' +
+    (canBlock ? ' data-sim-block="' + inst.uid + '" aria-label="Blocca con ' +
+      escHtml(c.name) + " (" + pow + '⚔)"' : "") + ">" +
     (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
+    powBadge +
+    (canBlock ? '<span class="blocktag">TOCCA PER BLOCCARE</span>' : "") +
     (inst.spent ? '<span class="spenttag">SPENT</span>' : "") +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
     '<div class="nm">' + escHtml(c.name) + "</div>" +
@@ -3450,7 +3900,8 @@ function tileHtml(p, inst, opts) {
     (inst.spent ? " · spent" : "") + (inst.lag ? " · Lag" : "") + "</div>" +
     cardTextHtml(c, pow) +
     ((inst.gear || []).length ? '<div class="meta gearmeta">⚙ ' + inst.gear.map(function (g) {
-      return escHtml(CARDS[S.cards[g].n].name.split(":")[0]);
+      var gc = CARDS[S.cards[g].n];
+      return escHtml(gc.name.split(":")[0]) + " +" + (gc.power || 0) + "⚔";
     }).join(", ") + "</div>" : "") +
     "</button>";
 }
@@ -3490,7 +3941,8 @@ function legendTileHtml(p, leg) {
       '<div class="nm">Legend coperta</div><div class="meta">' +
       (leg.spent ? "spent" : "ready") + "</div></button>";
   }
-  var inst = findField(p, leg.uid) || { uid: leg.uid, n: leg.n, spent: leg.spent, gear: leg.gear || [] };
+  var inst = findField(p, leg.uid) ||
+    { uid: leg.uid, n: leg.n, spent: leg.spent, gear: leg.gear || [], isLegend: true };
   return tileHtml(p, inst);
 }
 function gigsHtml(p) {
@@ -3525,7 +3977,7 @@ function sideHtml(p) {
       '<div class="sim-dice">' + fixerDiceHtml(p) + "</div>" +
     "</div>" +
     '<div class="sim-fieldzone" data-zone="field-' + p + '">' +
-      '<div class="sim-gigbar"><span class="sim-gigcount">' + pl.gigs.length + "/7<small>Gig</small></span>" +
+      '<div class="sim-gigbar"><span class="sim-gigcount" title="Nessun limite: si vince iniziando il turno con 7 o più Gig">' + pl.gigs.length + "<small>Gig · 7 vince</small></span>" +
       '<div class="sim-row' + (VIS.current && VIS.current.zone === "gigs-" + p ? " vis-zone" : "") +
       '" data-zone="gigs-' + p + '">' + gigsHtml(p) + "</div></div>" +
       '<div class="sim-fieldrow">' +
@@ -3591,7 +4043,8 @@ function firstRollHtml(pend) {
   }
   return inner;
 }
-function pendingHtml() {
+var MODAL_PENDING = { firstChoice: 1, firstBotChoice: 1, mulligan: 1, gigChoice: 1 };
+function pendingInner() {
   var pend = S.pending;
   if (!pend) return "";
   var inner = "";
@@ -3638,8 +4091,9 @@ function pendingHtml() {
   } else if (pend.type === "reaction") {
     inner = reactionHtml();
   } else if (pend.type === "gigAdjust") {
-    inner = "<h3>" + escHtml(pend.step.label) + "</h3><p>Scegli il Gig e la variazione.</p>" +
-      S.players[0].gigs.map(function (g, i) {
+    inner = "<h3>" + escHtml(pend.step.label) + "</h3><p>Scegli il Gig " +
+      (pend.step.side === "rival" ? "del bot " : "") + "e la variazione.</p>" +
+      S.players[pend.step.side === "rival" ? 1 : 0].gigs.map(function (g, i) {
         return '<div class="sim-actions"><span class="sim-gig">' + g.value + "<small>d" + g.die + "</small></span>" +
           [-pend.step.amount, -1, 0, 1, pend.step.amount].filter(function (v, j, a) {
             return a.indexOf(v) === j;
@@ -3659,6 +4113,20 @@ function pendingHtml() {
             return '<button class="btn" data-sim-act="setgig" data-i="' + i + '" data-v="' + v + '">→ ' + v + "</button>";
           }).join("") + "</div>";
       }).join("");
+  } else if (pend.type === "stealChoice") {
+    var rvGigs = S.players[1].gigs;
+    var atkInst = pend.attackerUid ? findField(0, pend.attackerUid) : null;
+    var eligible = stealEligibleIdx(0, atkInst, { gorillaExtra: pend.gorillaExtra });
+    inner = "<h3>Scegli " + (pend.total > 1 ? "i Gig da rubare" : "il Gig da rubare") +
+      (pend.total > 1 ? " (" + (pend.total - pend.remaining + 1) + " di " + pend.total + ")" : "") +
+      "</h3><p>Scegli tu, attaccante: il Gig passa subito a te e la Street Cred si aggiorna immediatamente. " +
+      "Tu " + S.players[0].gigs.length + " Gig (SC " + streetCred(0) + ") · Bot " +
+      rvGigs.length + " Gig (SC " + streetCred(1) + ").</p>" +
+      '<div class="sim-actions">' + rvGigs.map(function (g, i) {
+        var ok = eligible.indexOf(i) >= 0;
+        return '<button class="btn' + (ok ? " primary" : "") + '" data-sim-act="steal-pick" data-i="' + i + '"' +
+          (ok ? "" : " disabled") + ">Ruba d" + g.die + " = " + g.value + "</button>";
+      }).join("") + "</div>";
   } else if (pend.type === "swapGigs") {
     inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello rivale da prendere.</p>" +
       '<div class="sim-label">Tuoi</div><div class="sim-actions">' +
@@ -3669,16 +4137,38 @@ function pendingHtml() {
         return '<button class="btn" data-sim-act="swap-theirs" data-i="' + i + '">d' + g.die + " = " + g.value + "</button>";
       }).join("") + "</div>";
   }
-  return '<div class="sim-modal"><div class="box">' + inner + "</div></div>";
+  return inner;
+}
+/* Solo setup/mulligan/Gig di inizio turno usano il modale. Tutte le
+   decisioni in partita (reazione, bersagli, scelte, furto Gig, manuale)
+   vanno nella barra integrata: campo sempre visibile. */
+function pendingHtml() {
+  var pend = S.pending;
+  if (!pend || !MODAL_PENDING[pend.type]) return "";
+  return '<div class="sim-modal"><div class="box">' + pendingInner() + "</div></div>";
+}
+function decisionBarHtml() {
+  var pend = S.pending;
+  if (!pend || MODAL_PENDING[pend.type]) return "";
+  return '<div class="sim-decisionbar" role="dialog" aria-label="Decisione: campo visibile sopra">' +
+    pendingInner() + "</div>";
 }
 function reactionHtml() {
   var atk = S.attack;
   var attacker = findField(atk.p, atk.attackerUid);
   var pl = S.players[0];
-  var html = "<h3>Il bot attacca!</h3><p>" + escHtml(cardOf(attacker).name) + " (" +
-    powerOf(atk.p, attacker, { attacking: true }) + "⚔) attacca " +
-    (atk.targetUid ? escHtml(cardOf(findField(0, atk.targetUid)).name) : "i tuoi Gig") +
-    ". Puoi reagire:</p>";
+  var aPowR = powerOf(atk.p, attacker, { attacking: true });
+  var tgtR = atk.targetUid ? findField(0, atk.targetUid) : null;
+  var stealN = tgtR ? 0 : Math.max(0, (aPowR === 0 ? 0 : 1 + Math.floor(aPowR / 10)) -
+    (pl.stealMinus || 0));
+  var html = "<h3>Il bot attacca — campo visibile sopra, decidi tu</h3><p><b>" +
+    escHtml(cardOf(attacker).name) + " " + aPowR + "⚔</b> attacca " +
+    (tgtR ? "<b>" + escHtml(cardOf(tgtR).name) + " " +
+      powerOf(0, tgtR, { vsLegend: !!attacker.isLegend, fightingUnit: !attacker.isLegend }) + "⚔</b>"
+      : "<b>i tuoi Gig</b>: se passa ruba " + stealN + " Gig (tu " + pl.gigs.length +
+        " Gig SC " + streetCred(0) + " · bot " + S.players[1].gigs.length +
+        " Gig SC " + streetCred(1) + ")") +
+    ". Tocca un Blocker evidenziato sul campo, oppure:</p>";
   var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
   if (blockers.length) {
     html += '<div class="sim-label">Blocker</div><div class="sim-actions">' +
@@ -3708,7 +4198,8 @@ function reactionHtml() {
       availableEddies(0) >= 1) {
     html += '<div class="sim-actions"><button class="btn" data-sim-act="call-react">Chiama una Legend (1 €$)</button></div>';
   }
-  html += '<div class="sim-actions"><button class="btn primary" data-sim-act="no-react">Nessuna reazione</button></div>';
+  html += '<div class="sim-actions"><button class="btn primary" data-sim-act="no-react">' +
+    (tgtR ? "Non reagire / lascia risolvere" : "Non bloccare / lascia passare") + "</button></div>";
   return html;
 }
 function manualToolsHtml() {
@@ -3826,6 +4317,7 @@ function boardHtml() {
       '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi strumenti">✕</button></div>' +
       manualToolsHtml() + "</div>";
   }
+  html += decisionBarHtml();
   html += '<div class="sim-actionbar">' +
     '<span class="matchup"><b>' + escHtml(S.youDeckName) + "</b> vs <b>" +
     escHtml(S.botDeckName) + "</b>" +
@@ -4238,6 +4730,11 @@ function handleSimClick(ev) {
   if (VIS.dieTimer) { clearInterval(VIS.dieTimer); VIS.dieTimer = null; }
   var actEl = ev.target.closest("[data-sim-act]");
   var cardEl = ev.target.closest("[data-sim-card],[data-sim-legend]");
+  var blockEl = ev.target.closest("[data-sim-block]");
+  if (blockEl && S && S.pending && S.pending.type === "reaction") {
+    handleAction("block", { dataset: { uid: blockEl.dataset.simBlock } });
+    return;
+  }
   if (actEl) {
     var act = actEl.dataset.simAct;
     var beforeClick = captureRects();
@@ -4406,8 +4903,8 @@ function handleAction(act, el) {
   if (act === "gigadj") {
     var step = S.pending.step;
     S.pending = null;
-    adjustGig(0, +el.dataset.i, +el.dataset.v, 0);
-    if (step && step.label && /Trust No One/.test(step.label)) { /* draw gestito in coda */ }
+    adjustGig(step && step.side === "rival" ? 1 : 0, +el.dataset.i, +el.dataset.v, 0);
+    if (step && step.faceplate) faceplateDraw(0);
     afterPending();
     return;
   }
@@ -4436,6 +4933,7 @@ function handleAction(act, el) {
     } else renderSim();
     return;
   }
+  if (act === "steal-pick") { resolveStealChoice(+el.dataset.i); return; }
   if (act === "block") {
     var blocker = findField(0, el.dataset.uid);
     blocker.spent = true;
@@ -4519,7 +5017,11 @@ function manualTool(act) {
     if (wasManual) S.pending = { type: "manual", p: 0, step: manualStep };
   }
   if (act === "tool-draw") { drawCards(0, 1); log("Strumento manuale: pesci 1."); reopen(); renderSim(); return; }
-  if (act === "tool-steal") { stealGigs(0, 1, null); reopen(); renderSim(); return; }
+  if (act === "tool-steal") {
+    stealGigs(0, 1, null, { afterManual: wasManual ? { type: "manual", p: 0, step: manualStep } : null });
+    if (!S.pending) reopen();
+    renderSim(); return;
+  }
   if (act === "tool-discard") {
     S.pending = { type: "pickCard", p: 0, label: "Scarta 1 carta",
       options: S.players[0].hand.map(function (id) {
@@ -4542,7 +5044,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v26";
+var SIM_CACHE = "cyberpunk-tcg-v27";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -4665,7 +5167,9 @@ if (typeof module !== "undefined" && module.exports) {
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,
     triggerSegment: triggerSegment, SPECIFIC: SPECIFIC,
-    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerOf: powerOf, streetCred: streetCred, tileHtml: tileHtml, cardTextHtml: cardTextHtml, pendingHtml: pendingHtml, decisionBarHtml: decisionBarHtml, pendingInner: pendingInner,
+    stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, gearPower: gearPower,
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();
