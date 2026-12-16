@@ -4569,6 +4569,17 @@ function deckOptionsHtml(selected) {
         return '<option value="arch:' + i + ":" + vi + '">' + escHtml(v.title) + "</option>";
       }).join("") + "</optgroup>";
   });
+  META_ARCH.forEach(function (arch, i) {
+    var codes = arch.legends.map(function (l) { return l.n; });
+    var isGRR = codes.indexOf("MS01-001") >= 0 && codes.indexOf("MS01-074") >= 0 &&
+                codes.indexOf("MS01-005A") >= 0;
+    if (!isGRR || !arch.variants) return;
+    html += '<optgroup label="Varianti GRR Adam/Padre/V (reale Chicago #20 ohN + ricostruite)">' +
+      arch.variants.map(function (v, vi) {
+        return '<option value="arch:' + i + ":" + vi + '">GRR Adam/Padre/V — ' +
+          escHtml(v.title) + "</option>";
+      }).join("") + "</optgroup>";
+  });
   return html;
 }
 function resolveDeckChoice(value) {
@@ -4588,6 +4599,7 @@ function setupHtml() {
     "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; GGR usa di default la " +
     "<b>lista reale Chicago #7 di Cer0</b> (database ufficiale Tournament Decks su cyberpunktcg.com; " +
     "#9/#10 reali e variante guida Chippin Cards selezionabili tra le varianti GGR); " +
+    "per GRR Adam/Padre/V è selezionabile la <b>lista reale Chicago #20 di ohN</b> tra le varianti GRR; " +
     "le altre liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
@@ -5409,7 +5421,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v29";
+var SIM_CACHE = "cyberpunk-tcg-v30";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
