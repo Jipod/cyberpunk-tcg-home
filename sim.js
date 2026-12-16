@@ -534,6 +534,7 @@ function targetCandidates(p, filter) {
     if (filter.zone === "field") {
       pl.field.forEach(function (f) {
         var c = cardOf(f);
+        if (filter.excludeUid && f.uid === filter.excludeUid) return;
         if (filter.maxPower != null && powerOf(side, f) > filter.maxPower) return;
         if (filter.maxCost != null && (c.cost || 0) > filter.maxCost) return;
         if (filter.spentOnly && !f.spent) return;
@@ -1732,9 +1733,9 @@ var SPECIFIC = {
     if (!steps.length) steps.push({ kind: "log", text: "Sandayu Oda: nessuna value-pair, nessuno spend." });
     return steps;
   },
-  "MS01-091": function (p) {
-    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field", maxCost: 5 },
-              action: "adrenaline", label: "Valentino Street Racer: dai Adrenaline a una tua Unit (costo ≤5)" }];
+  "MS01-091": function (p, sourceUid) { // Valentino: "another friendly Unit" — mai se stesso
+    return [{ kind: "target", p: p, filter: { side: "friendly", zone: "field", maxCost: 5, excludeUid: sourceUid },
+              action: "adrenaline", label: "Valentino Street Racer: dai Adrenaline a un'altra tua Unit (costo ≤5)" }];
   },
   "MS01-029": function (p) { // Bonnie and Clyde
     var steps = [{ kind: "target", p: p, filter: { side: "rival", zone: "field", maxPower: 4 },
@@ -2890,11 +2891,13 @@ function botProgramScore(p, c, postCombat) {
              (readyThreats.length >= 2 ? 6 : 0) + myAttackers * 2.5 +
              (botIsGGR(p) && pl.field.length > rv.field.length ? 3 : 0);
     }
-    case "MS01-068": { // Live with the Aftermath
-      if (!rv.field.length || !pl.field.length) return -99;
+    case "MS01-068": { // Live with the Aftermath: giocabile anche con un campo vuoto (FAQ)
+      if (!rv.field.length) return -99; // sconfiggerebbe solo una propria Unit
+      // Il rivale sceglie la propria Unit da sconfiggere: sacrificherà la più debole.
+      var theirWeak = Math.min.apply(null, rv.field.map(function (f) { return botUnitThreat(opp(p), f); }));
+      if (!pl.field.length) return theirWeak * 0.9 - cost * 0.5 + 3; // rimozione a senso unico
       var myWeak = Math.min.apply(null, pl.field.map(function (f) { return botUnitThreat(p, f); }));
-      var theirBest = Math.max.apply(null, rv.field.map(function (f) { return botUnitThreat(opp(p), f); }));
-      return (theirBest - myWeak) * 0.9 - cost * 0.5 + (rv.field.length > pl.field.length ? 3 : -3);
+      return (theirWeak - myWeak) * 0.9 - cost * 0.5 + (rv.field.length > pl.field.length ? 3 : -3);
     }
     case "MS01-133": { // Les Élémens: bottom-deck la più debole
       if (!rv.field.length) return -99;
@@ -5421,7 +5424,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v30";
+var SIM_CACHE = "cyberpunk-tcg-v31";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
