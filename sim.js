@@ -3088,8 +3088,8 @@ function archetypeDeck(arch, variantIdx) {
                   archCodes.indexOf("MS01-074") >= 0 &&
                   archCodes.indexOf("MS01-005A") >= 0;
   if (variantIdx == null && isGGRArch && arch.variants) {
-    /* Default GGR: lista reale Top 16 Chicago #7 Cer0 (Choom.gg/Melee,
-       community non ufficiale). La variante guida Chippin Cards resta
+    /* Default GGR: lista reale Top 16 Chicago #7 Cer0 (database ufficiale
+       Tournament Decks su cyberpunktcg.com, recap WeirdCo 15/12/2026). La variante guida Chippin Cards resta
        selezionabile esplicitamente come variante (kind "guide"). */
     var realIdx = -1;
     arch.variants.forEach(function (v, i) { if (realIdx < 0 && v.kind === "real") realIdx = i; });
@@ -3733,7 +3733,7 @@ function deckOptionsHtml(selected) {
       return '<option value="saved:' + i + '">' + escHtml(d.name) + "</option>";
     }).join("") + "</optgroup>";
   }
-  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, GGR reale #7 Choom/Melee, altri ricostruiti)">' +
+  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, GGR reale #7 ufficiale, altri ricostruiti)">' +
     META_ARCH.map(function (arch, i) {
       var spec = archetypeDeck(arch);
       return '<option value="arch:' + i + '">' + escHtml(spec.name) + " · " +
@@ -3765,7 +3765,7 @@ function setupHtml() {
     "effetti automatizzati per le carte degli archetipi GGR/RRG e dei principali mazzi meta; " +
     "gli effetti rari non automatizzati vengono segnalati e risolti con gli strumenti manuali. " +
     "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; GGR usa di default la " +
-    "<b>lista reale Chicago #7 di Cer0</b> (Choom.gg/Melee, tracker community non ufficiale; " +
+    "<b>lista reale Chicago #7 di Cer0</b> (database ufficiale Tournament Decks su cyberpunktcg.com; " +
     "#9/#10 reali e variante guida Chippin Cards selezionabili tra le varianti GGR); " +
     "le altre liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +

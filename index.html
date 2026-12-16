@@ -1341,7 +1341,7 @@ function renderMeta() {
       (a.official ? '<br><b>Lista ufficiale</b> ' + a.official.place + '° posto: ' + esc(a.official.player) +
         ' (40+7, fonte account ufficiale Cyberpunk TCG)'
         : (a.variants && a.variants[0] && a.variants[0].kind === "real")
-          ? '<br><b>Lista reale Top 16 Chicago</b> (40+7, Choom.gg/Melee — community, non ufficiale): ' +
+          ? '<br><b>Lista reale Top 16 Chicago</b> (40+7, database ufficiale Tournament Decks su cyberpunktcg.com): ' +
             esc(a.variants[0].title.replace(/^Più rappresentativa — /, ""))
           : '<br>Preset ricostruito dalle statistiche (non lista ufficiale)') +
       '</p><p class="small muted">Carte più giocate: ' + core.map(function (e) {
