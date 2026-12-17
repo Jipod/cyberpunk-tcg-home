@@ -642,6 +642,12 @@ function botProfile(p) {
     return { name: "V Corporate/River", aggro: 0.65, control: 0.65, gear: 0.8, gig: 0.6, program: 0.65 };
   return { name: "generico", aggro: 0.6, control: 0.6, gear: 0.6, gig: 0.6, program: 0.55 };
 }
+/* Livello bot: "pro" (default, linee Chicago/anti-GGR) o "classic"
+   (euristica v31, per allenamento graduale e confronto A/B). */
+function botPro(p) { return !(S && S.players[p] && S.players[p].botClassic); }
+function botOvertimeNow() {
+  return S && S.players[0].turns >= 7 && S.players[1].turns >= 7;
+}
 function botIsGGR(p) {
   var codes = S.players[p].legends.map(function (l) { return l.n; });
   return codes.indexOf("MS01-073") >= 0 && codes.indexOf("MS01-074") >= 0 &&
@@ -829,6 +835,14 @@ function botGigUtility(p, gigs) {
   gigs.forEach(function (g) { counts[g.value] = (counts[g.value] || 0) + 1; vals.push(g.value); });
   var pairs = Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).length;
   var v = gigs.length * 20 + vals.reduce(function (a, b) { return a + b; }, 0) * 0.32;
+  if (botPro(p) && !botLegendColors(p).includes("blue")) {
+    /* Soglie non lineari: il 6° Gig minaccia, il 7° chiude (overtime:
+       chiude subito). Un umano forte prezza le soglie, non i Gig medi. */
+    if (gigs.length >= 7) v += 55;
+    else if (gigs.length === 6) v += 17;
+    else if (gigs.length === 5) v += 6;
+    if (botOvertimeNow() && gigs.length >= 6) v += 25;
+  }
   v += pairs * (4 + prof.gig * 5);
   if (vals.indexOf(1) >= 0) v += prof.program > 0.7 ? 11 : 2.5;
   if (vals.some(function (x) { return x >= 8; })) v += 3;
@@ -1183,11 +1197,27 @@ function botStealGain(p, idx, remaining) {
   var rivalAfter = rv.gigs.filter(function (x, k) { return k !== idx; });
   var gain = botGigUtility(p, mineAfter) - botGigUtility(p, S.players[p].gigs) +
     (botGigUtility(opp(p), rv.gigs) - botGigUtility(opp(p), rivalAfter)) * 0.9;
+  if (botPro(p)) {
+    /* Negare il min Gig/d4 a BBG spegne Pyramid/Alt/Chrome: spesso vale
+       più di un Gig alto. Negare coppia avversaria e Gig 8+ a GRR. */
+    if (g.die === 4 && g.value <= 2 && botRivalBlue(p)) gain += 8;
+    if (g.value >= 8 && botLegendColors(opp(p)).indexOf("red") >= 0) gain += 3;
+    var rvCounts = {};
+    rv.gigs.forEach(function (x) { rvCounts[x.value] = (rvCounts[x.value] || 0) + 1; });
+    if (rvCounts[g.value] >= 2) gain += 3.5; // rompe coppia Pepe/Hanako
+  }
   var attackerProbe = { uid: "__probe__" };
   if (altCanPrevent(p, attackerProbe, g)) {
-    var discardUid = botAltPreventDecision(p, g, remaining);
-    if (discardUid)
-      gain = botAltDiscardValue(opp(p), discardUid) * 0.75 + 1;
+    if (botPro(p) && !S.players[opp(p)].isBot) {
+      /* Contro l'umano il bot NON legge la mano: stima probabilistica
+         della prevenzione Alt in base alle carte in mano. */
+      var prob = Math.min(0.75, 0.18 + rv.hand.length * 0.09);
+      gain = gain * (1 - prob) + (4 + g.value * 0.5) * prob;
+    } else {
+      var discardUid = botAltPreventDecision(p, g, remaining);
+      if (discardUid)
+        gain = botAltDiscardValue(opp(p), discardUid) * 0.75 + 1;
+    }
   }
   return gain;
 }
@@ -2790,6 +2820,9 @@ function botReserve(p) {
         pl.field.some(function (f) { return canAttack(p, f); }))
       reserve = Math.max(reserve, 1);
   }
+  if (botPro(p)) {
+    if (race.mine >= 6 && pl.hand.length) reserve = Math.max(reserve, 1);
+  }
   return reserve;
 }
 function botSellChoice(p) {
@@ -2877,8 +2910,9 @@ function botProgramScore(p, c, postCombat) {
       var threat = botUnitThreat(opp(p), t);
       /* Non sprecare removal chiave su bersagli irrilevanti. */
       if (threat < 7 && !hasKeyword(t, "Blocker") && race.theirs < 5 && pl.turns < 6) return -4;
-      return threat * 0.95 - cost * 0.7 + (hasKeyword(t, "Blocker") && !t.spent ? 4 : 0) +
+      var remScore = threat * 0.95 - cost * 0.7 + (hasKeyword(t, "Blocker") && !t.spent ? 4 : 0) +
              (race.mustSteal > 0 ? 4 : 0);
+      return remScore;
     }
     case "MS01-098": { // Reaper: spend all + defeat
       if (!rv.field.length) return -99;
@@ -2921,10 +2955,19 @@ function botProgramScore(p, c, postCombat) {
       });
       if (!cands.length) return -99;
       var bt = cands.sort(function (a, b) { return botUnitThreat(opp(p), b) - botUnitThreat(opp(p), a); })[0];
-      return botUnitThreat(opp(p), bt) * 0.62 - cost * 0.55 +
+      var spendScore = botUnitThreat(opp(p), bt) * 0.62 - cost * 0.55 +
              (hasKeyword(bt, "Blocker") ? 4 : 0) + (postCombat ? -2 : 2) +
              (bt.n === "MS01-011" || bt.n === "MS01-086" ? 4 : 0) +
              (c.n === "MS01-100" && streetCred(p) % 2 === 0 ? 2.5 : 0);
+      if (botPro(p) && c.n === "MS01-100") {
+        /* Relapse è la carta che vince le race: non spenderla presto su
+           minacce medie, tienila per attacker decisivo/blocker lethal. */
+        if (pl.turns < 5 && race.theirs < 5 && botUnitThreat(opp(p), bt) < 11 &&
+            !hasKeyword(bt, "Blocker")) spendScore -= 3;
+        if (race.theirs >= 6) spendScore += 6;
+        if (botOvertimeNow()) spendScore += 8;
+      }
+      return spendScore;
     }
     case "MS01-131": // Chrome Reverie
       if (!biggest) return hasMinGig(p) && !pl.calledThisTurn ? 5 : -99;
@@ -3138,7 +3181,11 @@ function botCallScore(p) {
     }
   });
   var expected = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
-  return expected - 1.2 + (pl.turns <= 3 ? 1.2 : 0);
+  var callScore = expected - 1.2 + (pl.turns <= 3 ? 1.2 : 0);
+  if (botPro(p) && pl.turns >= 4 &&
+      !pl.legends.some(function (l) { return l.faceUp && !l.removed; }))
+    callScore += 3.5; // Legend scoperta entro midgame o perdi motore/protezione
+  return callScore;
 }
 function botGoSoloCost(p, leg) {
   var pl = S.players[p], c = CARDS[leg.n];
@@ -3283,7 +3330,7 @@ function botMainAction(p, postCombat) {
         })) score -= 3;
     if (reserve && availableEddies(p) - cost < reserve &&
         !(c.type === "Unit" && (c.keywords || []).indexOf("Blocker") >= 0))
-      score -= 6;
+      score -= botPro(p) ? 7 : 6;
     candidates.push({ kind: "play", uid: id, host: host, score: score });
   });
   var callScore = botCallScore(p);
@@ -3298,7 +3345,7 @@ function botMainAction(p, postCombat) {
   candidates = candidates.concat(botSpendCandidates(p, postCombat));
   candidates.sort(function (a, b) { return b.score - a.score; });
   var best = candidates[0];
-  if (!best || best.score < 2.2) return false;
+  if (!best || best.score < (botPro(p) ? 1.3 : 2.2)) return false;
   if (best.kind === "sell") sellCard(p, best.uid);
   else if (best.kind === "play") playCard(p, best.uid, best.host);
   else if (best.kind === "call") callLegend(p, false);
@@ -3372,6 +3419,30 @@ function botAttackChoice(p) {
     if (!atk.lag && rv.gigs.length) {
       var steal = botStealOutcome(p, atk);
       var score = steal.score - holdValue;
+      if (botPro(p)) {
+        var totalSteal = pl.field.filter(function (f) {
+          return canAttack(p, f) && !f.lag && powerOf(p, f, { attacking: true }) > 0;
+        }).reduce(function (sum, f) {
+          return sum + botStealCount(powerOf(p, f, { attacking: true }));
+        }, 0);
+        var need = 7 - pl.gigs.length;
+        if (need > 0 && totalSteal >= need) score += 12; // lethal multi-attaccante
+        if (botOvertimeNow()) score += 18;               // 7 vince subito
+        else if (pl.turns >= 7 && pl.gigs.length >= 6) score += 8;
+        /* Bait order: contro Blocker/Overwatch/Safety pronti manda prima
+           l'attaccante sacrificabile, tieni la minaccia vera per dopo. */
+        var rivalTrap = rv.field.some(function (f) {
+              return !f.spent && hasKeyword(f, "Blocker");
+            }) || (botOverwatchHosts(opp(p)).length && rv.hand.length &&
+                   availableEddies(opp(p)) >= 1) ||
+            (rv.hand.length >= 2 && availableEddies(opp(p)) >= 2 &&
+             botLegendColors(opp(p)).indexOf("yellow") >= 0);
+        var atkThreat = botUnitThreat(p, atk);
+        if (rivalTrap && totalSteal < need) {
+          if (atkThreat <= 8) score += 3;
+          else if (atkThreat >= 11) score -= 3;
+        }
+      }
       /* Rischio Quick rivale quando il furto è critico: piccolo sconto. */
       if (rv.hand.length >= 2 && availableEddies(opp(p)) >= 2 && race.mustSteal > 0)
         score -= 2;
@@ -3411,6 +3482,8 @@ function botAttackChoice(p) {
   if (!best) return null;
   /* Soglia: attacca solo se guadagna davvero, salvo race disperata. */
   var threshold = race.mustSteal > 0 ? -2 : 3.2;
+  if (botPro(p) && !botRivalBlue(p) && (pl.gigs.length >= 4 || pl.turns >= 5 || botOvertimeNow()))
+    threshold = Math.min(threshold, 1.0); // pressione: un umano forte non lascia attacchi gratis
   return best.score >= threshold ? best : null;
 }
 /* Una reazione del bot: Quick/Overwatch e/o Blocker, scelti per valore. */
@@ -3443,7 +3516,21 @@ function botReactStep(d) {
   }
   /* Overwatch equipaggiata: sconfitta diretta dell'attaccante spent. */
   var overwatchHost = botOverwatchHosts(d)[0];
-  if (overwatchHost && stopValue >= 12 &&
+  var holdOverwatch = false;
+  if (botPro(d) && overwatchHost && stealing) {
+    /* Non sparare Overwatch sul primo bait se un blocker economico
+       risolve: Overwatch si tiene per la minaccia vera. Sparala se
+       l'attaccante è grosso, il furto è critico o manca il blocker. */
+    var cheapBlock = pl.field.some(function (f) {
+      return !f.spent && hasKeyword(f, "Blocker") &&
+        (powerOf(d, f) > aPow || botUnitThreat(d, f) <= 8);
+    });
+    if (cheapBlock && botUnitThreat(atk.p, attacker) <= 9 && stopValue < 28)
+      holdOverwatch = true;
+    if ((cardOf(attacker).cost || 0) <= 3 && stopValue < 20 && cheapBlock)
+      holdOverwatch = true;
+  }
+  if (overwatchHost && !holdOverwatch && stopValue >= 12 &&
       overwatchStatus(d, overwatchHost.uid).ok) {
     var discardable = pl.hand.filter(function (id) {
       return (CARDS[S.cards[id].n].cost || 0) >= (cardOf(attacker).cost || 0);
@@ -3763,6 +3850,19 @@ function botMulligan(p) {
   }).length;
   var units = cards.filter(function (c) { return c.type === "Unit"; });
   var cheap = units.filter(function (c) { return (c.cost || 9) <= 4; }).length;
+  if (botPro(p) && botIsGGR(p)) {
+    /* Mulligan GGR Cer0/Chippin: attacker entro turno 2 + vendite pulite.
+       Solo Corpo Security o solo bombe costose = mulligan. */
+    var attackers = units.filter(function (c) {
+      return c.n !== "MS01-076" && (c.cost || 9) <= 5;
+    }).length;
+    var early = units.some(function (c) {
+      return c.n !== "MS01-076" && (c.cost || 9) <= 4;
+    });
+    if (!attackers) return true;
+    if (attackers >= 2 && sellable >= 2) return false;
+    if (attackers >= 1 && sellable >= 3) return false;
+  }
   if (!sellable && !cheap) return true;
   if (!units.length && prof.program <= 0.8) return true;
   if (cards.filter(function (c) { return (c.cost || 0) >= 7; }).length >= 4) return true;
@@ -4595,7 +4695,7 @@ function resolveDeckChoice(value) {
 function setupHtml() {
   var saved = loadSim();
   return '<div class="panel"><h3>Simulatore offline contro IA</h3>' +
-    "<p>Partita completa contro un bot euristico, <b>senza internet</b> dopo la prima apertura. " +
+    "<p>Partita completa contro un bot euristico <b>Pro</b> (linee Chicago, anti-GGR, riserve, bait e race/overtime; livello Classico selezionabile), <b>senza internet</b> dopo la prima apertura. " +
     "Regole core automatizzate (Gig, Eddies, Call, Go Solo, attacchi, Blocker, Quick, overtime) e " +
     "effetti automatizzati per le carte degli archetipi GGR/RRG e dei principali mazzi meta; " +
     "gli effetti rari non automatizzati vengono segnalati e risolti con gli strumenti manuali. " +
@@ -4606,6 +4706,9 @@ function setupHtml() {
     "le altre liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
+    '<label>Livello bot</label><select id="simBotLevel">' +
+    '<option value="pro" selected>Pro — linee Chicago, anti-GGR, riserve e bait</option>' +
+    '<option value="classic">Classico — euristica precedente, più morbida</option></select>' +
     '<label>Chi inizia</label><select id="simFirst">' +
     '<option value="random" selected>Casuale (tiro d20, chi vince sceglie)</option><option value="0">Io</option><option value="1">Bot</option></select>' +
     '<details><summary>Oppure incolla una decklist</summary>' +
@@ -5140,6 +5243,8 @@ function handleAction(act, el) {
     if (!bot) { alert("Scegli il mazzo del bot."); return; }
     var firstVal = document.getElementById("simFirst").value;
     newGame(you, bot, firstVal === "random" ? {} : { first: +firstVal });
+    var lvl = document.getElementById("simBotLevel");
+    if (lvl && lvl.value === "classic") S.players[1].botClassic = true;
     renderSim();
     return;
   }
@@ -5424,7 +5529,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v31";
+var SIM_CACHE = "cyberpunk-tcg-v32";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5529,7 +5634,7 @@ if (typeof module !== "undefined" && module.exports) {
     botTurn: botTurn, botStepOnce: botStepOnce, botMulligan: botMulligan, doMulligan: doMulligan,
     botReactStep: botReactStep, botHandScore: botHandScore, botChooseGig: botChooseGig,
     botCardValue: botCardValue, botUnitThreat: botUnitThreat, botProfile: botProfile,
-    botSellChoice: botSellChoice, botAttackChoice: botAttackChoice, botEval: botEval,
+    botSellChoice: botSellChoice, botPro: botPro, setupHtml: setupHtml, botAttackChoice: botAttackChoice, botEval: botEval,
     botIsGGR: botIsGGR, botPepeReadyValue: botPepeReadyValue,
     defeatUnit: defeatUnit, botJackieProtection: botJackieProtection,
     botProgramScore: botProgramScore, botGearChoice: botGearChoice,
