@@ -4716,6 +4716,7 @@ function setupHtml() {
     '<label><input type="checkbox" id="simImportUse"> Usa la decklist incollata come tuo mazzo</label></details>' +
     '<div class="sim-actions">' +
     '<button class="btn primary" data-sim-act="start">Inizia partita</button>' +
+    '<button class="btn" data-sim-act="ggr-training">Allenamento GGR: puzzle e quiz</button>' +
     (saved && !saved.over ? '<button class="btn" data-sim-act="resume">Riprendi partita salvata</button>' : "") +
      '<button class="btn" data-sim-act="prepare">Prepara per offline (verifica immagini incorporate)</button>' +
     '<button class="btn" data-sim-act="verify-offline">Verifica offline</button>' +
@@ -5061,6 +5062,7 @@ function renderSim() {
   document.documentElement.classList.toggle("sim-playing", !!S);
   if (document.body) document.body.classList.toggle("sim-playing", !!S);
   if (S && typeof window !== "undefined" && window.scrollY) window.scrollTo(0, 0);
+  if (typeof window !== "undefined" && window.__ggrTraining && !S) return;
   el.innerHTML = S ? boardHtml() : setupHtml();
   if (S && S.pending && (S.pending.type === "firstChoice" ||
       S.pending.type === "firstBotChoice") && !visReducedMotion()) {
@@ -5248,6 +5250,7 @@ function handleAction(act, el) {
     renderSim();
     return;
   }
+  if (act === "ggr-training") { if (typeof openGgrTraining === "function") openGgrTraining(); return; }
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
   if (act === "new") { S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
@@ -5529,7 +5532,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v32";
+var SIM_CACHE = "cyberpunk-tcg-v33";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
