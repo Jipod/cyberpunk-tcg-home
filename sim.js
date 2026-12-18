@@ -28,7 +28,7 @@ function visSpeedName() {
       localStorage.getItem("cyberpunk-tcg-sim-speed");
     if (v && VIS_SPEEDS[v]) return v;
   } catch (e) {}
-  return "normale";
+  return "lenta";
 }
 function visDelay() { return VIS_SPEEDS[visSpeedName()]; }
 function emitVis(kind, text, uidCard, targetUid, zone, human, extra) {
@@ -4211,6 +4211,35 @@ var SIM_CSS = [
 "@media (orientation:portrait){#view-sim .sim-stage .sim-side{grid-template-columns:clamp(148px,33vw,238px) minmax(0,1fr) 52px}#view-sim .sim-stage .sim-legends .sim-card{height:min(calc(var(--sim-vh,100svh)*.088),150px)}#view-sim .sim-stage .sim-fieldrow .sim-card{height:min(calc(var(--sim-vh,100svh)*.082),142px)}#view-sim .sim-stage .sim-fan{height:calc(var(--sim-vh,100svh)*.122)}#view-sim .sim-stage .sim-fan .sim-card{height:calc(var(--sim-vh,100svh)*.115);margin-left:calc(var(--sim-vh,100svh)*-.02)}#view-sim .sim-stage .sim-fan.opp{height:calc(var(--sim-vh,100svh)*.04)}#view-sim .sim-stage .sim-fan.opp .sim-back{height:calc(var(--sim-vh,100svh)*.038)}#view-sim .sim-stage .sim-die{width:17px;height:17px;font-size:6px}#view-sim .sim-stage .sim-rail .sim-stat b{font-size:13px}#view-sim .sim-actionbar .matchup{display:none}}",
 "@media (max-height:520px){#view-sim .sim-stage .sim-controls{flex-basis:28px;height:28px}#view-sim .sim-stage .sim-controls .btn{min-height:26px;height:26px;font-size:11px}#view-sim .sim-actionbar{flex-basis:36px;height:36px}#view-sim .sim-actionbar .btn{min-height:32px;height:32px;font-size:12px}}",
 
+
+"#view-sim .sim-stage.stage-on{background:radial-gradient(1000px 600px at 50% -10%,#0d2b3a,#040b12 60%);border:1px solid rgba(0,229,255,.35);border-radius:14px}",
+"#view-sim .sim-stage.stage-on .sim-board{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:6px}",
+"#view-sim .sim-stage.stage-on .sim-maincol{display:grid;grid-template-rows:minmax(0,.92fr) minmax(0,1.08fr);gap:2px;min-height:0}",
+"#view-sim .sim-stage.stage-on .sim-side{background:rgba(6,20,30,.72);border:1px solid rgba(0,229,255,.22);border-radius:12px}",
+"#view-sim .sim-stage.stage-on .sim-fieldzone{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.18);border-radius:10px}",
+"#view-sim .sim-stage.stage-on .sim-gigbar{background:linear-gradient(90deg,rgba(255,230,0,.10),rgba(0,229,255,.08));border:1px solid rgba(255,230,0,.35);border-radius:10px;padding:3px 6px}",
+"#view-sim .sim-stage.stage-on .sim-gig.die{position:relative;width:46px;height:46px;border:none;border-radius:0;background:linear-gradient(145deg,#fff7ae,#ffe600 45%,#b89b00);color:#141000;filter:drop-shadow(0 5px 6px rgba(0,0,0,.65));display:inline-flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .25s}",
+"#view-sim .sim-stage.stage-on .sim-side.you .sim-gig.die{background:linear-gradient(145deg,#d8ffe9,#00e08a 45%,#006644);color:#02140c}",
+"#view-sim .sim-stage.stage-on .sim-gig.die b{font-size:19px;line-height:1}",
+"#view-sim .sim-stage.stage-on .sim-gig.d4{clip-path:polygon(50% 2%,98% 92%,2% 92%)}",
+"#view-sim .sim-stage.stage-on .sim-gig.d6{clip-path:inset(4% round 18%)}",
+"#view-sim .sim-stage.stage-on .sim-gig.d8{clip-path:polygon(50% 0,96% 50%,50% 100%,4% 50%)}",
+"#view-sim .sim-stage.stage-on .sim-gig.d10{clip-path:polygon(50% 0,92% 28%,78% 96%,22% 96%,8% 28%)}",
+"#view-sim .sim-stage.stage-on .sim-gig.d12{clip-path:polygon(50% 0,98% 35%,80% 98%,20% 98%,2% 35%)}",
+"#view-sim .sim-stage.stage-on .sim-gig.d20{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);width:54px;height:54px}",
+"#view-sim .sim-stage.stage-on .sim-die{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:#12303f;color:#9beaff;border:none}",
+"#view-sim .sim-stage.stage-on .sim-die.gone{opacity:.25}",
+"#view-sim .sim-stage.stage-on .sim-card{transition:transform .22s,box-shadow .22s;touch-action:none}",
+"#view-sim .sim-stage.stage-on .sim-card:hover{transform:translateY(-5px) scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.6),0 0 16px rgba(0,229,255,.35);z-index:5}",
+"#view-sim .sim-coachpanel{background:rgba(4,16,24,.94);border:1px solid rgba(0,229,255,.4);border-radius:12px;color:#dff6ff;padding:9px 11px;overflow:auto;min-height:0;font-size:13px;line-height:1.45}",
+"#view-sim .sim-coachpanel h4{margin:2px 0 6px;color:#ffe600;letter-spacing:.05em}",
+"#view-sim .sim-coachpanel .coach{background:rgba(0,255,170,.08);border-left:3px solid #00ffaa;padding:6px 8px;margin:6px 0;border-radius:6px}",
+"#view-sim .sim-coachpanel .sim-log{border-top:1px dashed rgba(0,229,255,.3);margin-top:8px;padding-top:7px;color:#a9d8e8;max-height:none}",
+"#view-sim .sim-coachpanel .sim-log div{margin:3px 0}",
+"#view-sim .drag-ghost{position:fixed;z-index:999;pointer-events:none;opacity:.92;transform:translate(-50%,-60%) rotate(-3deg) scale(1.05);filter:drop-shadow(0 14px 22px rgba(0,0,0,.7))}",
+"#view-sim .drop-hot{outline:3px solid #ffe600!important;outline-offset:-3px;box-shadow:0 0 22px rgba(255,230,0,.55)!important}",
+"@media (max-width:900px){#view-sim .sim-stage.stage-on .sim-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#view-sim .sim-coachpanel{max-height:24svh}#view-sim .sim-stage.stage-on .sim-gig.die{width:38px;height:38px}#view-sim .sim-stage.stage-on .sim-gig.d20{width:44px;height:44px}}",
+"@media (prefers-reduced-motion:reduce){#view-sim .sim-stage.stage-on .sim-card,#view-sim .sim-stage.stage-on .sim-gig.die{transition:none}}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -4347,7 +4376,7 @@ function legendTileHtml(p, leg) {
 function gigsHtml(p) {
   var pl = S.players[p];
   return pl.gigs.map(function (g) {
-    return '<span class="sim-gig">' + g.value + "<small>d" + g.die + "</small></span>";
+    return '<span class="sim-gig die d' + g.die + '" data-die="' + g.die + '" title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
   }).join(" ") || '<span class="muted">nessun Gig</span>';
 }
 function fixerDiceHtml(p) {
@@ -4751,8 +4780,10 @@ function visBannerHtml() {
 }
 function boardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
-  var html = '<div class="sim-stage">' + visBannerHtml() +
-    '<div class="sim-board">' + sideHtml(1) + sideHtml(0) + "</div>";
+  var stageOn = stageEnabled();
+  var html = '<div class="sim-stage' + (stageOn ? " stage-on" : " stage-off") + '">' + visBannerHtml() +
+    '<div class="sim-board"><div class="sim-maincol">' + sideHtml(1) + sideHtml(0) + "</div>" +
+    (stageOn ? coachPanelHtml() : "") + "</div>";
   if (uiDrawer === "log") {
     html += '<div class="sim-drawer"><div class="sim-drawer-head">' +
       '<span class="sim-label">Registro partita</span>' +
@@ -4778,6 +4809,7 @@ function boardHtml() {
     '<button class="btn" data-sim-act="drawer" data-v="log" aria-label="Registro" title="Registro">☰</button>' +
     '<button class="btn" data-sim-act="jackie">Jackie: ' +
       (S.players[0].jackieProtect === false ? "OFF" : "ON") + "</button>" +
+    '<button class="btn" data-sim-act="stage-toggle" title="Nuova scena / classica">' + (stageOn ? "Scena classica" : "Nuova scena") + '</button>' +
     '<button class="btn" data-sim-act="new">Nuova partita</button>' +
     "</div></div>";
   html += pendingHtml();
@@ -5170,6 +5202,7 @@ function cardActionMenu(p, uidCard) {
     html + "</div></div>");
 }
 function handleSimClick(ev) {
+  if (Date.now() < suppressClickUntil) return;
   /* Zoom aperto: QUALSIASI tocco (X, sfondo, carta, pulsante) lo chiude
      e non fa altro. Mai intrappolare l'utente nello zoom. */
   if (ev.target.closest && ev.target.closest("#simZoom")) { closeZoom(); return; }
@@ -5249,6 +5282,10 @@ function handleAction(act, el) {
     if (lvl && lvl.value === "classic") S.players[1].botClassic = true;
     renderSim();
     return;
+  }
+  if (act === "stage-toggle") {
+    try { localStorage.setItem("cyberpunk-tcg-sim-stage", stageEnabled() ? "off" : "on"); } catch (e) {}
+    renderSim(); return;
   }
   if (act === "ggr-training") { if (typeof openGgrTraining === "function") openGgrTraining(); return; }
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
@@ -5532,7 +5569,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v33";
+var SIM_CACHE = "cyberpunk-tcg-v34";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5576,6 +5613,135 @@ function prepareOffline() {
     return present;
   });
 }
+
+/* ---------- Nuova scena: coach, registro, drag-and-drop ---------- */
+function stageEnabled() {
+  try { return localStorage.getItem("cyberpunk-tcg-sim-stage") !== "off"; }
+  catch (e) { return true; }
+}
+var COACH_KEY = { "MS01-100": "Memory Relapse è il motore del mazzo GGR: venderla quasi sempre è un errore.",
+                  "MS01-093": "Overwatch è la tua minaccia difensiva principale: pensaci bene prima di venderla." };
+function coachTips() {
+  var tips = [];
+  if (!S || S.over) return ["Nessuna partita in corso."];
+  if (S.turn !== 0) return ["Turno del bot (lento, una mossa alla volta): osserva registro e campo, poi ragioniamo nel tuo turno."];
+  var me = S.players[0], bot = S.players[1];
+  var eddies = availableEddies(0);
+  var hand = me.hand.map(function (id) { return { id: id, c: CARDS[S.cards[id].n] }; });
+  if (me.gigs.length >= 6) tips.push("Sei a " + me.gigs.length + " Gig: priorità a rubare l'ultimo Gig e chiudere. Street Cred " + streetCred(0) + ".");
+  else if (bot.gigs.length >= 6) tips.push("Il bot è a " + bot.gigs.length + " Gig: rubagli Gig o difendi il campo, non giocare lento.");
+  else tips.push("Race Gig " + me.gigs.length + "–" + bot.gigs.length + " (Street Cred " + streetCred(0) + "–" + streetCred(1) + "): attacca i Gig con un attaccante pronto senza regalare il campo. Trascina l'attaccante sui Gig rivali.");
+  var sellable = hand.filter(function (h) { return h.c && (h.c.keywords || []).indexOf("Sell") >= 0 && !COACH_KEY[h.c.n]; });
+  var playable = hand.filter(function (h) { return h.c && h.c.type === "Unit" && (h.c.cost || 99) <= eddies + 1; });
+  if (sellable.length && playable.length)
+    tips.push("Economia: " + eddies + " eddies pronti. Trascina " + sellable[0].c.name + " sugli Eddies per venderla e giocare " + playable[0].c.name + " (costo " + playable[0].c.cost + "), senza toccare le carte chiave.");
+  else if (sellable.length)
+    tips.push("Economia: " + eddies + " eddies pronti. Se serve un eddie, vendi " + sellable[0].c.name + " trascinandola sugli Eddies.");
+  var ow = me.field.concat(me.legends).some(function (f) {
+    return (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-093"; });
+  });
+  if (ow) tips.push("Overwatch in campo: lascia almeno 1 eddie aperto a fine turno per attivarla nel turno avversario.");
+  var faceDown = me.legends.filter(function (l) { return !l.faceUp && !l.removed; });
+  if (faceDown.length && me.field.length && tips.length < 3)
+    tips.push("Call: " + faceDown.length + " Legend coperte. Ricorda: Call rivela una Legend a caso, non scegli Padre.");
+  var ready = me.field.filter(function (f) { return !f.spent; });
+  if (ready.length && bot.gigs.length && tips.length < 3)
+    tips.push("Attacco: " + ready.length + " Unit pronte. Scegli il Gig da rubare evitando di regalare minimo o coppie utili; guarda i Blocker pronti.");
+  return tips.slice(0, 3);
+}
+function coachPanelHtml() {
+  return '<aside class="sim-coachpanel" aria-label="Coach e registro">' +
+    "<h4>COACH</h4>" +
+    coachTips().map(function (t, i) { return '<div class="coach"><b>' + (i + 1) + ".</b> " + escHtml(t) + "</div>"; }).join("") +
+    '<div class="sim-log"><b>Registro mosse</b>' +
+    S.log.slice(-14).map(function (l) { return "<div>• " + escHtml(l) + "</div>"; }).join("") +
+    "</div></aside>";
+}
+var dragState = null, suppressClickUntil = 0;
+function dragSource(uidCard) {
+  var pl = S.players[0];
+  if (pl.hand.indexOf(uidCard) >= 0) return "hand";
+  if (findField(0, uidCard)) return "field";
+  if (pl.legends.some(function (l) { return l.uid === uidCard; })) return "legend";
+  return null;
+}
+function dragDrop(uidCard, dropEl) {
+  if (!dropEl || !S || S.turn !== 0 || S.pending || S.over) return false;
+  var src = dragSource(uidCard);
+  var card = CARDS[S.cards[uidCard].n];
+  var zoneEl = dropEl.closest ? dropEl.closest("[data-zone]") : null;
+  var zone = zoneEl ? zoneEl.dataset.zone : "";
+  var targetCardEl = dropEl.closest ? dropEl.closest("[data-sim-card],[data-sim-legend]") : null;
+  var err = null, acted = true;
+  if (src === "hand" && zone === "eddies-0") {
+    if (COACH_KEY[card.n] && typeof confirm === "function" &&
+        !confirm("⚠ Coach: stai per vendere " + card.name + ".\n" + COACH_KEY[card.n] + "\n\nVuoi farlo comunque?")) return true;
+    err = sellCard(0, uidCard);
+  } else if (src === "hand" && card.type === "Gear" && targetCardEl &&
+             targetCardEl.dataset.simSide === "0") {
+    err = playCard(0, uidCard, targetCardEl.dataset.simCard || targetCardEl.dataset.simLegend);
+  } else if (src === "hand" && (zone === "field-0" || zone === "field-1" || zone === "gigs-1")) {
+    if (card.type === "Gear") { cardActionMenu(0, uidCard); return true; }
+    err = playCard(0, uidCard);
+  } else if (src === "field" && targetCardEl && targetCardEl.dataset.simSide === "1" &&
+             targetCardEl.dataset.simCard) {
+    err = declareAttack(0, uidCard, targetCardEl.dataset.simCard);
+  } else if (src === "field" && (zone === "gigs-1" || zone === "field-1" || zone === "side-1")) {
+    err = declareAttack(0, uidCard, null);
+  } else if (src === "legend" && zone === "field-0") {
+    err = goSolo(0, uidCard);
+  } else acted = false;
+  if (acted) {
+    if (err) { log(err); }
+    renderSim();
+    if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
+  }
+  return acted;
+}
+function initDrag(root) {
+  if (!root || root.__dragInit) return;
+  root.__dragInit = true;
+  root.addEventListener("pointerdown", function (ev) {
+    if (!stageEnabled() || !S || S.turn !== 0 || S.pending || S.over) return;
+    var cardEl = ev.target.closest && ev.target.closest("[data-sim-card],[data-sim-legend]");
+    if (!cardEl || cardEl.dataset.simSide !== "0") return;
+    dragState = { uid: cardEl.dataset.simCard || cardEl.dataset.simLegend,
+                  x: ev.clientX, y: ev.clientY, el: cardEl, ghost: null, active: false };
+  });
+  document.addEventListener("pointermove", function (ev) {
+    if (!dragState) return;
+    if (!dragState.active && Math.hypot(ev.clientX - dragState.x, ev.clientY - dragState.y) < 10) return;
+    if (!dragState.active) {
+      dragState.active = true;
+      var g = dragState.el.cloneNode(true);
+      g.classList.add("drag-ghost");
+      var r = dragState.el.getBoundingClientRect();
+      g.style.width = r.width + "px"; g.style.height = r.height + "px";
+      document.getElementById("view-sim").appendChild(g);
+      dragState.ghost = g;
+      root.querySelectorAll("[data-zone]").forEach(function (z) { z.classList.add("drop-hot"); });
+    }
+    dragState.ghost.style.left = ev.clientX + "px";
+    dragState.ghost.style.top = ev.clientY + "px";
+    ev.preventDefault();
+  }, { passive: false });
+  document.addEventListener("pointerup", function (ev) {
+    if (!dragState) return;
+    var wasActive = dragState.active, uidCard = dragState.uid;
+    if (dragState.ghost) dragState.ghost.remove();
+    root.querySelectorAll(".drop-hot").forEach(function (z) { z.classList.remove("drop-hot"); });
+    dragState = null;
+    if (!wasActive) return;
+    suppressClickUntil = Date.now() + 350;
+    var dropEl = document.elementFromPoint(ev.clientX, ev.clientY);
+    dragDrop(uidCard, dropEl);
+  });
+  document.addEventListener("pointercancel", function () {
+    if (dragState && dragState.ghost) dragState.ghost.remove();
+    dragState = null;
+  });
+}
+
 function initSim() {
   if (typeof document === "undefined") return;
   var style = document.createElement("style");
@@ -5584,7 +5750,7 @@ function initSim() {
   var catalog = (typeof activeCatalog === "function") ? activeCatalog() : BAKED_CATALOG;
   catalog.cards.forEach(function (c) { CARDS[c.n] = c; });
   var root = document.getElementById("simRoot");
-  if (root) root.addEventListener("click", handleSimClick);
+  if (root) { root.addEventListener("click", handleSimClick); initDrag(root); }
   updateSimViewport();
   window.addEventListener("resize", updateSimViewport);
   window.addEventListener("orientationchange", function () {
@@ -5659,7 +5825,7 @@ if (typeof module !== "undefined" && module.exports) {
     stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
     altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
     botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
-    powerBreakdown: powerBreakdown, boardHtml: boardHtml, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();
