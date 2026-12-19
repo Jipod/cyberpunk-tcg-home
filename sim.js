@@ -21,16 +21,9 @@ var VIS = { events: [], queue: [], current: null, playing: false,
             paused: false, timer: null, capturing: false, logBuffer: [],
             reactionStage: null, skipping: false };
 var BOTSEQ = null;     // stato macchina a fasi del turno bot
-var VIS_SPEEDS = { lenta: 2000, normale: 1200, veloce: 550 };
-function visSpeedName() {
-  try {
-    var v = (typeof localStorage !== "undefined") &&
-      localStorage.getItem("cyberpunk-tcg-sim-speed");
-    if (v && VIS_SPEEDS[v]) return v;
-  } catch (e) {}
-  return "lenta";
-}
-function visDelay() { return VIS_SPEEDS[visSpeedName()]; }
+/* Velocita bot fissa lenta/leggibile: nessun selettore in UI. */
+function visSpeedName() { return "lenta"; }
+function visDelay() { return 2000; }
 function emitVis(kind, text, uidCard, targetUid, zone, human, extra) {
   var ev = { kind: kind, text: text, uid: uidCard || null,
              targetUid: targetUid || null, zone: zone || null, lines: [],
@@ -4519,6 +4512,7 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .your{border:1.5px solid #a3e635;border-radius:10px;padding:7px;color:#d9f99d;font-size:26px;font-weight:900;letter-spacing:.14em;text-shadow:0 0 14px rgba(163,230,53,.65)}",
 "#view-sim .sim-stage.mockup .your.botturn{border-color:rgba(103,232,249,.7);color:#a5f3fc;text-shadow:none}",
 "#view-sim .sim-stage.mockup .phase{color:#fdba74;letter-spacing:.18em;font-size:13px;font-weight:700}",
+"#view-sim .sim-stage.mockup .sim-turncounts{color:#a5f3fc;font-size:13px;font-weight:700;letter-spacing:.04em}",
 "#view-sim .sim-stage.mockup .sim-turnbox .sim-gigrow{height:auto;justify-content:flex-start;text-align:left}",
 "#view-sim .sim-stage.mockup .btn{background:rgba(8,47,73,.75);color:#e0f2fe;border:1.5px solid rgba(103,232,249,.7);border-radius:999px;padding:8px 20px;font-weight:800;letter-spacing:.12em;min-height:38px;font-size:14px}",
 "#view-sim .sim-stage.mockup .btn.primary{border-color:#a3e635;color:#d9f99d;background:rgba(54,83,20,.35)}",
@@ -4557,6 +4551,26 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-firstroll .who-roll{gap:2px;font-size:12px}",
 "#view-sim .sim-stage.mockup .sim-decisionbar .sim-actions{display:flex;flex-wrap:wrap;gap:6px}",
 "#view-sim .sim-stage.mockup .sim-decisionbar .btn{flex:1 1 42%;min-height:44px}",
+"#view-sim .sim-stage.mockup .sim-die,#view-sim .sim-stage.mockup .sim-gig.die{clip-path:none;border:1.5px solid rgba(103,232,249,.75);background:rgba(8,47,73,.45)}",
+"#view-sim .sim-stage.mockup .z-turn .sim-gig.die{border-color:rgba(163,230,53,.8);background:rgba(54,83,20,.35)}",
+"#view-sim .sim-stage.mockup .sim-die.d4,#view-sim .sim-stage.mockup .sim-gig.die.d4,#view-sim .sim-die.d4,#view-sim .sim-gig.die.d4{clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:16px;border:0}",
+"#view-sim .sim-stage.mockup .sim-die.d6,#view-sim .sim-stage.mockup .sim-gig.die.d6,#view-sim .sim-die.d6,#view-sim .sim-gig.die.d6{clip-path:none;border-radius:7px}",
+"#view-sim .sim-stage.mockup .sim-die.d8,#view-sim .sim-stage.mockup .sim-gig.die.d8,#view-sim .sim-die.d8,#view-sim .sim-gig.die.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0}",
+"#view-sim .sim-stage.mockup .sim-die.d10,#view-sim .sim-stage.mockup .sim-gig.die.d10,#view-sim .sim-die.d10,#view-sim .sim-gig.die.d10{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%);border:0}",
+"#view-sim .sim-stage.mockup .sim-die.d12,#view-sim .sim-stage.mockup .sim-gig.die.d12,#view-sim .sim-die.d12,#view-sim .sim-gig.die.d12{clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%);border:0}",
+"#view-sim .sim-stage.mockup .sim-die.d20,#view-sim .sim-stage.mockup .sim-gig.die.d20,#view-sim .sim-die.d20,#view-sim .sim-gig.die.d20{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);border:0}",
+"#view-sim .sim-stage.mockup .sim-gigtotal{gap:1px}",
+"#view-sim .sim-stage.mockup .sim-gigtotal>b{font-size:19px}",
+"#view-sim .sim-stage.mockup .sim-sc{display:flex;flex-direction:column;align-items:flex-end}",
+"#view-sim .sim-stage.mockup .sim-sc b{font-size:24px;color:#f7e81c;line-height:1}",
+"#view-sim .sim-stage.mockup .sim-sc small{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#a5f3fc}",
+"#view-sim .sim-trashpile{position:relative;width:52px;height:64px;flex:0 0 auto;padding:0;overflow:hidden;border-radius:8px;border:1.5px solid rgba(103,232,249,.65);background:rgba(8,47,73,.55);color:#a5f3fc;cursor:pointer}",
+"#view-sim .sim-trashpile img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.75) brightness(.85)}",
+"#view-sim .sim-trashpile.empty{border-style:dashed}",
+"#view-sim .sim-trash-empty{display:flex;height:100%;align-items:center;justify-content:center;font-size:10px;line-height:1.25;text-transform:uppercase;letter-spacing:.06em;text-align:center}",
+"#view-sim .sim-trash-meta{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:2px 5px;background:rgba(2,10,18,.88);font-size:9px;letter-spacing:.08em}",
+"#view-sim .sim-trash-meta span{font-size:14px;font-weight:900;color:#fff}",
+"#view-sim .sim-stage.mockup .sim-oppmeta .sim-trashpile{width:42px;height:100%;min-height:44px}",
 "@media (orientation:portrait){#view-sim .sim-stage.mockup .sim-board{grid-template-columns:34fr 66fr;grid-template-rows:13fr 20fr 20fr 20fr 27fr}#view-sim .sim-stage.mockup .z-partita,#view-sim .sim-stage.mockup .z-sel{display:none}#view-sim .sim-stage.mockup .z-log{display:contents}#view-sim .sim-stage.mockup .z-log .sim-log{display:none}#view-sim .sim-stage.mockup .z-log .sim-decisionbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;max-height:48dvh;overflow:auto;background:rgba(3,14,8,.97);border:2px solid #a3e635;border-radius:14px;padding:10px}#view-sim .sim-stage.mockup .z-eddies{grid-column:1/-1}#view-sim .sim-stage.mockup .your{font-size:17px}#view-sim .sim-stage.mockup .sim-die,#view-sim .sim-stage.mockup .sim-gig.die{width:38px;height:38px;font-size:14px}}",
 
 "#view-sim .sim-stage.mockup .backlogo{writing-mode:horizontal-tb;transform:none;position:absolute;inset:0}",
@@ -4763,6 +4777,7 @@ function sideHtml(p) {
     "</div>" +
     '<div class="sim-fieldzone" data-zone="field-' + p + '">' +
       '<div class="sim-gigbar"><span class="sim-gigcount" title="Nessun limite: si vince iniziando il turno con 7 o più Gig">' + pl.gigs.length + "<small>Gig · 7 vince</small></span>" +
+      '<span class="sim-gigcount sim-sc"><b>' + streetCred(p) + "</b><small>Street Cred</small></span>" +
       '<div class="sim-row' + (VIS.current && VIS.current.zone === "gigs-" + p ? " vis-zone" : "") +
       '" data-zone="gigs-' + p + '">' + gigsHtml(p) + "</div></div>" +
       '<div class="sim-fieldrow">' +
@@ -4790,6 +4805,18 @@ function sideHtml(p) {
       }).join("") + "</div></div>";
   }
   return html + "</div>";
+}
+function trashPileHtml(p) {
+  var pl = S.players[p];
+  var topId = pl.trash[pl.trash.length - 1];
+  var topCard = topId ? CARDS[S.cards[topId].n] : null;
+  var img = topCard ? cardImgUrl(topCard) : null;
+  return '<button type="button" class="sim-trashpile' + (pl.trash.length ? "" : " empty") +
+    '" data-zone="trash-' + p + '" data-sim-act="trash" data-v="' + p +
+    '" aria-label="Trash ' + (p === 0 ? "tuo" : "avversario") + ": " + pl.trash.length +
+    ' carte, tocca per vedere">' +
+    (img ? '<img src="' + img + '" alt="">' : '<span class="sim-trash-empty">vuoto</span>') +
+    '<span class="sim-trash-meta"><b>TRASH</b><span>' + pl.trash.length + '</span></span></button>';
 }
 function trashHtml(p) {
   var pl = S.players[p];
@@ -5147,12 +5174,7 @@ function setupHtml() {
 }
 function visBannerHtml() {
   var ev = VIS.current;
-  var speed = visSpeedName();
   var controls = '<div class="sim-controls"><span class="lbl">Mosse avversario</span>' +
-    ["lenta", "normale", "veloce"].map(function (v) {
-      return '<button class="btn' + (speed === v ? " on" : "") +
-        '" data-sim-act="vis-speed" data-v="' + v + '">' + v + "</button>";
-    }).join("") +
     '<button class="btn" data-sim-act="vis-pause">' + (VIS.paused ? "▶ Riprendi" : "⏸ Pausa") + "</button>" +
     '<button class="btn" data-sim-act="vis-step">Passo ▸</button>' +
     '<button class="btn" data-sim-act="vis-skip">Salta animazione ⏭</button></div>';
@@ -5181,7 +5203,8 @@ function gigZoneHtml(p, withFixer) {
   var pl = S.players[p];
   return (withFixer ? '<div class="sim-fixerrow">' + fixerDiceHtml(p) + '</div>' : '') +
     '<div class="sim-gigrow" data-zone="gigs-' + p + '">' + gigsHtml(p) +
-    '<span class="sim-count"><b>' + pl.gigs.length + '</b><small>Gig \u00b7 7 vince</small><span>' + streetCred(p) + '</span></span></div>';
+    '<span class="sim-count sim-gigtotal"><b>' + pl.gigs.length + '<small> Gig</small></b>' +
+    '<span class="sim-sc"><b>' + streetCred(p) + '</b><small>Street Cred</small></span></span></div>';
 }
 function mockupBoardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
@@ -5190,8 +5213,13 @@ function mockupBoardHtml() {
   var logLines = S.log.slice(-9).map(function (l) { return '<p>' + escHtml(l) + '</p>'; }).join("");
   var turnLabel = S.over ? (S.winner === 0 ? "HAI VINTO" : "HA VINTO IL BOT")
     : (S.turn === 0 ? "IL TUO TURNO" : "TURNO DEL BOT");
-  var phase = "TURNO " + Math.max(S.players[0].turns, S.players[1].turns) + (S.pending ? " \u00b7 DECISIONE" : " \u00b7 FASE PRINCIPALE");
-  var speed = visSpeedName();
+  var turnNo = Math.max(S.players[0].turns, S.players[1].turns);
+  var overtime = !S.over && S.players[0].turns >= 7 && S.players[1].turns >= 7;
+  var phase = "TURNO " + turnNo + " \u00b7 " + (S.turn === 0 ? "TU" : "BOT") +
+    (S.pending ? " \u00b7 DECISIONE" : " \u00b7 FASE PRINCIPALE") +
+    (overtime ? " \u00b7 OVERTIME" : "");
+  var turnCounts = "Tu: turno " + S.players[0].turns + " \u00b7 Bot: turno " + S.players[1].turns +
+    (overtime ? " \u00b7 Overtime: 7+ Gig vince subito" : "");
   var html = '<div class="sim-stage stage-on mockup">' +
     '<div class="sim-board">' +
     /* riga 1 */
@@ -5204,23 +5232,21 @@ function mockupBoardHtml() {
       '<button class="btn" data-sim-act="new">ARRENDITI</button>' +
       '<button class="btn" data-sim-act="stage-toggle">ESCI</button>' +
       '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti">\u2699</button></div>' +
-      '<div class="sim-speedrow">' + ["lenta","normale","veloce"].map(function (v) {
-        return '<button class="btn' + (speed === v ? " on" : "") + '" data-sim-act="vis-speed" data-v="' + v + '">' + v + '</button>';
-      }).join("") +
-      '<button class="btn" data-sim-act="vis-pause">' + (VIS.paused ? "\u25b6" : "\u23f8") + '</button>' +
-      '<button class="btn" data-sim-act="vis-skip">\u23ed</button></div></section>' +
+      '<div class="sim-speedrow">' +
+      '<button class="btn" data-sim-act="vis-pause" aria-label="Pausa mosse bot">' + (VIS.paused ? "\u25b6" : "\u23f8") + '</button>' +
+      '<button class="btn" data-sim-act="vis-skip" aria-label="Salta animazione">\u23ed</button></div></section>' +
     /* riga 2 */
     '<section class="zone z-oppfixer">' + gigZoneHtml(1, true) +
       '<div class="sim-oppmeta"><span data-zone="eddies-1" class="sim-eddies">' + eddiesBacksHtml(1) + '</span>' +
       '<span class="sim-count" data-zone="deck-1"><b>' + S.players[1].deck.length + '</b><small>mazzo</small></span>' +
-      '<button type="button" class="sim-trashbtn" data-zone="trash-1" data-sim-act="trash" data-v="1" aria-label="Trash avversario">' + S.players[1].trash.length + '</button></div></section>' +
+      trashPileHtml(1) + '</div></section>' +
     '<section class="zone z-oppfield"><div class="sim-fieldrow" data-zone="field-1">' +
       S.players[1].field.map(function (f) { return tileHtml(1, f); }).join("") + '</div></section>' +
     '<section class="zone z-log sim-rightcol">' + (pend ? pend :
       '<div class="sim-log"><p><b>Turno ' + Math.max(S.players[0].turns, S.players[1].turns) + '</b></p>' + logLines + '</div>') + '</section>' +
     /* riga 3 */
     '<section class="zone z-turn"><div class="sim-turnbox"><div class="your' + (S.turn === 0 ? "" : " botturn") + '">' + turnLabel + '</div>' +
-      '<div class="phase">' + phase + '</div>' +
+      '<div class="phase">' + phase + '</div><div class="sim-turncounts">' + turnCounts + '</div>' +
       (humanTurn ? '<div><button class="btn primary" data-sim-act="end-turn">FINE TURNO</button></div>' : '') +
       gigZoneHtml(0, false) + '</div></section>' +
     '<section class="zone z-youfield"><div class="sim-fieldrow" data-zone="field-0">' +
@@ -5237,7 +5263,7 @@ function mockupBoardHtml() {
       S.players[0].legends.map(function (l) { return legendTileHtml(0, l); }).join("") + '</div></section>' +
     '<section class="zone z-eddies"><div class="sim-eddies" data-zone="eddies-0">' + eddiesBacksHtml(0) + '</div>' +
       '<div class="sim-deckmeta"><span class="sim-count" data-zone="deck-0"><b>' + S.players[0].deck.length + '</b><small>mazzo</small></span>' +
-      '<button type="button" class="sim-trashbtn" data-zone="trash-0" data-sim-act="trash" data-v="0" aria-label="Il tuo Trash">' + S.players[0].trash.length + '</button>' +
+      trashPileHtml(0) +
       '</div></section>' +
     '</div>';
   if (uiDrawer === "log" || uiDrawer === "tools") {
@@ -5845,10 +5871,6 @@ function handleAction(act, el) {
   if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
   if (act === "new") { S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
-  if (act === "vis-speed") {
-    try { localStorage.setItem("cyberpunk-tcg-sim-speed", el.dataset.v); } catch (e) {}
-    renderSim(); return;
-  }
   if (act === "vis-pause") { botPlaybackPause(); return; }
   if (act === "vis-step") { botPlaybackStep(); return; }
   if (act === "vis-skip") { botPlaybackSkip(); return; }
@@ -6151,7 +6173,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v39";
+var SIM_CACHE = "cyberpunk-tcg-v40";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
