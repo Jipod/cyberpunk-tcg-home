@@ -714,10 +714,19 @@ function punkSell(uid) { return punkStep({ step: "sell_card", iid: uid }); }
 function punkPlay(uid, equip) {
   return punkPayThen({ step: "play_card", iid: uid, equip_to: equip || undefined });
 }
-function punkCall() {
+function punkCall(uid) {
   var faceDown = S.punkBoard.p1.zones.legends.filter(function (l) { return l.face !== "face_up"; });
   if (!faceDown.length) return "Nessuna Legend coperta da chiamare.";
-  var leg = faceDown[rnd(faceDown.length)]; /* Call rivela a caso, non si sceglie */
+  if (!uid) {
+    /* Roberto sceglie lui quale Legend coperta chiamare (nella partita
+       vera sarebbe casuale: scelta sua nel simulatore). */
+    S.pending = { type: "punkCallChoose", defensive: false, prevPending: null };
+    saveSim(); renderSim();
+    return null;
+  }
+  var leg = faceDown.filter(function (l) { return l.iid === uid; })[0];
+  if (!leg) return "Legend coperta non disponibile.";
+  S.pending = null;
   return punkPayThen({ step: "call_legend", iid: leg.iid });
 }
 function punkGoSolo(uid) { return punkPayThen({ step: "play_legend_solo", iid: uid }, uid); }
@@ -3113,8 +3122,8 @@ function playCard(p, uidCard, equipTargetUid, payment) {
   saveSim(); renderSim();
   return null;
 }
-function callLegend(p, free, payment) {
-  if (S.punkBoard && p === 0) return punkCall();
+function callLegend(p, free, payment, uid) {
+  if (S.punkBoard && p === 0) return punkCall(uid);
   var pl = S.players[p];
   if (pl.calledThisTurn) return "Hai già chiamato una Legend questo turno.";
   var faceDown = pl.legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
@@ -3124,7 +3133,7 @@ function callLegend(p, free, payment) {
     if (!payment && requestPayment(p, 1, { kind: "call" })) return null;
     if (!payCostChosen(p, 1, payment)) return "Pagamento non valido.";
   }
-  var leg = faceDown[rnd(faceDown.length)];
+  var leg = (p === 0 && uid && faceDown.filter(function (l) { return l.uid === uid; })[0]) || faceDown[rnd(faceDown.length)];
   leg.faceUp = true;
   pl.calledThisTurn = true;
   log(pname(p) + " chiama una Legend: " + CARDS[leg.n].name + "!");
@@ -4938,6 +4947,7 @@ var SIM_CSS = [
 "#view-sim .sim-eddieback span{transform:rotate(-90deg);white-space:nowrap}",
 "#view-sim .sim-eddieback.spent{transform:rotate(90deg) scale(.82);filter:grayscale(.5) brightness(.65)}",
 "#view-sim .sim-eddieback.pay-sel,#view-sim .sim-card.pay-sel{outline:3px solid var(--cp-magenta);outline-offset:1px;box-shadow:0 0 18px rgba(255,42,109,.8)}",
+"#view-sim .sim-card.call-choice{outline:3px solid #b6ff00;outline-offset:2px;box-shadow:0 0 22px rgba(182,255,0,.85);cursor:pointer}",
 "#view-sim .sim-gig.stealable{cursor:pointer;outline:3px solid var(--cp-green);outline-offset:2px}",
 /* ===== Fidelity mockup approvato v38: griglia 3x4 come mockup-landscape ===== */
 "#view-sim .sim-stage.mockup{padding:8px;background:#030a12;background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:44px 44px;border:0;border-radius:0;font-family:'Arial Narrow',Arial,sans-serif}",
@@ -5220,6 +5230,7 @@ function legendTileHtml(p, leg) {
   if (leg.removed) return "";
   if (!leg.faceUp && !leg.inField) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
+      ((p === 0 && S.pending && S.pending.type === "punkCallChoose") ? " call-choice" : "") +
       ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" : "") +
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
@@ -5538,6 +5549,16 @@ function punkPendingHtml(pend) {
       '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-steal-confirm"' +
       (PUNK_MULTI.length === w.count ? "" : " disabled") + ">Conferma furto</button></div>";
   }
+  if (pend.type === "punkCallChoose") {
+    var fdLegs = S.players[0].legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
+    return "<h3>Call · scegli la Legend</h3><p>Tocca una tua Legend coperta evidenziata in plancia, oppure scegli qui. " +
+      (pend.defensive ? "Costo 1 €$." : "Poi scegli come pagare.") + " Annulla prima di pagare: nessun costo.</p>" +
+      '<div class="sim-actions">' + fdLegs.map(function (l) {
+        return '<button class="btn primary" data-sim-act="punk-call-pick" data-uid="' + l.uid + '">' +
+          escHtml(CARDS[l.n] ? CARDS[l.n].name : l.uid) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-cancel">Annulla Call</button></div>';
+  }
   if (pend.type === "punkDefense" || pend.type === "punkInterrupt") {
     var atkName = punkChoiceLabel(w.attacker_iid);
     var tgt = w.target && w.target.kind === "unit" ? punkChoiceLabel(w.target.iid) : "i tuoi Gig";
@@ -5552,7 +5573,7 @@ function punkPendingHtml(pend) {
         html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-quick" data-uid="' + iid +
           '">Quick: ' + escHtml(punkChoiceLabel(iid)) + "</button></div>";
       });
-      if (w.can_call_legend) html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-def">Chiama una Legend (a caso, 1 €$)</button></div>';
+      if (w.can_call_legend) html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-def">Chiama una Legend (scegli tu, 1 €$)</button></div>';
     }
     (w.interrupt_spendable_iids || []).forEach(function (o, i) {
       html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-spend-opp" data-i="' + i +
@@ -6344,6 +6365,11 @@ function handleSimClick(ev) {
     handleAction("target", { dataset: { i: targetEl.dataset.simTarget } });
     return;
   }
+  if (S && S.pending && S.pending.type === "punkCallChoose" && cardEl && !actEl &&
+      cardEl.dataset.simSide === "0" && cardEl.dataset.simLegend) {
+    handleAction("punk-call-pick", { dataset: { uid: cardEl.dataset.simLegend } });
+    return;
+  }
   if (S && S.punkBoard && S.pending && (S.pending.type === "punkChoice" || S.pending.type === "punkSteal")) {
     var gigEl = ev.target.closest && ev.target.closest("[data-sim-gig]");
     var availIds = S.pending.type === "punkSteal" ? (S.pending.waiting.available_iids || [])
@@ -6466,7 +6492,7 @@ function handleSimClick(ev) {
         !legTap.removed && !legTap.inField && S.turn === 0 && !S.over &&
         !S.players[0].calledThisTurn && availableEddies(0) >= 1 &&
         !(ev.target.closest && ev.target.closest("#simTrash"))) {
-      var callErr = callLegend(0);
+      var callErr = callLegend(0, false, null, uidCard);
       if (callErr) log(callErr);
       renderSim();
       if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
@@ -6538,7 +6564,25 @@ function handleAction(act, el) {
     else if (act === "punk-quick") punkStep({ step: "play_card_interrupt_cast", iid: el.dataset.uid });
     else if (act === "punk-call-def") {
       var fdd = S.punkBoard.p1.zones.legends.filter(function (l) { return l.face !== "face_up"; });
-      if (fdd.length) punkStep({ step: "call_legend_defensive", iid: fdd[rnd(fdd.length)].iid });
+      if (fdd.length) {
+        S.pending = { type: "punkCallChoose", defensive: true, prevPending: S.pending };
+        saveSim(); renderSim();
+      }
+    }
+    else if (act === "punk-call-pick") {
+      var pendCall = S.pending;
+      if (pendCall && pendCall.defensive) {
+        S.pending = pendCall.prevPending || null;
+        punkStep({ step: "call_legend_defensive", iid: el.dataset.uid });
+      } else {
+        var pickErr = punkCall(el.dataset.uid);
+        if (pickErr) { log(pickErr); renderSim(); }
+      }
+    }
+    else if (act === "punk-call-cancel") {
+      var pendCancel = S.pending;
+      S.pending = pendCancel && pendCancel.prevPending ? pendCancel.prevPending : null;
+      saveSim(); renderSim();
     }
     else if (act === "punk-spend-opp") {
       var opp2 = (pw.interrupt_spendable_iids || [])[+el.dataset.i];
@@ -6843,7 +6887,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v42";
+var SIM_CACHE = "cyberpunk-tcg-v43";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -6917,7 +6961,7 @@ function coachTips() {
   if (ow) tips.push("Overwatch in campo: lascia almeno 1 eddie aperto a fine turno per attivarla nel turno avversario.");
   var faceDown = me.legends.filter(function (l) { return !l.faceUp && !l.removed; });
   if (faceDown.length && me.field.length && tips.length < 3)
-    tips.push("Call: " + faceDown.length + " Legend coperte. Ricorda: Call rivela una Legend a caso, non scegli Padre.");
+    tips.push("Call: " + faceDown.length + " Legend coperte. Nel simulatore scegli tu quale chiamare (in partita vera sarebbe casuale): tocca la Legend coperta che vuoi rivelare.");
   var ready = me.field.filter(function (f) { return !f.spent; });
   if (ready.length && bot.gigs.length && tips.length < 3)
     tips.push("Attacco: " + ready.length + " Unit pronte. Scegli il Gig da rubare evitando di regalare minimo o coppie utili; guarda i Blocker pronti.");
