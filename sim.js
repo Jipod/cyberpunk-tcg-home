@@ -4595,6 +4595,23 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-fan .sim-card{height:84%;margin-left:-62px}",
 "#view-sim .sim-stage.mockup .sim-fan .sim-card:first-child{margin-left:0}",
 "#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:50%}",
+/* ===== Decisioni iniziali: overlay centrato garantito v41 =====
+   Tiro iniziale / chi inizia / mulligan NON vivono nel pannello log:
+   pannello grande centrato, pulsanti sempre dentro il viewport. */
+"#view-sim .sim-initial-overlay{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(2,8,14,.62);box-sizing:border-box}",
+"#view-sim .sim-initial-panel{width:min(720px,94vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:rgba(3,16,10,.98);border:2.5px solid #a3e635;border-radius:18px;padding:22px 26px;box-shadow:0 24px 70px rgba(0,0,0,.75);color:#eef9ff;box-sizing:border-box;text-align:center}",
+"#view-sim .sim-initial-panel h3{margin:0 0 8px;font-size:30px;line-height:1.15;color:#a3e635;letter-spacing:.06em;text-transform:uppercase}",
+"#view-sim .sim-initial-panel p{margin:6px 0 12px;font-size:19px;line-height:1.4;color:#e0f2fe}",
+"#view-sim .sim-initial-panel .sim-firstroll{display:flex;gap:34px;justify-content:center;margin:10px 0 14px}",
+"#view-sim .sim-initial-panel .sim-firstroll .die{width:96px;height:96px;font-size:44px}",
+"#view-sim .sim-initial-panel .sim-firstroll .who-roll{font-size:16px;gap:4px}",
+"#view-sim .sim-initial-panel .sim-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:14px}",
+"#view-sim .sim-initial-panel .btn{flex:1 1 220px;min-height:68px;padding:14px 20px;font-size:21px;font-weight:900;letter-spacing:.05em;border-radius:999px;background:rgba(8,47,73,.85);color:#e0f2fe;border:2px solid rgba(103,232,249,.8);cursor:pointer}",
+"#view-sim .sim-initial-panel .btn.primary{border-color:#a3e635;color:#d9f99d;background:rgba(54,83,20,.55)}",
+"#view-sim .sim-initial-hand{display:flex;gap:8px;justify-content:center;margin:12px 0 4px;flex-wrap:nowrap}",
+"#view-sim .sim-initial-hand img{width:15.5%;max-width:104px;aspect-ratio:63/88;object-fit:cover;border-radius:8px;border:1.5px solid rgba(103,232,249,.55)}",
+"@media (max-height:620px){#view-sim .sim-initial-panel{padding:14px 18px}#view-sim .sim-initial-panel h3{font-size:23px}#view-sim .sim-initial-panel p{font-size:16px;margin:4px 0 8px}#view-sim .sim-initial-panel .sim-firstroll .die{width:66px;height:66px;font-size:32px}#view-sim .sim-initial-panel .btn{min-height:56px;font-size:18px}#view-sim .sim-initial-hand img{max-width:76px}}",
+"@media (orientation:portrait){#view-sim .sim-initial-panel{width:94vw;padding:18px 16px}#view-sim .sim-initial-panel .btn{flex:1 1 100%}}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -4863,7 +4880,11 @@ function pendingInner() {
   if (pend.type === "firstChoice" || pend.type === "firstBotChoice") {
     inner = firstRollHtml(pend);
   } else if (pend.type === "mulligan") {
-    inner = "<h3>Mano iniziale \u00b7 mulligan?</h3><p>Le tue 6 carte sono in mano in basso a sinistra. Tieni la mano o fai mulligan (rimescola e pesca 6 nuove).</p>" +
+    inner = "<h3>Mano iniziale \u00b7 mulligan?</h3><p>Tieni la mano o fai mulligan (rimescola e pesca 6 nuove).</p>" +
+      '<div class="sim-initial-hand">' + S.players[0].hand.map(function (id) {
+        var c = CARDS[S.cards[id].n]; var img = cardImgUrl(c);
+        return img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '">' : "";
+      }).join("") + "</div>" +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">KEEP \u00b7 Tieni</button>' +
       '<button class="btn" data-sim-act="mulligan">MULLIGAN</button></div>';
   } else if (pend.type === "jackieProtect") {
@@ -5012,10 +5033,17 @@ function pendingInner() {
 /* Solo setup/mulligan/Gig di inizio turno usano il modale. Tutte le
    decisioni in partita (reazione, bersagli, scelte, furto Gig, manuale)
    vanno nella barra integrata: campo sempre visibile. */
+var INITIAL_PENDING = { firstChoice: 1, firstBotChoice: 1, mulligan: 1 };
+function isInitialPending() { return !!(S && S.pending && INITIAL_PENDING[S.pending.type]); }
+function initialDecisionHtml() {
+  if (!isInitialPending()) return "";
+  return '<div class="sim-initial-overlay"><div class="sim-initial-panel sim-decisionbar" role="dialog" aria-modal="true" aria-label="Decisione iniziale">' +
+    pendingInner() + "</div></div>";
+}
 function pendingHtml() { return decisionBarHtml(); }
 function decisionBarHtml() {
   var pend = S.pending;
-  if (!pend) return "";
+  if (!pend || INITIAL_PENDING[pend.type]) return "";
   return '<div class="sim-decisionbar" role="dialog" aria-label="Decisione in linea, campo visibile">' +
     pendingInner() + "</div>";
 }
@@ -5212,10 +5240,13 @@ function mockupBoardHtml() {
   var sel = S.pending ? "" : selectionPanelHtml();
   var logLines = S.log.slice(-9).map(function (l) { return '<p>' + escHtml(l) + '</p>'; }).join("");
   var turnLabel = S.over ? (S.winner === 0 ? "HAI VINTO" : "HA VINTO IL BOT")
+    : isInitialPending() ? "INIZIO PARTITA"
     : (S.turn === 0 ? "IL TUO TURNO" : "TURNO DEL BOT");
   var turnNo = Math.max(S.players[0].turns, S.players[1].turns);
   var overtime = !S.over && S.players[0].turns >= 7 && S.players[1].turns >= 7;
-  var phase = "TURNO " + turnNo + " \u00b7 " + (S.turn === 0 ? "TU" : "BOT") +
+  var phase = isInitialPending()
+    ? (S.pending.type === "mulligan" ? "MULLIGAN \u00b7 DECISIONE" : "TIRO INIZIALE \u00b7 DECISIONE")
+    : "TURNO " + turnNo + " \u00b7 " + (S.turn === 0 ? "TU" : "BOT") +
     (S.pending ? " \u00b7 DECISIONE" : " \u00b7 FASE PRINCIPALE") +
     (overtime ? " \u00b7 OVERTIME" : "");
   var turnCounts = "Tu: turno " + S.players[0].turns + " \u00b7 Bot: turno " + S.players[1].turns +
@@ -5273,7 +5304,7 @@ function mockupBoardHtml() {
       (uiDrawer === "log" ? '<div class="sim-log">' + S.log.slice(-80).map(function (l) { return "<div>" + escHtml(l) + "</div>"; }).join("") + "</div>"
                           : manualToolsHtml()) + '</div>';
   }
-  html += '</div>';
+  html += '</div>' + initialDecisionHtml();
   if (uiDrawer === "trash0" || uiDrawer === "trash1") html += trashHtml(+uiDrawer.slice(5));
   return html;
 }
@@ -5297,7 +5328,7 @@ function boardHtml() {
       '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi strumenti">✕</button></div>' +
       manualToolsHtml() + "</div>";
   }
-  if (!stageOn) html += decisionBarHtml() + (S.pending ? "" : selectionPanelHtml());
+  if (!stageOn) html += decisionBarHtml() + initialDecisionHtml() + (S.pending ? "" : selectionPanelHtml());
   html += '<div class="sim-actionbar">' +
     '<span class="matchup"><b>' + escHtml(S.youDeckName) + "</b> vs <b>" +
     escHtml(S.botDeckName) + "</b>" +
@@ -6173,7 +6204,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v40";
+var SIM_CACHE = "cyberpunk-tcg-v41";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
