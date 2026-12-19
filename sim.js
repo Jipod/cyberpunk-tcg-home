@@ -147,8 +147,9 @@ function payCost(p, amount, excludeUid) {
 }
 function paymentSources(p, excludeUid) {
   var pl = S.players[p], out = [];
+  var eddieIdx = 0;
   pl.eddies.forEach(function (e) { if (!e.spent) out.push({ uid: e.uid, kind: "eddie",
-    label: "Eddie: " + CARDS[S.cards[e.uid].n].name }); });
+    label: "Eddie " + (++eddieIdx) }); });
   pl.legends.forEach(function (l) {
     if (!l.spent && !l.removed && !l.inField && l.uid !== excludeUid)
       out.push({ uid: l.uid, kind: "legend", faceUp: !!l.faceUp,
@@ -643,7 +644,8 @@ function punkDescribe(input) {
   var who = S.punkWaiting && S.punkWaiting.owner === "p2" ? "Il bot" : "Tu";
   switch (input.step) {
     case "choose_gig_die": return who + " scegli" + (who === "Tu" ? "" : "e") + " il dado Gig d" + input.sides + ".";
-    case "sell_card": return who + " vend" + (who === "Tu" ? "i " : "e ") + punkCardNameByIid(input.iid) + " (+1 Eddie).";
+    case "sell_card": return who === "Tu" ? "Tu vendi una carta (+1 Eddie)." :
+      who + " vende " + punkCardNameByIid(input.iid) + " (+1 Eddie).";
     case "play_card": return who + " gioc" + (who === "Tu" ? "hi " : "a ") + punkCardNameByIid(input.iid) + ".";
     case "call_legend": case "call_legend_defensive": return who + " chiama una Legend.";
     case "play_legend_solo": return who + " fa Go Solo con " + punkCardNameByIid(input.iid) + ".";
@@ -696,8 +698,11 @@ function punkIntent(input, tapped) {
     case "sell_card": {
       ev.kind = "sell"; ev.uid = input.iid; ev.zone = "eddies-" + ev.side;
       var tot = b[owner].zones.eddies.length + 1;
-      ev.text = who + (bot ? " vende " : " vendi ") + nm(input.iid) +
-        " → " + tot + " Eddies" + (tot >= 7 ? " (soglia 7 raggiunta)" : "") + ".";
+      ev.text = bot ? who + " vende " + nm(input.iid) + " → " + tot + " Eddies" +
+          (tot >= 7 ? " (soglia 7 raggiunta)" : "") + "."
+        : "Tu vendi una carta → " + tot + " Eddies" +
+          (tot >= 7 ? " (soglia 7 raggiunta)" : "") + ".";
+      if (!bot) ev.anon = true;
       break; }
     case "play_card": {
       var ec = null;
@@ -724,12 +729,18 @@ function punkIntent(input, tapped) {
       var vsUnit = input.target && input.target.kind === "unit";
       ev.targetUid = vsUnit ? input.target.iid : null;
       ev.zone = vsUnit ? null : "gigs-" + (1 - ev.side);
-      var pow = null;
+      var pow = null, tpow = null;
       try { var atk = b[owner].zones.field.filter(function (r) { return r.iid === input.attacker_iid; })[0];
-        pow = punkEngine().applyStaticPower(b, owner, atk, {}); } catch (e) {}
+        pow = punkEngine().applyStaticPower(b, owner, atk, {});
+        if (vsUnit) { var defPid = owner === "p1" ? "p2" : "p1";
+          var def = b[defPid].zones.field.filter(function (r) { return r.iid === input.target.iid; })[0];
+          if (def) tpow = punkEngine().applyStaticPower(b, defPid, def, {}); }
+      } catch (e) {}
+      ev.power = pow; ev.targetPower = tpow;
       ev.text = who + (bot ? " attacca con " : " attacchi con ") + nm(input.attacker_iid) +
         (pow != null ? " (potenza " + pow + ")" : "") +
-        (vsUnit ? " contro " + nm(input.target.iid) + "."
+        (vsUnit ? " contro " + nm(input.target.iid) +
+            (tpow != null ? " (potenza " + tpow + ")" : "") + "."
                 : " ai Gig: se passa ruba " + (pow >= 10 ? 2 : 1) + " Gig.");
       break; }
     case "blocker":
@@ -781,7 +792,7 @@ function intentHtml() {
   var ev = VIS.current;
   if (!ev || !ev.text) return "";
   var img = null, card = null;
-  if (ev.uid && S.cards[ev.uid]) { card = CARDS[S.cards[ev.uid].n]; img = card && cardImgUrl(card); }
+  if (ev.uid && S.cards[ev.uid] && !ev.anon) { card = CARDS[S.cards[ev.uid].n]; img = card && cardImgUrl(card); }
   return '<div class="sim-intent' + (ev.human ? " you" : " bot") + '" role="status">' +
     (img ? '<img src="' + img + '" alt="">' : "") +
     '<div><div class="it">' + escHtml(ev.text) + "</div>" +
@@ -3371,9 +3382,11 @@ function sellCard(p, uidCard) {
   pl.hand = pl.hand.filter(function (x) { return x !== uidCard; });
   pl.eddies.push({ uid: uidCard, spent: false });
   pl.soldThisTurn = true;
-  log(pname(p) + " vende " + card.name + " (Eddies: " + pl.eddies.length + ").");
-  emitVis("sell", whoVerb(p, "Il bot vende ", "Vendi ") + card.name +
-    " e guadagna 1 Eddie (ora " + pl.eddies.length + " Eddies).",
+  if (isBotSide(p)) log(pname(p) + " vende " + card.name + " (Eddies: " + pl.eddies.length + ").");
+  else log("Tu vendi una carta (Eddies: " + pl.eddies.length + ").");
+  emitVis("sell", isBotSide(p)
+      ? "Il bot vende " + card.name + " e guadagna 1 Eddie (ora " + pl.eddies.length + " Eddies)."
+      : "Vendi una carta e guadagni 1 Eddie (ora " + pl.eddies.length + " Eddies).",
     uidCard, null, "eddies-" + p, !isBotSide(p));
   saveSim(); renderSim();
   return null;
@@ -5247,7 +5260,14 @@ var SIM_CSS = [
 "#view-sim .sim-stage.stage-on .sim-fieldrow .sim-card.spent,#view-sim .sim-stage.stage-on .sim-legends .sim-card.spent{transform:rotate(90deg) scale(.76);filter:grayscale(.55) brightness(.68);margin-left:2px;margin-right:2px}",
 "#view-sim .sim-stage.stage-on .sim-fieldrow .sim-card.spent:hover,#view-sim .sim-stage.stage-on .sim-legends .sim-card.spent:hover{transform:rotate(90deg) scale(.82)}",
 "#view-sim .sim-stage.stage-on .sim-banner{display:none!important}",
-"#view-sim .sim-intent{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:66;display:flex;gap:10px;align-items:center;width:min(680px,94%);pointer-events:none;background:rgba(3,14,24,.93);border:2px solid var(--cp-cyan);border-radius:14px;padding:7px 12px;color:#eef9ff;box-shadow:0 12px 34px rgba(0,0,0,.55);animation:simBannerIn .25s ease-out}",
+/* v47 strip: fixed al centro del viewport, mai tagliata in alto, non copre le Legends avversarie */
+"#view-sim .sim-intent{position:fixed;top:47%;left:50%;transform:translate(-50%,-50%);z-index:190;display:flex;gap:10px;align-items:center;width:min(640px,92vw);max-height:22dvh;box-sizing:border-box;pointer-events:none;background:rgba(3,14,24,.95);border:2.5px solid var(--cp-cyan);border-radius:16px;padding:10px 14px;color:#eef9ff;box-shadow:0 18px 48px rgba(0,0,0,.7);animation:simIntentIn .28s cubic-bezier(.2,.9,.3,1.2)}",
+"@keyframes simIntentIn{from{opacity:0;transform:translate(-50%,-42%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}",
+"@media (max-height:520px){#view-sim .sim-intent{top:46%;width:min(560px,94vw);padding:6px 10px}#view-sim .sim-intent .it{font-size:14px!important}#view-sim .sim-intent img{width:30px!important}}",
+".sim-impact{position:fixed;z-index:195;pointer-events:none;border:4px solid #ff2a6d;border-radius:50%;box-shadow:0 0 34px rgba(255,42,109,.9),inset 0 0 24px rgba(255,230,0,.7);will-change:transform,opacity}",
+".sim-fragment{position:fixed;z-index:194;pointer-events:none;background:linear-gradient(135deg,#ffe600,#ff2a6d);clip-path:polygon(50% 0,100% 100%,0 78%);will-change:transform,opacity}",
+".sim-power-vs{position:fixed;z-index:196;pointer-events:none;transform:translate(-50%,-50%);background:rgba(3,14,24,.95);border:2px solid #ffe600;color:#fff;font-weight:900;font-size:22px;padding:6px 14px;border-radius:999px;box-shadow:0 12px 34px rgba(0,0,0,.65);white-space:nowrap}",
+"#view-sim .vis-gigtgt{outline:4px solid #ff2a6d!important;outline-offset:3px;box-shadow:0 0 30px rgba(255,42,109,.9)!important}",
 "#view-sim .sim-intent.bot{border-color:#ff2a6d}",
 "#view-sim .sim-intent.you{border-color:var(--cp-green)}",
 "#view-sim .sim-intent img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;flex:0 0 auto}",
@@ -6464,14 +6484,16 @@ function lungeEl(el, targetRect, back) {
   var r = el.getBoundingClientRect();
   var dx = (targetRect.left + targetRect.width / 2) - (r.left + r.width / 2);
   var dy = (targetRect.top + targetRect.height / 2) - (r.top + r.height / 2);
-  var k = back ? 0.62 : 0.5;
+  var k = back ? 0.72 : 0.66;
   el.animate([
-    { transform: "translate(0,0) scale(1)" },
-    { transform: "translate(" + dx * k + "px," + dy * k + "px) scale(1.14) rotate(" +
-        (dx >= 0 ? 4 : -4) + "deg)", offset: 0.45 },
-    { transform: "translate(" + dx * k * 0.92 + "px," + dy * k * 0.92 + "px) scale(1.1)", offset: 0.6 },
-    { transform: "translate(0,0) scale(1)" }
-  ], { duration: Math.min(1000, Math.max(420, visDelay() * 0.75)),
+    { transform: "translate(0,0) scale(1)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" },
+    { transform: "translate(" + dx * 0.22 + "px," + (dy * 0.22 - 34) + "px) scale(1.18) rotate(" +
+        (dx >= 0 ? -5 : 5) + "deg)", filter: "drop-shadow(0 22px 26px rgba(0,0,0,.7))", offset: 0.28 },
+    { transform: "translate(" + dx * k + "px," + dy * k + "px) scale(1.3) rotate(" +
+        (dx >= 0 ? 7 : -7) + "deg)", filter: "drop-shadow(0 26px 30px rgba(255,42,109,.45))", offset: 0.52 },
+    { transform: "translate(" + dx * k * 0.88 + "px," + (dy * k * 0.88 - 10) + "px) scale(1.18)", offset: 0.68 },
+    { transform: "translate(0,0) scale(1)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" }
+  ], { duration: Math.min(1250, Math.max(650, visDelay() * 0.92)),
        easing: "cubic-bezier(.2,.9,.3,1)" });
   el.style.zIndex = 70; el.style.position = "relative";
 }
@@ -6538,14 +6560,16 @@ function flyDie(from, to, die, value, human) {
   var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
   var anim = el.animate([
     { transform: "translate(0,0) scale(1) rotate(0deg)", opacity: 1 },
-    { transform: "translate(" + dx * 0.35 + "px," + (dy * 0.35 - 70) + "px) scale(1.35) rotate(160deg)", opacity: 1, offset: 0.42 },
-    { transform: "translate(" + dx + "px," + (dy - 14) + "px) scale(1.12) rotate(330deg)", opacity: 1, offset: 0.78 },
-    { transform: "translate(" + dx + "px," + dy + "px) scale(0.92) rotate(360deg)", opacity: 1, offset: 0.9 },
+    { transform: "translate(0,-26px) scale(1.45) rotate(-24deg)", opacity: 1, offset: 0.16 },
+    { transform: "translate(" + dx * 0.42 + "px," + (dy * 0.42 - 110) + "px) scale(1.65) rotate(170deg)", opacity: 1, offset: 0.46 },
+    { transform: "translate(" + dx + "px," + (dy - 22) + "px) scale(1.25) rotate(332deg)", opacity: 1, offset: 0.74 },
+    { transform: "translate(" + dx + "px," + dy + "px) scale(0.88) rotate(360deg)", opacity: 1, offset: 0.84 },
+    { transform: "translate(" + dx + "px," + (dy - 13) + "px) scale(1.08) rotate(360deg)", opacity: 1, offset: 0.92 },
     { transform: "translate(" + dx + "px," + dy + "px) scale(1) rotate(360deg)", opacity: 0 }
-  ], { duration: human ? 780 : 1150, easing: "cubic-bezier(.22,.9,.28,1)", fill: "forwards" });
+  ], { duration: human ? 1050 : 1550, easing: "cubic-bezier(.22,.9,.28,1)", fill: "forwards" });
   var done = function () { el.remove(); };
   if (anim.finished && anim.finished.then) anim.finished.then(done).catch(done);
-  else setTimeout(done, 1250);
+  else setTimeout(done, 1650);
 }
 function animatePowerChanges() {
   if (typeof document === "undefined" || visReducedMotion()) return;
@@ -6571,6 +6595,96 @@ function animatePowerChanges() {
   });
 }
 
+function impactRing(rect, delay) {
+  if (!rect || typeof document === "undefined" || visReducedMotion()) return;
+  setTimeout(function () {
+    var el = document.createElement("div"); el.className = "sim-impact";
+    var w = Math.max(rect.width, rect.height) * 1.05;
+    el.style.left = (rect.left + rect.width / 2 - w / 2) + "px";
+    el.style.top = (rect.top + rect.height / 2 - w / 2) + "px";
+    el.style.width = w + "px"; el.style.height = w + "px";
+    document.body.appendChild(el);
+    var a = el.animate([
+      { transform: "scale(.35)", opacity: 1 },
+      { transform: "scale(1.25)", opacity: .95, offset: 0.45 },
+      { transform: "scale(1.75)", opacity: 0 }
+    ], { duration: 620, easing: "cubic-bezier(.2,.9,.3,1)", fill: "forwards" });
+    var done = function () { el.remove(); };
+    if (a.finished && a.finished.then) a.finished.then(done).catch(done);
+    else setTimeout(done, 680);
+  }, delay || 0);
+}
+function powerVsBadge(rect, atkPow, defPow, delay) {
+  if (!rect || atkPow == null || defPow == null || typeof document === "undefined" || visReducedMotion()) return;
+  setTimeout(function () {
+    var el = document.createElement("div"); el.className = "sim-power-vs";
+    el.textContent = atkPow + "⚔  vs  " + defPow + "⚔";
+    el.style.left = (rect.left + rect.width / 2) + "px";
+    el.style.top = (rect.top - 14) + "px";
+    document.body.appendChild(el);
+    var a = el.animate([
+      { transform: "translate(-50%,-50%) scale(.6)", opacity: 0 },
+      { transform: "translate(-50%,-50%) scale(1.12)", opacity: 1, offset: 0.3 },
+      { transform: "translate(-50%,-50%) scale(1)", opacity: 1, offset: 0.75 },
+      { transform: "translate(-50%,-70%) scale(1)", opacity: 0 }
+    ], { duration: 1250, easing: "ease-out", fill: "forwards" });
+    var done = function () { el.remove(); };
+    if (a.finished && a.finished.then) a.finished.then(done).catch(done);
+    else setTimeout(done, 1320);
+  }, delay || 0);
+}
+function defeatGhost(id, fromRect, trashRect) {
+  if (!fromRect || typeof document === "undefined" || visReducedMotion()) return;
+  var c = S.cards[id] ? CARDS[S.cards[id].n] : null;
+  var img = c ? cardImgUrl(c) : null;
+  var el = document.createElement("div"); el.className = "sim-fly";
+  el.style.left = fromRect.left + "px"; el.style.top = fromRect.top + "px";
+  el.style.width = fromRect.width + "px"; el.style.height = fromRect.height + "px";
+  el.innerHTML = (img ? '<img src="' + img + '" alt="">' : "") +
+    '<div class="flyback">' + backLogoSvg(false) + '</div>';
+  document.body.appendChild(el);
+  for (var i = 0; i < 14; i++) {
+    var f = document.createElement("div"); f.className = "sim-fragment";
+    var sz = 8 + Math.random() * 16;
+    f.style.left = (fromRect.left + Math.random() * fromRect.width) + "px";
+    f.style.top = (fromRect.top + Math.random() * fromRect.height) + "px";
+    f.style.width = sz + "px"; f.style.height = sz + "px";
+    document.body.appendChild(f);
+    var fa = f.animate([
+      { transform: "translate(0,0) rotate(0deg) scale(1)", opacity: 1 },
+      { transform: "translate(" + (Math.random() * 180 - 90) + "px," +
+          (Math.random() * 160 - 40) + "px) rotate(" + (Math.random() * 540 - 270) +
+          "deg) scale(.2)", opacity: 0 }
+    ], { duration: 780 + Math.random() * 350, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" });
+    (function (node, anim) { var d = function () { node.remove(); };
+      if (anim.finished && anim.finished.then) anim.finished.then(d).catch(d);
+      else setTimeout(d, 1200); })(f, fa);
+  }
+  var dx = 0, dy = 70;
+  if (trashRect) {
+    dx = (trashRect.left + trashRect.width / 2) - (fromRect.left + fromRect.width / 2);
+    dy = (trashRect.top + trashRect.height / 2) - (fromRect.top + fromRect.height / 2);
+  }
+  var a = el.animate([
+    { transform: "translate(0,0) scale(1.06) rotate(0deg)", opacity: 1, filter: "brightness(1.7) saturate(1.4)" },
+    { transform: "translate(" + dx * 0.3 + "px," + (dy * 0.3 - 46) + "px) scale(.82) rotate(-9deg)", opacity: .92, filter: "brightness(1.15) grayscale(.35)", offset: 0.42 },
+    { transform: "translate(" + dx + "px," + dy + "px) scale(.28) rotate(16deg)", opacity: 0, filter: "grayscale(.9) brightness(.6)" }
+  ], { duration: 1180, easing: "cubic-bezier(.22,.9,.28,1)", fill: "forwards" });
+  var done = function () { el.remove(); };
+  if (a.finished && a.finished.then) a.finished.then(done).catch(done);
+  else setTimeout(done, 1250);
+}
+function animateDefeated(before, ev) {
+  if (!before || !before.uid || ev.kind === "sell" || ev.kind === "program") return;
+  Object.keys(before.uid).forEach(function (id) {
+    if (rectNowUid(id)) return;
+    var owner = S.players[1].trash.indexOf(id) >= 0 ? 1 :
+                (S.players[0].trash.indexOf(id) >= 0 ? 0 : null);
+    if (owner == null) return;
+    var tr = rectNowZone("trash-" + owner);
+    defeatGhost(id, before.uid[id], tr ? tr.rect : null);
+  });
+}
 function animateEvent(ev, before) {
   if (!ev || typeof document === "undefined" || visReducedMotion()) return;
   before = before || { uid: {}, zone: {}, spent: {} };
@@ -6593,6 +6707,7 @@ function animateEvent(ev, before) {
                  { duration: 520, delay: (spentIdx++) * 240, easing: "ease-out" });
     }
   });
+  animateDefeated(before, ev);
   switch (ev.kind) {
     case "play": case "equip":
       if (now) flyCard(before.uid[ev.uid] || handBot, now.rect,
@@ -6624,17 +6739,36 @@ function animateEvent(ev, before) {
     case "spend": case "action": case "choice":
       if (now) pulseEl(now.el);
       break;
-    case "attack": case "attack-you":
+    case "attack": case "attack-you": {
       if (now && tgt) lungeEl(now.el, tgt.rect, false);
+      var impactDelay = Math.min(680, Math.max(340, visDelay() * 0.52));
+      if (tgt) {
+        impactRing(tgt.rect, impactDelay);
+        if (ev.targetUid) powerVsBadge(tgt.rect, ev.power, ev.targetPower, impactDelay - 120);
+        else if (tgt.el) {
+          tgt.el.classList.add("vis-gigtgt");
+          setTimeout(function () { tgt.el.classList.remove("vis-gigtgt"); }, 1500);
+          tgt.el.querySelectorAll(".sim-gig").forEach(function (g, gi) {
+            g.animate([{ transform: "scale(1)" },
+                       { transform: "scale(1.3) rotate(-6deg)", offset: 0.45 },
+                       { transform: "scale(1)" }],
+                      { duration: 620, delay: impactDelay + gi * 90, easing: "ease-out" });
+          });
+        }
+      }
       if (tgt && tgt.el && tgt.el.classList.contains("sim-card")) {
         var tEl = tgt.el;
         setTimeout(function () {
-          tEl.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)", offset: 0.3 },
-                       { transform: "translateX(6px)", offset: 0.6 }, { transform: "translateX(0)" }],
-                      { duration: 380, easing: "ease-in-out" });
-        }, Math.min(520, visDelay() * 0.42));
+          tEl.animate([
+            { transform: "translate(0,0) scale(1)", filter: "brightness(1)" },
+            { transform: "translate(-11px,4px) scale(.94) rotate(-3deg)", filter: "brightness(1.9) saturate(1.5)", offset: 0.28 },
+            { transform: "translate(9px,-3px) scale(1.03) rotate(2deg)", filter: "brightness(1.25)", offset: 0.55 },
+            { transform: "translate(-5px,0) scale(1)", offset: 0.78 },
+            { transform: "translate(0,0) scale(1)", filter: "brightness(1)" }],
+                      { duration: 560, easing: "ease-in-out" });
+        }, impactDelay);
       }
-      break;
+      break; }
     case "block":
       if (now && tgt) lungeEl(now.el, tgt.rect, true);
       break;
@@ -6642,7 +6776,8 @@ function animateEvent(ev, before) {
       var fromG = (rectNowZone("gigs-" + (1 - side)) || {}).rect;
       var toG = (rectNowZone("gigs-" + side) || {}).rect;
       flyDie(fromG, toG, ev.die || 6, ev.value != null ? ev.value : "?", ev.human);
-      if (tgt && tgt.el) pulseEl(tgt.el);
+      if (toG) impactRing(toG, ev.human ? 820 : 1220);
+      if (tgt && tgt.el) setTimeout(function () { pulseEl(tgt.el); }, ev.human ? 820 : 1220);
       break; }
     case "draw": {
       var deck = (rectNowZone("deck-" + side) || {}).rect;
@@ -7377,7 +7512,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v46";
+var SIM_CACHE = "cyberpunk-tcg-v47";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
