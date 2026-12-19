@@ -661,10 +661,145 @@ function punkDescribe(input) {
     default: return null;
   }
 }
+
+/* v46: intenzione leggibile + coreografia per ogni step PunkSim.
+   Replica funzionale dei flussi di riferimento, codice nostro. */
+function punkNameOf(b, iid) {
+  var found = null;
+  ["p1","p2"].forEach(function (pid) {
+    var z = b[pid].zones;
+    ["hand","deck","trash","removed","legends","eddies","field"].forEach(function (zn) {
+      (z[zn] || []).forEach(function (r) {
+        if (r.iid === iid) found = r.card_id;
+        (r.equipped_gear || []).forEach(function (g) { if (g.iid === iid) found = g.card_id; });
+      });
+    });
+  });
+  if (!found) return iid;
+  var m = punkMaps(), ours = m && m.engToOurs[found];
+  return ours && CARDS[ours] ? CARDS[ours].name : found;
+}
+function punkReadyCount(b, pid) {
+  var z = b[pid].zones;
+  return z.eddies.filter(function (e) { return e.state === "ready"; }).length +
+    z.legends.filter(function (l) { return l.state === "ready"; }).length;
+}
+function punkIntent(input, tapped) {
+  if (!input || !S.punkBoard) return null;
+  var b = S.punkBoard;
+  var owner = S.punkWaiting && S.punkWaiting.owner ? S.punkWaiting.owner : b.active_player;
+  var bot = owner === "p2", who = bot ? "Bot" : "Tu";
+  var ev = { kind: "action", text: "", uid: null, targetUid: null, zone: null,
+             lines: [], human: !bot, side: bot ? 1 : 0 };
+  var nm = function (iid) { return punkNameOf(b, iid); };
+  switch (input.step) {
+    case "sell_card": {
+      ev.kind = "sell"; ev.uid = input.iid; ev.zone = "eddies-" + ev.side;
+      var tot = b[owner].zones.eddies.length + 1;
+      ev.text = who + (bot ? " vende " : " vendi ") + nm(input.iid) +
+        " → " + tot + " Eddies" + (tot >= 7 ? " (soglia 7 raggiunta)" : "") + ".";
+      break; }
+    case "play_card": {
+      var ec = null;
+      try { var ref = b[owner].zones.hand.filter(function (r) { return r.iid === input.iid; })[0];
+        ec = punkEngine().CARDS.filter(function (c) { return c.number === ref.card_id; })[0]; } catch (e) {}
+      ev.kind = ec && ec.type === "Gear" ? "equip" : ec && ec.type === "Program" ? "program" : "play";
+      ev.uid = input.iid; ev.targetUid = input.equip_to || null;
+      ev.zone = "field-" + ev.side;
+      ev.text = who + (bot ? " gioca " : " giochi ") + nm(input.iid) +
+        (input.equip_to ? " su " + nm(input.equip_to) : "") +
+        (tapped && tapped.length ? " — paga " + tapped.length + " €$ (spent uno alla volta)" : "") + ".";
+      break; }
+    case "call_legend": case "call_legend_defensive":
+      ev.kind = "call"; ev.uid = input.iid; ev.zone = "legends-" + ev.side;
+      ev.text = who + (bot ? " chiama " : " chiami ") + nm(input.iid) +
+        " — Legend girata scoperta, effetto Call in risoluzione.";
+      break;
+    case "play_legend_solo":
+      ev.kind = "gosolo"; ev.uid = input.iid; ev.zone = "field-" + ev.side;
+      ev.text = who + " Go Solo: " + nm(input.iid) + " entra in campo e può attaccare.";
+      break;
+    case "declare_attack": {
+      ev.kind = "attack"; ev.uid = input.attacker_iid;
+      var vsUnit = input.target && input.target.kind === "unit";
+      ev.targetUid = vsUnit ? input.target.iid : null;
+      ev.zone = vsUnit ? null : "gigs-" + (1 - ev.side);
+      var pow = null;
+      try { var atk = b[owner].zones.field.filter(function (r) { return r.iid === input.attacker_iid; })[0];
+        pow = punkEngine().applyStaticPower(b, owner, atk, {}); } catch (e) {}
+      ev.text = who + (bot ? " attacca con " : " attacchi con ") + nm(input.attacker_iid) +
+        (pow != null ? " (potenza " + pow + ")" : "") +
+        (vsUnit ? " contro " + nm(input.target.iid) + "."
+                : " ai Gig: se passa ruba " + (pow >= 10 ? 2 : 1) + " Gig.");
+      break; }
+    case "blocker":
+      ev.kind = "block"; ev.uid = input.iid;
+      ev.text = who + (bot ? " blocca con " : " blocchi con ") + nm(input.iid) + ".";
+      break;
+    case "pass_defensive":
+      ev.text = who + (bot ? " non blocca: " : " non blocchi: ") + "l'attacco va ai Gig.";
+      ev.zone = "gigs-" + ev.side; break;
+    case "choose_gig_to_steal":
+      ev.kind = "steal"; ev.zone = "gigs-" + ev.side;
+      ev.text = who + (bot ? " ruba " : " rubi ") + (input.iids || []).length +
+        " Gig (evidenziati mentre volano).";
+      break;
+    case "choose_gig_die":
+      ev.kind = "gig"; ev.die = input.sides; ev.zone = "gigs-" + ev.side;
+      ev.text = who + (bot ? " prende " : " prendi ") + "il Gig d" + input.sides + ".";
+      break;
+    case "play_card_interrupt_cast":
+      ev.kind = "program"; ev.uid = input.iid;
+      ev.text = who + (bot ? " reagisce con Quick " : " reagisci con Quick ") + nm(input.iid) + ".";
+      break;
+    case "activate_anytime_spend": case "activate_asset_spend":
+      ev.kind = "spend"; ev.uid = input.iid;
+      ev.text = who + (bot ? " attiva {Spend} di " : " attivi {Spend} di ") + nm(input.iid) +
+        " — carta spent (orizzontale, scura).";
+      break;
+    case "effect_choice_response": {
+      var ch = S.punkWaiting && S.punkWaiting.choice_needed;
+      if (ch) {
+        ev.uid = ch.source_iid || null;
+        var src = ch.source_card_id ? punkNameOf(b, ch.source_iid || "") : "Effetto";
+        if (ch.kind === "confirm_optional") {
+          var ci = punkChoiceInfo(ch);
+          ev.text = who + " — " + src + ": «" +
+            (input.response && input.response.accept ? ci.accept : ci.decline) + "».";
+        } else ev.text = who + " — " + src + ": scelta in risoluzione.";
+      }
+      break; }
+    case "end_turn":
+      ev.kind = "pass"; ev.zone = "side-" + (1 - ev.side);
+      ev.text = bot ? "Bot passa il turno. Tocca a te." : "Passi il turno al bot.";
+      break;
+    default: return null;
+  }
+  return ev.text ? ev : null;
+}
+function intentHtml() {
+  var ev = VIS.current;
+  if (!ev || !ev.text) return "";
+  var img = null, card = null;
+  if (ev.uid && S.cards[ev.uid]) { card = CARDS[S.cards[ev.uid].n]; img = card && cardImgUrl(card); }
+  return '<div class="sim-intent' + (ev.human ? " you" : " bot") + '" role="status">' +
+    (img ? '<img src="' + img + '" alt="">' : "") +
+    '<div><div class="it">' + escHtml(ev.text) + "</div>" +
+    ((ev.lines && ev.lines.length) ? '<div class="il">' + escHtml(ev.lines.slice(-3).join(" · ")) + "</div>" : "") +
+    "</div></div>";
+}
+
 function punkStep(input, tapped) {
   var E = punkEngine();
   if (!E || !S.punkBoard) return "Motore non disponibile.";
   var desc = punkDescribe(input);
+  var intentEv = punkIntent(input, tapped);
+  var beforeRects = (typeof document !== "undefined") ? captureRects() : null;
+  var prevSnap = S.punkBoard ? {
+    gigs: [S.punkBoard.p1.zones.gigs.length, S.punkBoard.p2.zones.gigs.length],
+    trash: [S.punkBoard.p1.zones.trash.length, S.punkBoard.p2.zones.trash.length],
+    hand: [S.punkBoard.p1.zones.hand.length, S.punkBoard.p2.zones.hand.length]
+  } : null;
   var prevChoice = (input && input.step === "effect_choice_response" && S.punkWaiting &&
     S.punkWaiting.choice_needed) ? S.punkWaiting.choice_needed : null;
   var prevHand = S.punkBoard ? { p1: S.punkBoard.p1.zones.hand.length, p2: S.punkBoard.p2.zones.hand.length } : null;
@@ -699,7 +834,38 @@ function punkStep(input, tapped) {
   });
   if (S.punkBoard.winner) log(S.punkBoard.winner === "p1" ? "Hai vinto la partita." : "Il bot ha vinto la partita.");
   PUNK_MULTI = [];
-  punkSync(); saveSim(); renderSim();
+  punkSync();
+  if (intentEv) {
+    if (prevSnap) {
+      var lines = [];
+      [0, 1].forEach(function (p) {
+        var pid2 = p === 0 ? "p1" : "p2";
+        var dg = S.punkBoard[pid2].zones.gigs.length - prevSnap.gigs[p];
+        var dt = S.punkBoard[pid2].zones.trash.length - prevSnap.trash[p];
+        if (dg > 0) lines.push((p ? "Bot" : "Tu") + " +" + dg + " Gig");
+        if (dg < 0) lines.push((p ? "Bot" : "Tu") + " " + dg + " Gig");
+        if (dt > 0) lines.push(dt + " carta/e in Trash " + (p ? "bot" : "tuo"));
+      });
+      intentEv.lines = lines;
+      [0, 1].forEach(function (p) {
+        var pid3 = p === 0 ? "p1" : "p2";
+        var gigsNow = S.punkBoard[pid3].zones.gigs;
+        if (gigsNow.length > prevSnap.gigs[p]) {
+          var ng = gigsNow[gigsNow.length - 1];
+          intentEv.die = ng.sides; intentEv.value = ng.value;
+          if (intentEv.kind !== "gig" && prevSnap.gigs[1 - p] > S.punkBoard[p === 0 ? "p2" : "p1"].zones.gigs.length)
+            intentEv.kind = "steal", intentEv.side = p, intentEv.human = p === 0;
+        }
+      });
+      var drewBot = S.punkBoard.p2.zones.hand.length - prevSnap.hand[1];
+      var drewYou = S.punkBoard.p1.zones.hand.length - prevSnap.hand[0];
+      if (drewBot > 0) lines.push("Bot pesca " + drewBot);
+      if (drewYou > 0) lines.push("Peschi " + drewYou);
+    }
+    VIS.current = intentEv; VIS.events.push(intentEv);
+  }
+  saveSim(); renderSim();
+  if (intentEv && typeof document !== "undefined") animateEvent(intentEv, beforeRects);
   if (!S.over && S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot();
   return null;
 }
@@ -788,10 +954,10 @@ function punkBotTapped(b, pid, cost, excludeIid) {
   });
   return out.length === cost ? out : null;
 }
-function punkTry(b, input, tapped) {
+function punkTry(b, input, tapped, owner) {
   try {
     var clone = JSON.parse(JSON.stringify(b));
-    if (tapped) clone[S.punkWaiting.owner].tapped = tapped.slice();
+    if (tapped) clone[owner || (S.punkWaiting && S.punkWaiting.owner) || clone.active_player].tapped = tapped.slice();
     var r = punkEngine().step(clone, input);
     return r;
   } catch (e) { return null; }
@@ -806,15 +972,15 @@ function punkCombos(arr, max, min) {
   rec(0, []);
   return out.slice(0, 200);
 }
-function punkBotChoose() {
-  var b = S.punkBoard, w = S.punkWaiting, E = punkEngine();
-  if (!w || w.owner !== "p2") return null;
-  var pid = "p2", z = b[pid].zones;
+function punkCandidates(b, w, pid) {
+  var E = punkEngine();
+  if (!w) return [];
+  var z = b[pid].zones;
   var cands = []; /* {input, tapped, bonus} */
   function add(input, tapped, bonus) { cands.push({ input: input, tapped: tapped || null, bonus: bonus || 0 }); }
   if (w.step === "choose_gig_die") {
     var order = [4, 6, 8, 10, 12, 20].filter(function (d) { return w.available.indexOf(d) >= 0; });
-    return { input: { step: "choose_gig_die", sides: order[0] } };
+    return [{ input: { step: "choose_gig_die", sides: order[0] }, tapped: null, bonus: 0 }];
   }
   if (w.step === "effect_choice") {
     var ch = w.choice_needed;
@@ -862,7 +1028,7 @@ function punkBotChoose() {
       if (sel.length === w.count) add({ step: "choose_gig_to_steal", iids: sel });
     });
   } else if (w.step === "main_phase") {
-    if ((S.punkBotActions || 0) > 40) return { input: { step: "end_turn" } };
+    if (pid === "p2" && (S.punkBotActions || 0) > 40) return [{ input: { step: "end_turn" }, tapped: null, bonus: 0 }];
     add({ step: "end_turn" }, null, -30);
     if (!b[pid].sold_card_this_turn) z.hand.forEach(function (r) {
       var ec = E.CARDS.filter(function (c) { return c.number === r.card_id; })[0];
@@ -908,15 +1074,138 @@ function punkBotChoose() {
       });
     });
   }
-  var best = null, bestScore = -Infinity;
+  return cands;
+}
+/* v46 eval pro: Gig non lineari, coppie Pepe, minaccia pronta avversaria,
+   riserva 1 eddie (Overwatch/Jackie/Call), mano di qualità, Lag scontato. */
+function punkScore2(b, pid) {
+  var oppPid = pid === "p1" ? "p2" : "p1", E = punkEngine();
+  if (b.winner) return b.winner === pid ? 100000 : -100000;
+  function side(p) {
+    var z = b[p].zones;
+    var sc = z.gigs.reduce(function (s, g) { return s + g.value; }, 0);
+    var counts = {}; z.gigs.forEach(function (g) { counts[g.value] = (counts[g.value] || 0) + 1; });
+    var pairs = Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).length;
+    var pow = 0, readyPow = 0, blockers = 0;
+    z.field.forEach(function (r) {
+      var v = 0; try { v = E.applyStaticPower(b, p, r, {}); } catch (e) {}
+      var kw = []; try { kw = E.effectiveKeywords(b, p, r) || []; } catch (e) {}
+      var lag = r.entered_play_turn === b.turn_number && kw.indexOf("ADRENALINE") < 0 && !r.from_solo;
+      pow += v * (lag ? 0.55 : 1) + (r.equipped_gear || []).length * 3;
+      if (r.state === "ready" && !lag) readyPow += v;
+      if (kw.indexOf("BLOCKER") >= 0 && r.state === "ready") blockers++;
+      (r.equipped_gear || []).forEach(function (g) {
+        var nm = punkNameOf(b, g.iid);
+        if (nm.indexOf("Overwatch") >= 0) pow += 14;
+      });
+    });
+    var readyRes = punkReadyCount(b, p);
+    var handQ = 0;
+    z.hand.forEach(function (r) {
+      var nm = punkNameOf(b, r.iid);
+      if (nm.indexOf("Memory Relapse") >= 0) handQ += 9;
+      else if (nm.indexOf("Overwatch") >= 0) handQ += 8;
+      else handQ += 4;
+    });
+    var gigVal = [0, 130, 270, 420, 580, 760, 1010, 1400][Math.min(7, z.gigs.length)];
+    return gigVal + sc * 10 + pairs * 26 + pow * 7 + readyPow * 3.2 +
+      blockers * 16 + z.field.length * 14 + handQ +
+      Math.min(readyRes, 3) * 5 + (readyRes >= 1 ? 12 : 0) +
+      z.legends.filter(function (l) { return l.face === "face_up"; }).length * 12 +
+      z.eddies.length * 3;
+  }
+  var mine = side(pid), theirs = side(oppPid);
+  /* Rischio: se l'avversario ha già 6 Gig e attaccanti pronti, penalità extra. */
+  var oz = b[oppPid].zones;
+  if (oz.gigs.length >= 6) theirs += 180;
+  if (b[pid].zones.gigs.length >= 6) mine += 180;
+  return mine - theirs;
+}
+function punkProBonus(b, w, pid, c) {
+  var z = b[pid].zones, bonus = c.bonus || 0, inp = c.input;
+  var nm = inp.iid ? punkNameOf(b, inp.iid) : "";
+  if (inp.step === "sell_card") {
+    if (nm.indexOf("Memory Relapse") >= 0 || nm.indexOf("Overwatch") >= 0) bonus -= 90;
+    if (z.eddies.length + 1 === 7) bonus += 34;          /* vendere a 7 */
+    if (z.eddies.length + 1 > 8) bonus -= 18;
+  }
+  if (inp.step === "play_card" || inp.step === "call_legend") {
+    var left = punkReadyCount(b, pid) - ((c.tapped || []).length);
+    var owReady = z.field.concat(z.legends).some(function (r) {
+      return r.state === "ready" && (r.equipped_gear || []).some(function (g) {
+        return punkNameOf(b, g.iid).indexOf("Overwatch") >= 0; }); });
+    if (owReady && left >= 1) bonus += 16;               /* 1 eddie aperto */
+    if (owReady && left < 1) bonus -= 22;
+    if (inp.step === "call_legend" && b.turn_number <= 4) bonus += 14; /* Call presto */
+  }
+  if (inp.step === "declare_attack" && inp.target && inp.target.kind === "gigs") {
+    if (nm.indexOf("Pepe") >= 0) {
+      var counts = {}; z.gigs.forEach(function (g) { counts[g.value] = (counts[g.value] || 0) + 1; });
+      if (Object.keys(counts).some(function (k) { return counts[k] >= 2; })) bonus += 30;
+    }
+    bonus += 10;
+  }
+  if (inp.step === "end_turn") bonus -= 6;
+  return bonus;
+}
+var PUNK_BOT_MODE = "v46"; /* "v45" solo per A/B nei test */
+function punkChooseFor(b, w, pid, mode) {
+  var cands = punkCandidates(b, w, pid);
+  if (!cands.length) return null;
+  if (cands.length === 1) return cands[0];
+  var scored = [];
   cands.forEach(function (c) {
-    var r = punkTry(b, c.input, c.tapped);
+    var r = punkTry(b, c.input, c.tapped, pid);
     if (!r) return;
-    var s = punkScore(r.board, pid) + c.bonus;
-    if (r.waitingFor && r.waitingFor.owner === "p2" && c.input.step !== "end_turn") s += 1;
-    if (s > bestScore) { bestScore = s; best = c; }
+    var base = (mode === "v45" ? punkScore(r.board, pid) + (c.bonus || 0)
+                               : punkScore2(r.board, pid) + punkProBonus(b, w, pid, c));
+    scored.push({ c: c, r: r, base: base });
   });
-  return best;
+  if (!scored.length) return null;
+  scored.sort(function (a, b2) { return b2.base - a.base; });
+  if (mode === "v45" || w.step !== "main_phase") return scored[0].c;
+  /* Beam search sul resto del turno: sequenze sell→play→Call→attack,
+     scelte effetto incluse; budget tempo per iPad. */
+  var deadline = Date.now() + 650;
+  var top = scored.slice(0, 9), best = null, bestVal = -Infinity;
+  top.forEach(function (entry) {
+    var beam = [{ board: entry.r.board, waiting: entry.r.waitingFor, val: entry.base }];
+    for (var depth = 0; depth < 7; depth++) {
+      var next = [], expanded = false;
+      for (var i = 0; i < beam.length; i++) {
+        var node = beam[i];
+        if (!node.waiting || node.waiting.owner !== pid ||
+            node.waiting.step === "defensive_step" ||
+            node.waiting.step === "attacker_interrupt_step" ||
+            Date.now() > deadline) { next.push(node); continue; }
+        var cs = punkCandidates(node.board, node.waiting, pid);
+        var local = [];
+        cs.forEach(function (c2) {
+          var r2 = punkTry(node.board, c2.input, c2.tapped, pid);
+          if (!r2) return;
+          local.push({ board: r2.board, waiting: r2.waitingFor,
+            val: punkScore2(r2.board, pid) + punkProBonus(node.board, node.waiting, pid, c2) * 0.6 });
+        });
+        if (!local.length) { next.push(node); continue; }
+        expanded = true;
+        local.sort(function (a, b2) { return b2.val - a.val; });
+        next = next.concat(local.slice(0, 3));
+      }
+      next.sort(function (a, b2) { return b2.val - a.val; });
+      beam = next.slice(0, 4);
+      if (!expanded || Date.now() > deadline) break;
+    }
+    var val = Math.max.apply(null, beam.map(function (n) { return n.val; }));
+    /* lieve preferenza per il valore immediato: niente piani fragili */
+    val = val * 0.82 + entry.base * 0.18;
+    if (val > bestVal) { bestVal = val; best = entry.c; }
+  });
+  return best || scored[0].c;
+}
+function punkBotChoose() {
+  var b = S.punkBoard, w = S.punkWaiting;
+  if (!w || w.owner !== "p2") return null;
+  return punkChooseFor(b, w, "p2", PUNK_BOT_MODE);
 }
 function punkBotStep() {
   var choice = punkBotChoose();
@@ -929,12 +1218,28 @@ function punkBotStep() {
 function punkScheduleBot() {
   if (typeof window === "undefined") { punkBotStep(); return; }
   if (botTimer) return;
+  VIS.playing = true;
   botTimer = setTimeout(function () {
     botTimer = null;
     if (!S || !S.punkBoard || S.over) return;
     if (VIS.paused) { renderSim(); return; }
-    punkBotStep();
-  }, 2000); /* sempre lento/leggibile */
+    if (!S.punkWaiting || S.punkWaiting.owner !== "p2") { VIS.playing = false; renderSim(); return; }
+    var choice = punkBotChoose();
+    if (!choice) { punkStep({ step: "end_turn" }); return; }
+    /* Fase 1: intenzione dichiarata, carta sorgente evidenziata. */
+    var ev = punkIntent(choice.input, choice.tapped);
+    if (ev) { VIS.current = ev; renderSim();
+      var src = rectNowUid(ev.uid); if (src) pulseEl(src.el); }
+    /* Fase 2: esecuzione animata. */
+    botTimer = setTimeout(function () {
+      botTimer = null;
+      if (!S || S.over || VIS.paused) { renderSim(); return; }
+      S.punkBotActions = (S.punkBotActions || 0) + 1;
+      if (S.punkWaiting && S.punkWaiting.step === "main_phase" &&
+          choice.input.step === "end_turn") S.punkBotActions = 0;
+      punkStep(choice.input, choice.tapped);
+    }, ev ? 1150 : 150);
+  }, 1500); /* pausa leggibile tra un'azione e l'altra */
   renderSim();
 }
 
@@ -4942,6 +5247,15 @@ var SIM_CSS = [
 "#view-sim .sim-stage.stage-on .sim-fieldrow .sim-card.spent,#view-sim .sim-stage.stage-on .sim-legends .sim-card.spent{transform:rotate(90deg) scale(.76);filter:grayscale(.55) brightness(.68);margin-left:2px;margin-right:2px}",
 "#view-sim .sim-stage.stage-on .sim-fieldrow .sim-card.spent:hover,#view-sim .sim-stage.stage-on .sim-legends .sim-card.spent:hover{transform:rotate(90deg) scale(.82)}",
 "#view-sim .sim-stage.stage-on .sim-banner{display:none!important}",
+"#view-sim .sim-intent{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:66;display:flex;gap:10px;align-items:center;width:min(680px,94%);pointer-events:none;background:rgba(3,14,24,.93);border:2px solid var(--cp-cyan);border-radius:14px;padding:7px 12px;color:#eef9ff;box-shadow:0 12px 34px rgba(0,0,0,.55);animation:simBannerIn .25s ease-out}",
+"#view-sim .sim-intent.bot{border-color:#ff2a6d}",
+"#view-sim .sim-intent.you{border-color:var(--cp-green)}",
+"#view-sim .sim-intent img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;flex:0 0 auto}",
+"#view-sim .sim-intent .it{font-size:16px;font-weight:800;line-height:1.25}",
+"#view-sim .sim-intent .il{font-size:12px;color:#b9d9e6;margin-top:2px}",
+"#view-sim .vis-src{outline:3px solid #ffe600!important;outline-offset:2px;box-shadow:0 0 22px rgba(255,230,0,.75)!important;z-index:6}",
+"#view-sim .vis-tgt{outline:3px solid #ff2a6d!important;outline-offset:2px;box-shadow:0 0 22px rgba(255,42,109,.8)!important}",
+
 "#view-sim .sim-selldrop{display:none}",
 "#view-sim.dragging-sell .sim-selldrop{display:block}",
 "#view-sim .sim-rightcol{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}",
@@ -5069,7 +5383,7 @@ var SIM_CSS = [
 
 "#view-sim .sim-stage.mockup .backlogo{writing-mode:horizontal-tb;transform:none;position:absolute;inset:0}",
 "#view-sim .sim-stage.mockup .sim-fan.opp .sim-back::after{content:none}",
-"#view-sim .sim-stage.mockup .powbadge{display:none}",
+"#view-sim .sim-stage.mockup .powbadge{display:none}","#view-sim .sim-stage.mockup .sim-fieldrow .powbadge,#view-sim .sim-stage.mockup .sim-legends .powbadge{display:block;font-size:13px;padding:1px 7px;background:rgba(4,16,24,.92);box-shadow:0 3px 10px rgba(0,0,0,.5)}","#view-sim .powbadge.pow-up{border-color:var(--cp-green);color:var(--cp-green)}","#view-sim .powbadge.pow-down{border-color:var(--cp-magenta);color:#ff7aa5}",".sim-flydie{position:fixed;z-index:130;pointer-events:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;background:rgba(4,16,24,.92);border:2.5px solid var(--cp-cyan);box-shadow:0 16px 38px rgba(0,0,0,.65);will-change:transform,opacity}","#view-sim .sim-gigtotal.sc-pulse{animation:scPulse .7s ease-out}","@keyframes scPulse{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}",
 "#view-sim .sim-stage.mockup .sim-legends .sim-card.facedown{height:68%;max-height:170px}",
 "#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:58%}",
 "#view-sim .sim-stage.mockup .sim-fan{justify-content:center}",
@@ -5188,7 +5502,7 @@ function tileHtml(p, inst, opts) {
   if (c.type === "Unit" || c.type === "Legend") {
     if (inPlay && inst.pow != null) {
       pow = inst.pow;
-      powBadge = '<span class="powbadge" title="Potenza effettiva (motore PunkSim)">' + pow + "⚔</span>";
+      powBadge = '<span class="powbadge" data-pow-uid="' + inst.uid + '" data-pow="' + pow + '" title="Potenza effettiva (motore PunkSim)">' + pow + "⚔</span>";
     } else if (inPlay) {
       var bd = powerBreakdown(p, inst);
       pow = bd.total;
@@ -5976,7 +6290,7 @@ function mockupBoardHtml() {
   var turnCounts = "Tu: turno " + S.players[0].turns + " \u00b7 Bot: turno " + S.players[1].turns +
     (overtime ? " \u00b7 Overtime: 7+ Gig vince subito" : "");
   var html = '<div class="sim-stage stage-on mockup">' +
-    '<div class="sim-board">' +
+    '<div class="sim-board">' + intentHtml() +
     /* riga 1 */
     '<section class="zone z-opphand"><div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
       S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(false) + '</span>'; }).join("") + '</div></section>' +
@@ -6208,9 +6522,59 @@ function animateDieRoll(die, value, side, human, targetRect) {
   if (anim.finished && anim.finished.then) anim.finished.then(done).catch(done);
   else setTimeout(done, dur + 60);
 }
+
+var prevPowMap = {};
+function flyDie(from, to, die, value, human) {
+  if (!from || !to || typeof document === "undefined" || visReducedMotion()) return;
+  var el = document.createElement("div");
+  el.className = "sim-flydie sim-gig die d" + die;
+  var w = Math.max(40, Math.min(58, to.width || 46));
+  el.style.left = (from.left + from.width / 2 - w / 2) + "px";
+  el.style.top = (from.top + from.height / 2 - w / 2) + "px";
+  el.style.width = w + "px"; el.style.height = w + "px"; el.style.fontSize = "20px";
+  el.textContent = value;
+  document.body.appendChild(el);
+  var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+  var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+  var anim = el.animate([
+    { transform: "translate(0,0) scale(1) rotate(0deg)", opacity: 1 },
+    { transform: "translate(" + dx * 0.35 + "px," + (dy * 0.35 - 70) + "px) scale(1.35) rotate(160deg)", opacity: 1, offset: 0.42 },
+    { transform: "translate(" + dx + "px," + (dy - 14) + "px) scale(1.12) rotate(330deg)", opacity: 1, offset: 0.78 },
+    { transform: "translate(" + dx + "px," + dy + "px) scale(0.92) rotate(360deg)", opacity: 1, offset: 0.9 },
+    { transform: "translate(" + dx + "px," + dy + "px) scale(1) rotate(360deg)", opacity: 0 }
+  ], { duration: human ? 780 : 1150, easing: "cubic-bezier(.22,.9,.28,1)", fill: "forwards" });
+  var done = function () { el.remove(); };
+  if (anim.finished && anim.finished.then) anim.finished.then(done).catch(done);
+  else setTimeout(done, 1250);
+}
+function animatePowerChanges() {
+  if (typeof document === "undefined" || visReducedMotion()) return;
+  document.querySelectorAll("[data-pow-uid]").forEach(function (el) {
+    var uid = el.dataset.powUid, now = +el.dataset.pow;
+    var prev = prevPowMap[uid];
+    prevPowMap[uid] = now;
+    if (prev == null || prev === now) return;
+    el.classList.add(now > prev ? "pow-up" : "pow-down");
+    var t0 = performance.now(), dur = 650;
+    (function tick(t) {
+      var k = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(prev + (now - prev) * k) + "⚔";
+      if (k < 1) requestAnimationFrame(tick);
+      else { el.textContent = now + "⚔"; setTimeout(function () {
+        el.classList.remove("pow-up", "pow-down"); }, 900); }
+    })(t0);
+    el.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)", offset: 0.4 },
+                { transform: "scale(1)" }], { duration: 650, easing: "ease-out" });
+  });
+  document.querySelectorAll(".sim-gigtotal").forEach(function (el) {
+    el.classList.remove("sc-pulse"); void el.offsetWidth; el.classList.add("sc-pulse");
+  });
+}
+
 function animateEvent(ev, before) {
   if (!ev || typeof document === "undefined" || visReducedMotion()) return;
   before = before || { uid: {}, zone: {}, spent: {} };
+  animatePowerChanges();
   var card = ev.uid && S.cards[ev.uid] ? CARDS[S.cards[ev.uid].n] : null;
   var img = card ? cardImgUrl(card) : null;
   var now = rectNowUid(ev.uid);
@@ -6219,13 +6583,14 @@ function animateEvent(ev, before) {
   var handBot = before.zone["hand-" + side] ||
     (rectNowZone("hand-" + side) || {}).rect;
   /* Legends/Eddies appena spent per pagare: rotazione visibile */
+  var spentIdx = 0;
   document.querySelectorAll("[data-sim-legend].spent,[data-sim-card].spent").forEach(function (el) {
     var id = el.dataset.simLegend || el.dataset.simCard;
     if (id && !before.spent[id] && before.uid[id]) {
       el.animate([{ transform: "rotate(0deg) scale(1)" },
                   { transform: "rotate(90deg) scale(.82)", offset: 0.7 },
                   { transform: "rotate(90deg) scale(.74)" }],
-                 { duration: 520, easing: "ease-out" });
+                 { duration: 520, delay: (spentIdx++) * 240, easing: "ease-out" });
     }
   });
   switch (ev.kind) {
@@ -6273,6 +6638,12 @@ function animateEvent(ev, before) {
     case "block":
       if (now && tgt) lungeEl(now.el, tgt.rect, true);
       break;
+    case "steal": {
+      var fromG = (rectNowZone("gigs-" + (1 - side)) || {}).rect;
+      var toG = (rectNowZone("gigs-" + side) || {}).rect;
+      flyDie(fromG, toG, ev.die || 6, ev.value != null ? ev.value : "?", ev.human);
+      if (tgt && tgt.el) pulseEl(tgt.el);
+      break; }
     case "draw": {
       var deck = (rectNowZone("deck-" + side) || {}).rect;
       var hand = (rectNowZone("hand-" + side) || {}).rect;
@@ -7006,7 +7377,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v45";
+var SIM_CACHE = "cyberpunk-tcg-v46";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -7302,7 +7673,7 @@ if (typeof module !== "undefined" && module.exports) {
     stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
     altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
     botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
-    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus, punkStep: punkStep, punkBegin: punkBegin, punkBotStep: punkBotStep, punkBotChoose: punkBotChoose, punkSync: punkSync, punkPendingHtml: punkPendingHtml
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus, punkStep: punkStep, punkBegin: punkBegin, punkBotStep: punkBotStep, punkBotChoose: punkBotChoose, punkSync: punkSync, punkPendingHtml: punkPendingHtml, punkIntent: punkIntent, punkChooseFor: punkChooseFor, punkCandidates: punkCandidates, setPunkBotMode: function (m) { PUNK_BOT_MODE = m; }, intentHtml: intentHtml
   };
 }
 })();
