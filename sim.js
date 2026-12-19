@@ -4341,6 +4341,14 @@ var SIM_CSS = [
 "#view-sim .sim-stat[data-zone^='deck-']{background:var(--cp-yellow);color:#000;border-color:#000}",
 "#view-sim .sim-stat[data-zone^='deck-'] b{color:#000!important}",
 "@media (max-width:900px){#view-sim .sim-stage.stage-on .sim-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#view-sim .sim-rightcol{max-height:30svh;flex-direction:column}#view-sim .sim-coachpanel{max-height:16svh}}",
+
+"#view-sim .sim-card .selltab{position:absolute;top:-8px;right:-4px;z-index:4;background:var(--cp-yellow);color:#000;font-weight:900;font-size:11px;padding:2px 6px;border:1.5px solid #000;border-radius:4px;transform:rotate(6deg)}",
+"#view-sim .sim-eddies{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;padding:4px 2px}",
+"#view-sim .sim-eddieback{width:26px;height:37px;background:var(--cp-yellow);border:1.5px solid #000;border-radius:4px;color:#000;font-family:'Arial Black',Arial,sans-serif;font-style:italic;font-size:5px;font-weight:900;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;padding:0}",
+"#view-sim .sim-eddieback span{transform:rotate(-90deg);white-space:nowrap}",
+"#view-sim .sim-eddieback.spent{transform:rotate(90deg) scale(.82);filter:grayscale(.5) brightness(.65)}",
+"#view-sim .sim-eddieback.pay-sel,#view-sim .sim-card.pay-sel{outline:3px solid var(--cp-magenta);outline-offset:1px;box-shadow:0 0 18px rgba(255,42,109,.8)}",
+"#view-sim .sim-gig.stealable{cursor:pointer;outline:3px solid var(--cp-green);outline-offset:2px}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -4401,6 +4409,11 @@ function tileHtml(p, inst, opts) {
   }
   var canBlock = !!(S.pending && S.pending.type === "reaction" && p === 0 &&
     !inst.spent && findField(0, inst.uid) && hasKeyword(inst, "Blocker"));
+  var sellTab = (p === 0 && S.players[0].hand.indexOf(inst.uid) >= 0 &&
+    (c.keywords || []).indexOf("Sell") >= 0 && !S.players[0].soldThisTurn)
+    ? '<span class="selltab">€$</span>' : "";
+  var paySel = !!(S.pending && S.pending.type === "payment" &&
+    S.pending.selected.indexOf(inst.uid) >= 0);
   var targetIdx = (S.pending && S.pending.type === "target")
     ? S.pending.options.findIndex(function (o) {
         return o.uid === inst.uid && o.side === p;
@@ -4409,6 +4422,7 @@ function tileHtml(p, inst, opts) {
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
     (canBlock ? " can-block" : "") + (targetIdx >= 0 ? " can-target" : "") +
+    (paySel ? " pay-sel" : "") +
     (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
     (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '"' +
@@ -4416,6 +4430,7 @@ function tileHtml(p, inst, opts) {
       escHtml(c.name) + " (" + pow + '⚔)"' : "") +
     (targetIdx >= 0 ? ' data-sim-target="' + targetIdx +
       '" aria-label="Scegli ' + escHtml(c.name) + ' come bersaglio"' : "") + ">" +
+    sellTab +
     (c.cost != null ? '<span class="cost">' + c.cost + "</span>" : "") +
     powBadge +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
@@ -4459,6 +4474,7 @@ function legendTileHtml(p, leg) {
   if (leg.removed) return "";
   if (!leg.faceUp && !leg.inField) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
+      ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" : "") +
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
       '" aria-label="Legend coperta' + (leg.spent ? ", spent" : "") + '">' +
@@ -4470,8 +4486,13 @@ function legendTileHtml(p, leg) {
 }
 function gigsHtml(p) {
   var pl = S.players[p];
-  return pl.gigs.map(function (g) {
-    return '<span class="sim-gig die d' + g.die + '" data-die="' + g.die + '" title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
+  var steal = (p === 1 && S.pending && S.pending.type === "stealChoice");
+  var eligible = steal ? stealEligibleIdx(0, S.pending.attackerUid ? findField(0, S.pending.attackerUid) : null, { gorillaExtra: S.pending.gorillaExtra }) : [];
+  return pl.gigs.map(function (g, i) {
+    var ok = steal && eligible.indexOf(i) >= 0;
+    return '<span class="sim-gig die d' + g.die + (ok ? " stealable" : "") + '" data-die="' + g.die + '"' +
+      (ok ? ' data-sim-steal="' + i + '" role="button" aria-label="Ruba Gig d' + g.die + ' valore ' + g.value + '"' : "") +
+      ' title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
   }).join(" ") || '<span class="muted">nessun Gig</span>';
 }
 function fixerDiceHtml(p) {
@@ -4509,7 +4530,12 @@ function sideHtml(p) {
     "</div>" +
     '<div class="sim-rail">' +
       '<div class="sim-stat' + (VIS.current && VIS.current.zone === "eddies-" + p ? " vis-zone" : "") +
-      '" data-zone="eddies-' + p + '"><b>' + availableEddies(p) + " / " + eddiesMax + "</b>Eddies</div>" +
+      '" data-zone="eddies-' + p + '"><b>' + availableEddies(p) + " / " + eddiesMax + '</b>Eddies<div class="sim-eddies">' +
+      pl.eddies.map(function (e) {
+        var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
+        return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
+          '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '"><span>CYBERPUNK</span></button>';
+      }).join("") + "</div></div>" +
       '<div class="sim-stat" data-zone="deck-' + p + '"><b>' + pl.deck.length + "</b>Deck</div>" +
       '<button type="button" class="sim-stat" data-zone="trash-' + p +
       '" data-sim-act="trash" data-v="' + p + '" aria-label="Vedi Trash ' +
@@ -5326,6 +5352,54 @@ function handleSimClick(ev) {
     handleAction("block", { dataset: { uid: blockEl.dataset.simBlock } });
     return;
   }
+  var stealEl = ev.target.closest && ev.target.closest("[data-sim-steal]");
+  if (stealEl && S && S.pending && S.pending.type === "stealChoice") {
+    handleAction("steal-pick", { dataset: { i: stealEl.dataset.simSteal } }); return;
+  }
+  if (S && S.pending && S.pending.type === "payment") {
+    var payEl = ev.target.closest && ev.target.closest("[data-sim-eddie],[data-sim-legend],[data-sim-card]");
+    if (payEl && payEl.dataset.simSide === "0") {
+      var payUid = payEl.dataset.simEddie || payEl.dataset.simLegend || payEl.dataset.simCard;
+      var srcs = paymentSources(0, S.pending.excludeUid);
+      if (srcs.some(function (x) { return x.uid === payUid; })) {
+        handleAction("pay-toggle", { dataset: { uid: payUid } }); return;
+      }
+    }
+  }
+  /* Manipolazione diretta con carta selezionata: tocca la destinazione */
+  if (S && uiSel && !S.pending && S.turn === 0 && !S.over && !actEl) {
+    var zoneEl2 = ev.target.closest && ev.target.closest("[data-zone]");
+    var zone2 = zoneEl2 ? zoneEl2.dataset.zone : "";
+    var selCard = S.cards[uiSel] && CARDS[S.cards[uiSel].n];
+    var selInHand = S.players[0].hand.indexOf(uiSel) >= 0;
+    var selField = findField(0, uiSel);
+    var selLeg = S.players[0].legends.filter(function (l) { return l.uid === uiSel; })[0];
+    var tgtEl2 = ev.target.closest && ev.target.closest("[data-sim-card],[data-sim-legend]");
+    if (selInHand && selCard && (zone2 === "eddies-0" || zone2 === "sell-0")) {
+      var e1 = sellCard(0, uiSel); if (e1) log(e1); uiSel = null; renderSim(); return;
+    }
+    if (selInHand && selCard && selCard.type === "Gear" && tgtEl2 &&
+        tgtEl2.dataset.simSide === "0" && (tgtEl2.dataset.simCard || tgtEl2.dataset.simLegend) !== uiSel) {
+      var e2 = playCard(0, uiSel, tgtEl2.dataset.simCard || tgtEl2.dataset.simLegend);
+      if (e2) log(e2); uiSel = null; renderSim(); return;
+    }
+    if (selInHand && selCard && selCard.type !== "Gear" && zone2 === "field-0") {
+      var e3 = playCard(0, uiSel); if (e3) log(e3); uiSel = null; renderSim();
+      if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
+      return;
+    }
+    if (selField && tgtEl2 && tgtEl2.dataset.simSide === "1" && tgtEl2.dataset.simCard) {
+      var e4 = declareAttack(0, uiSel, tgtEl2.dataset.simCard);
+      if (e4) log(e4); uiSel = null; renderSim(); return;
+    }
+    if (selField && (zone2 === "gigs-1" || zone2 === "field-1" || zone2 === "side-1")) {
+      var e5 = declareAttack(0, uiSel, null);
+      if (e5) log(e5); uiSel = null; renderSim(); return;
+    }
+    if (selLeg && zone2 === "field-0") {
+      var e6 = goSolo(0, uiSel); if (e6) log(e6); uiSel = null; renderSim(); return;
+    }
+  }
   if (actEl) {
     var act = actEl.dataset.simAct;
     var beforeClick = captureRects();
@@ -5356,7 +5430,16 @@ function handleSimClick(ev) {
     var uidCard = cardEl.dataset.simCard || cardEl.dataset.simLegend;
     var known = S.cards[uidCard] && CARDS[S.cards[uidCard].n];
     if (!known) return;
-    if (cardEl.dataset.simSide === "0" && !S.pending &&
+    var legTap = S.players[0].legends.filter(function (l) { return l.uid === uidCard; })[0];
+    if (cardEl.dataset.simSide === "0" && !S.pending && legTap && !legTap.faceUp &&
+        !legTap.removed && !legTap.inField && S.turn === 0 && !S.over &&
+        !S.players[0].calledThisTurn && availableEddies(0) >= 1 &&
+        !(ev.target.closest && ev.target.closest("#simTrash"))) {
+      var callErr = callLegend(0);
+      if (callErr) log(callErr);
+      renderSim();
+      if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
+    } else if (cardEl.dataset.simSide === "0" && !S.pending &&
         !(ev.target.closest && ev.target.closest("#simTrash"))) {
       cardActionMenu(0, uidCard);
     } else {
@@ -5693,7 +5776,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v36";
+var SIM_CACHE = "cyberpunk-tcg-v37";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
