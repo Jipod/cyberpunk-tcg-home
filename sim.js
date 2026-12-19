@@ -4349,6 +4349,102 @@ var SIM_CSS = [
 "#view-sim .sim-eddieback.spent{transform:rotate(90deg) scale(.82);filter:grayscale(.5) brightness(.65)}",
 "#view-sim .sim-eddieback.pay-sel,#view-sim .sim-card.pay-sel{outline:3px solid var(--cp-magenta);outline-offset:1px;box-shadow:0 0 18px rgba(255,42,109,.8)}",
 "#view-sim .sim-gig.stealable{cursor:pointer;outline:3px solid var(--cp-green);outline-offset:2px}",
+/* ===== Fidelity mockup approvato v38: griglia 3x4 come mockup-landscape ===== */
+"#view-sim .sim-stage.mockup{padding:8px;background:#030a12;background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:44px 44px;border:0;border-radius:0;font-family:'Arial Narrow',Arial,sans-serif}",
+"#view-sim .sim-stage.mockup .sim-board{flex:1 1 auto;display:grid;grid-template-columns:27fr 46fr 27fr;grid-template-rows:19fr 27fr 27fr 27fr;gap:8px;padding:0;background:transparent;border:0;min-height:0}",
+"#view-sim .sim-stage.mockup .zone{border:1.5px solid rgba(34,211,238,.38);border-radius:16px;background:rgba(6,24,38,.58);padding:8px;position:relative;overflow:hidden;min-height:0;min-width:0}",
+"#view-sim .sim-stage.mockup .z-youfield{border-color:rgba(163,230,53,.75)}",
+"#view-sim .sim-stage.mockup .sim-legends{display:flex;gap:10px;align-items:center;justify-content:center;height:100%}",
+"#view-sim .sim-stage.mockup .sim-legends .sim-card{height:96%;width:auto;aspect-ratio:63/88;flex:0 1 auto}",
+"#view-sim .sim-stage.mockup .sim-card.facedown{height:82%;aspect-ratio:587/420;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0}",
+"#view-sim .sim-stage.mockup .sim-card.facedown.spent{transform:none;filter:brightness(.55) saturate(.7);margin:0}",
+"#view-sim .backlogo{position:absolute;inset:0;display:block}",
+"#view-sim .backsvg{width:100%;height:100%;display:block}",
+"#view-sim .backsvg text{font-family:'Arial Black','Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:19px;fill:#000;letter-spacing:.02em}",
+".sim-fly .flyback{background:#f7e81c}",
+".sim-fly .backsvg{width:100%;height:100%}",
+".sim-fly .backsvg text{font-family:'Arial Black','Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:19px;fill:#000}",
+"#view-sim .sim-stage.mockup .sim-fan.opp{height:100%;min-height:0;display:flex;align-items:center;justify-content:flex-start;padding:0}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back{height:72%;width:auto;aspect-ratio:587/420;margin-left:-34px;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;flex:0 1 auto;transform:none;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-fieldrow{height:100%;display:flex;gap:10px;align-items:center;justify-content:center;padding:0;overflow:hidden}",
+"#view-sim .sim-stage.mockup .sim-fieldrow .sim-card{height:96%;width:auto;aspect-ratio:63/88;flex:0 1 auto;margin:0}",
+"#view-sim .sim-stage.mockup .sim-card.spent{transform:rotate(90deg) scale(.72);filter:brightness(.62) saturate(.75)}",
+"#view-sim .sim-stage.mockup .sim-card.sel{border-color:#f472b6;box-shadow:0 0 0 2px #f472b6}",
+"#view-sim .sim-stage.mockup .sim-fan{height:100%;min-height:0;display:flex;align-items:center;justify-content:flex-start;padding:0}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card{height:96%;width:auto;aspect-ratio:63/88;margin-left:-30px;flex:0 1 auto;transform:none;transition:transform .18s}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card:hover,#view-sim .sim-stage.mockup .sim-fan .sim-card.sel{transform:translateY(-14px) scale(1.05);z-index:5}",
+"#view-sim .sim-stage.mockup .sim-fixerrow{display:flex;justify-content:space-between;align-items:center;height:44%}",
+"#view-sim .sim-stage.mockup .sim-gigrow{display:flex;gap:14px;align-items:center;height:48%}",
+"#view-sim .sim-stage.mockup .sim-die{width:52px;height:52px;display:grid;place-items:center;font-size:17px;font-weight:800;color:#67e8f9;background:rgba(8,47,73,.55);clip-path:polygon(50% 0,100% 28%,88% 100%,12% 100%,0 28%);border:0}",
+"#view-sim .sim-stage.mockup .sim-die.gone{opacity:.28}",
+"#view-sim .sim-stage.mockup .sim-gig.die{width:54px;height:54px;font-size:24px;color:#67e8f9;background:rgba(8,47,73,.55);clip-path:polygon(50% 0,100% 28%,88% 100%,12% 100%,0 28%);filter:none;border:0}",
+"#view-sim .sim-stage.mockup .z-turn .sim-gig.die{color:#bef264;background:rgba(54,83,20,.45)}",
+"#view-sim .sim-stage.mockup .sim-gig.die b{font-size:24px;line-height:1}",
+"#view-sim .sim-stage.mockup .sim-gig.die small{display:none}",
+"#view-sim .sim-stage.mockup .sim-count{margin-left:auto;text-align:right;color:#a5f3fc;font-size:15px;line-height:1.15;display:flex;flex-direction:column}",
+"#view-sim .sim-stage.mockup .sim-count b{font-size:20px;color:#fff}",
+"#view-sim .sim-stage.mockup .sim-count small{font-size:9px;letter-spacing:.08em;text-transform:uppercase}",
+"#view-sim .sim-stage.mockup .sim-turnbox{height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}",
+"#view-sim .sim-stage.mockup .your{border:1.5px solid #a3e635;border-radius:10px;padding:7px;color:#d9f99d;font-size:26px;font-weight:900;letter-spacing:.14em;text-shadow:0 0 14px rgba(163,230,53,.65)}",
+"#view-sim .sim-stage.mockup .your.botturn{border-color:rgba(103,232,249,.7);color:#a5f3fc;text-shadow:none}",
+"#view-sim .sim-stage.mockup .phase{color:#fdba74;letter-spacing:.18em;font-size:13px;font-weight:700}",
+"#view-sim .sim-stage.mockup .sim-turnbox .sim-gigrow{height:auto;justify-content:flex-start;text-align:left}",
+"#view-sim .sim-stage.mockup .btn{background:rgba(8,47,73,.75);color:#e0f2fe;border:1.5px solid rgba(103,232,249,.7);border-radius:999px;padding:8px 20px;font-weight:800;letter-spacing:.12em;min-height:38px;font-size:14px}",
+"#view-sim .sim-stage.mockup .btn.primary{border-color:#a3e635;color:#d9f99d;background:rgba(54,83,20,.35)}",
+"#view-sim .sim-stage.mockup .btn.on{background:rgba(54,83,20,.55);color:#d9f99d;border-color:#a3e635}",
+"#view-sim .sim-stage.mockup .z-partita h3{color:#67e8f9;letter-spacing:.16em;font-size:14px;margin:0 0 6px}",
+"#view-sim .sim-stage.mockup .z-partita p{font-size:16px;color:#e0f2fe;margin:0 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim .sim-stage.mockup .sim-roombtns{display:flex;gap:8px}",
+"#view-sim .sim-stage.mockup .sim-roombtns .btn{flex:1;padding:8px 4px}",
+"#view-sim .sim-stage.mockup .sim-speedrow{display:flex;gap:6px;margin-top:8px}",
+"#view-sim .sim-stage.mockup .sim-speedrow .btn{flex:1;padding:4px 2px;min-height:30px;font-size:11px;text-transform:uppercase}",
+"#view-sim .sim-stage.mockup .z-log .sim-log{background:transparent;border:0;padding:0;max-height:100%;overflow:auto;font-size:15px;line-height:1.45;color:#cbd5e1}",
+"#view-sim .sim-stage.mockup .z-log .sim-log p{margin:0 0 8px}",
+"#view-sim .sim-stage.mockup .z-log .sim-log b{color:#67e8f9;font-size:17px}",
+"#view-sim .sim-stage.mockup .sim-decisionbar{max-height:100%;overflow:auto;background:transparent;border:0;box-shadow:none;padding:0;margin:0}",
+"#view-sim .sim-stage.mockup .sim-selectionpanel{background:transparent;border:0;padding:0;height:100%;display:flex;flex-direction:column}",
+"#view-sim .sim-stage.mockup .sim-selectionpanel h4{color:#f9a8d4;font-size:18px;text-transform:none;letter-spacing:0}",
+"#view-sim .sim-stage.mockup .sim-selectionpanel .sim-actions{margin-top:auto}",
+"#view-sim .sim-stage.mockup .sim-coachpanel{background:transparent;border:0;padding:0;overflow:auto;height:100%}",
+"#view-sim .sim-stage.mockup .sim-coachpanel .sim-log{display:none}",
+"#view-sim .sim-stage.mockup .z-eddies{display:flex;align-items:center;gap:10px}",
+"#view-sim .sim-stage.mockup .z-eddies .sim-eddies{flex:1;display:flex;gap:8px;justify-content:center;padding:0;height:100%;align-items:center}",
+"#view-sim .sim-stage.mockup .sim-eddieback{height:72%;width:auto;aspect-ratio:587/420;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0;flex:0 1 auto;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-stage.mockup .sim-eddieback.spent{transform:none;filter:brightness(.55) saturate(.7)}",
+"#view-sim .sim-stage.mockup .sim-deckmeta{display:flex;flex-direction:column;gap:6px;align-items:center}",
+"#view-sim .sim-stage.mockup .sim-trashbtn{background:rgba(8,47,73,.75);color:#a5f3fc;border:1.5px solid rgba(103,232,249,.5);border-radius:10px;min-width:44px;min-height:36px;font-weight:800}",
+"#view-sim .sim-stage.mockup .sim-oppmeta{display:flex;align-items:center;gap:8px;height:12%}",
+"#view-sim .sim-stage.mockup .sim-oppmeta .sim-eddies{flex:1;display:flex;gap:4px;padding:0;height:100%;align-items:center}",
+"#view-sim .sim-stage.mockup .sim-oppmeta .sim-eddieback{height:100%;border-radius:5px}",
+"#view-sim .sim-stage.mockup .sim-selldrop{position:absolute;inset:6px;z-index:8;display:none;align-items:center;justify-content:center;border:2px dashed #f7e81c;border-radius:12px;background:rgba(60,50,0,.55);color:#f7e81c;font-size:22px;font-weight:900;margin:0;max-width:none}",
+"#view-sim.dragging-sell .sim-stage.mockup .sim-selldrop{display:flex}",
+"#view-sim .sim-stage.mockup .drop-hot{outline:3px solid #a3e635!important;outline-offset:-3px}",
+"@media (orientation:portrait){#view-sim .sim-stage.mockup .sim-board{grid-template-columns:34fr 66fr;grid-template-rows:13fr 20fr 20fr 20fr 27fr}#view-sim .sim-stage.mockup .z-partita,#view-sim .sim-stage.mockup .z-log,#view-sim .sim-stage.mockup .z-sel{display:none}#view-sim .sim-stage.mockup .z-eddies{grid-column:1/-1}#view-sim .sim-stage.mockup .your{font-size:17px}#view-sim .sim-stage.mockup .sim-die,#view-sim .sim-stage.mockup .sim-gig.die{width:38px;height:38px;font-size:14px}}",
+
+"#view-sim .sim-stage.mockup .backlogo{writing-mode:horizontal-tb;transform:none;position:absolute;inset:0}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back::after{content:none}",
+"#view-sim .sim-stage.mockup .powbadge{display:none}",
+"#view-sim .sim-stage.mockup .sim-legends .sim-card.facedown{height:68%;max-height:170px}",
+"#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:58%}",
+"#view-sim .sim-stage.mockup .sim-fan{justify-content:center}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card{height:90%;margin-left:-54px}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-fixerrow{height:36%}",
+"#view-sim .sim-stage.mockup .z-oppfixer .sim-gigrow{height:40%}",
+"#view-sim .sim-stage.mockup .sim-oppmeta{height:18%}",
+"#view-sim .sim-stage.mockup .z-eddies .sim-eddies{flex-wrap:nowrap;min-width:0}",
+"#view-sim .sim-stage.mockup .z-eddies .sim-eddieback{width:calc(50% - 6px);height:auto;max-height:76%}",
+"#view-sim .sim-stage.mockup .sim-deckmeta{flex:0 0 68px}",
+"#view-sim .sim-stage.mockup .sim-deckmeta .btn{padding:6px 4px;font-size:11px}",
+"#view-sim .sim-stage.mockup .sim-coachpanel .coach{font-size:13px}",
+
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back{height:54%;margin-left:-26px}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card{height:84%;margin-left:-62px}",
+"#view-sim .sim-stage.mockup .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:50%}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -4469,6 +4565,15 @@ function closeZoom() {
   if (z) z.remove();
   return !!z;
 }
+
+function backLogoSvg(landscape) {
+  /* Testo CYBERPUNK sempre DENTRO la carta: SVG con textLength fisso,
+     scala con la carta a ogni dimensione, mai tagliato (fix YBERPUN). */
+  if (landscape) return '<svg class="backsvg" viewBox="0 0 140 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<text x="70" y="56" text-anchor="middle" textLength="124" lengthAdjust="spacingAndGlyphs">CYBERPUNK</text></svg>';
+  return '<svg class="backsvg" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">' +
+    '<text x="50" y="70" text-anchor="middle" textLength="124" lengthAdjust="spacingAndGlyphs" transform="rotate(-90 50 70)">CYBERPUNK</text></svg>';
+}
 function legendTileHtml(p, leg) {
   var c = CARDS[leg.n];
   if (leg.removed) return "";
@@ -4478,7 +4583,7 @@ function legendTileHtml(p, leg) {
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
       '" aria-label="Legend coperta' + (leg.spent ? ", spent" : "") + '">' +
-      '<span class="backlogo">CYBERPUNK</span></button>';
+      '<span class="backlogo">' + backLogoSvg(true) + '</span></button>';
   }
   var inst = findField(p, leg.uid) ||
     { uid: leg.uid, n: leg.n, spent: leg.spent, gear: leg.gear || [], isLegend: true };
@@ -4493,7 +4598,7 @@ function gigsHtml(p) {
     return '<span class="sim-gig die d' + g.die + (ok ? " stealable" : "") + '" data-die="' + g.die + '"' +
       (ok ? ' data-sim-steal="' + i + '" role="button" aria-label="Ruba Gig d' + g.die + ' valore ' + g.value + '"' : "") +
       ' title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
-  }).join(" ") || '<span class="muted">nessun Gig</span>';
+  }).join(" ");
 }
 function fixerDiceHtml(p) {
   var pl = S.players[p];
@@ -4525,8 +4630,7 @@ function sideHtml(p) {
       '<div class="sim-row' + (VIS.current && VIS.current.zone === "gigs-" + p ? " vis-zone" : "") +
       '" data-zone="gigs-' + p + '">' + gigsHtml(p) + "</div></div>" +
       '<div class="sim-fieldrow">' +
-      (pl.field.map(function (f) { return tileHtml(p, f); }).join("") ||
-       '<span class="muted">nessuna Unit in campo</span>') + "</div>" +
+      pl.field.map(function (f) { return tileHtml(p, f); }).join("") + "</div>" +
     "</div>" +
     '<div class="sim-rail">' +
       '<div class="sim-stat' + (VIS.current && VIS.current.zone === "eddies-" + p ? " vis-zone" : "") +
@@ -4534,7 +4638,7 @@ function sideHtml(p) {
       pl.eddies.map(function (e) {
         var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
         return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
-          '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '"><span>CYBERPUNK</span></button>';
+          '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '">' + backLogoSvg(false) + '</button>';
       }).join("") + "</div></div>" +
       '<div class="sim-stat" data-zone="deck-' + p + '"><b>' + pl.deck.length + "</b>Deck</div>" +
       '<button type="button" class="sim-stat" data-zone="trash-' + p +
@@ -4910,9 +5014,92 @@ function visBannerHtml() {
     (lines.length ? '<div class="bl">' + escHtml(lines.join("\n")) + "</div>" : "") +
     "</div></div>";
 }
+
+function eddiesBacksHtml(p) {
+  var pl = S.players[p];
+  return pl.eddies.map(function (e) {
+    var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
+    return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
+      '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '">' +
+      backLogoSvg(true) + '</button>';
+  }).join("");
+}
+function gigZoneHtml(p, withFixer) {
+  var pl = S.players[p];
+  return (withFixer ? '<div class="sim-fixerrow">' + fixerDiceHtml(p) + '</div>' : '') +
+    '<div class="sim-gigrow" data-zone="gigs-' + p + '">' + gigsHtml(p) +
+    '<span class="sim-count"><b>' + pl.gigs.length + '</b><small>Gig \u00b7 7 vince</small><span>' + streetCred(p) + '</span></span></div>';
+}
+function mockupBoardHtml() {
+  var humanTurn = S.turn === 0 && !S.over && !S.pending;
+  var pend = decisionBarHtml();
+  var sel = selectionPanelHtml();
+  var logLines = S.log.slice(-9).map(function (l) { return '<p>' + escHtml(l) + '</p>'; }).join("");
+  var turnLabel = S.over ? (S.winner === 0 ? "HAI VINTO" : "HA VINTO IL BOT")
+    : (S.turn === 0 ? "IL TUO TURNO" : "TURNO DEL BOT");
+  var phase = "TURNO " + Math.max(S.players[0].turns, S.players[1].turns) + (S.pending ? " \u00b7 DECISIONE" : " \u00b7 FASE PRINCIPALE");
+  var speed = visSpeedName();
+  var html = '<div class="sim-stage stage-on mockup">' +
+    '<div class="sim-board">' +
+    /* riga 1 */
+    '<section class="zone z-opphand"><div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
+      S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(true) + '</span>'; }).join("") + '</div></section>' +
+    '<section class="zone z-opplegends"><div class="sim-legends" data-zone="legends-1">' +
+      S.players[1].legends.map(function (l) { return legendTileHtml(1, l); }).join("") + '</div></section>' +
+    '<section class="zone z-partita sim-rightcol"><h3>PARTITA</h3><p>' + escHtml(S.youDeckName.split('—')[0].split('(')[0].trim()) + ' contro ' + escHtml(S.botDeckName.split('—')[0].split('(')[0].trim()) + '</p>' +
+      '<div class="sim-roombtns">' +
+      '<button class="btn" data-sim-act="new">ARRENDITI</button>' +
+      '<button class="btn" data-sim-act="stage-toggle">ESCI</button>' +
+      '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti">\u2699</button></div>' +
+      '<div class="sim-speedrow">' + ["lenta","normale","veloce"].map(function (v) {
+        return '<button class="btn' + (speed === v ? " on" : "") + '" data-sim-act="vis-speed" data-v="' + v + '">' + v + '</button>';
+      }).join("") +
+      '<button class="btn" data-sim-act="vis-pause">' + (VIS.paused ? "\u25b6" : "\u23f8") + '</button>' +
+      '<button class="btn" data-sim-act="vis-skip">\u23ed</button></div></section>' +
+    /* riga 2 */
+    '<section class="zone z-oppfixer">' + gigZoneHtml(1, true) +
+      '<div class="sim-oppmeta"><span data-zone="eddies-1" class="sim-eddies">' + eddiesBacksHtml(1) + '</span>' +
+      '<span class="sim-count" data-zone="deck-1"><b>' + S.players[1].deck.length + '</b><small>mazzo</small></span>' +
+      '<button type="button" class="sim-trashbtn" data-zone="trash-1" data-sim-act="trash" data-v="1" aria-label="Trash avversario">' + S.players[1].trash.length + '</button></div></section>' +
+    '<section class="zone z-oppfield"><div class="sim-fieldrow" data-zone="field-1">' +
+      S.players[1].field.map(function (f) { return tileHtml(1, f); }).join("") + '</div></section>' +
+    '<section class="zone z-log sim-rightcol">' + (pend ? pend :
+      '<div class="sim-log"><p><b>Turno ' + Math.max(S.players[0].turns, S.players[1].turns) + '</b></p>' + logLines + '</div>') + '</section>' +
+    /* riga 3 */
+    '<section class="zone z-turn"><div class="sim-turnbox"><div class="your' + (S.turn === 0 ? "" : " botturn") + '">' + turnLabel + '</div>' +
+      '<div class="phase">' + phase + '</div>' +
+      (humanTurn ? '<div><button class="btn primary" data-sim-act="end-turn">FINE TURNO</button></div>' : '') +
+      gigZoneHtml(0, false) + '</div></section>' +
+    '<section class="zone z-youfield"><div class="sim-fieldrow" data-zone="field-0">' +
+      S.players[0].field.map(function (f) { return tileHtml(0, f); }).join("") + '</div></section>' +
+    '<section class="zone z-sel sim-rightcol">' + (sel || coachPanelHtml()) + '</section>' +
+    /* riga 4 */
+    '<section class="zone z-youhand"><div class="sim-selldrop" data-zone="sell-0" aria-label="Zona vendita">+1 Eddie</div>' +
+      '<div class="sim-fan" data-zone="hand-0">' + S.players[0].hand.map(function (id) {
+        return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
+      }).join("") + '</div></section>' +
+    '<section class="zone z-youlegends"><div class="sim-legends" data-zone="legends-0">' +
+      S.players[0].legends.map(function (l) { return legendTileHtml(0, l); }).join("") + '</div></section>' +
+    '<section class="zone z-eddies"><div class="sim-eddies" data-zone="eddies-0">' + eddiesBacksHtml(0) + '</div>' +
+      '<div class="sim-deckmeta"><span class="sim-count" data-zone="deck-0"><b>' + S.players[0].deck.length + '</b><small>mazzo</small></span>' +
+      '<button type="button" class="sim-trashbtn" data-zone="trash-0" data-sim-act="trash" data-v="0" aria-label="Il tuo Trash">' + S.players[0].trash.length + '</button>' +
+      '<button class="btn" data-sim-act="jackie">Jackie ' + (S.players[0].jackieProtect === false ? "OFF" : "ON") + '</button></div></section>' +
+    '</div>';
+  if (uiDrawer === "log" || uiDrawer === "tools") {
+    html += '<div class="sim-drawer"><div class="sim-drawer-head"><span class="sim-label">' +
+      (uiDrawer === "log" ? "Registro partita" : "Strumenti manuali") + '</span>' +
+      '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi">\u2715</button></div>' +
+      (uiDrawer === "log" ? '<div class="sim-log">' + S.log.slice(-80).map(function (l) { return "<div>" + escHtml(l) + "</div>"; }).join("") + "</div>"
+                          : manualToolsHtml()) + '</div>';
+  }
+  html += '</div>';
+  if (uiDrawer === "trash0" || uiDrawer === "trash1") html += trashHtml(+uiDrawer.slice(5));
+  return html;
+}
 function boardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
   var stageOn = stageEnabled();
+  if (stageOn) return mockupBoardHtml();
   var html = '<div class="sim-stage' + (stageOn ? " stage-on" : " stage-off") + '">' + visBannerHtml() +
     '<div class="sim-board"><div class="sim-maincol">' + sideHtml(1) + sideHtml(0) + "</div>" +
     (stageOn ? '<div class="sim-rightcol">' + decisionBarHtml() + selectionPanelHtml() + coachPanelHtml() + "</div>" : "") + "</div>";
@@ -4989,7 +5176,7 @@ function flyCard(from, to, opts) {
   el.style.left = from.left + "px"; el.style.top = from.top + "px";
   el.style.width = from.width + "px"; el.style.height = from.height + "px";
   var img = opts.img ? '<img src="' + opts.img + '" alt="">' : "";
-  el.innerHTML = img + '<div class="flyback"><span>CYBERPUNK</span></div>';
+  el.innerHTML = img + '<div class="flyback">' + backLogoSvg(false) + '</div>';
   document.body.appendChild(el);
   var imgEl = el.querySelector("img"), backEl = el.querySelector(".flyback");
   var showBackFirst = opts.backStart || !opts.img;
@@ -5776,7 +5963,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v37";
+var SIM_CACHE = "cyberpunk-tcg-v38";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5870,7 +6057,7 @@ function selectionPanelHtml() {
 }
 function coachPanelHtml() {
   return '<aside class="sim-coachpanel" aria-label="Coach e registro">' +
-    "<details><summary>COACH</summary>" +
+    "<details open><summary>COACH</summary>" +
     coachTips().map(function (t, i) { return '<div class="coach"><b>' + (i + 1) + ".</b> " + escHtml(t) + "</div>"; }).join("") +
     "</details>" +
     '<div class="sim-log"><b>Registro mosse</b>' +
