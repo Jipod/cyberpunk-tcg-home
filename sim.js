@@ -5266,6 +5266,20 @@ var SIM_CSS = [
 "@media (max-height:520px){#view-sim .sim-intent{top:46%;width:min(560px,94vw);padding:6px 10px}#view-sim .sim-intent .it{font-size:14px!important}#view-sim .sim-intent img{width:30px!important}}",
 ".sim-impact{position:fixed;z-index:195;pointer-events:none;border:4px solid #ff2a6d;border-radius:50%;box-shadow:0 0 34px rgba(255,42,109,.9),inset 0 0 24px rgba(255,230,0,.7);will-change:transform,opacity}",
 ".sim-fragment{position:fixed;z-index:194;pointer-events:none;background:linear-gradient(135deg,#ffe600,#ff2a6d);clip-path:polygon(50% 0,100% 100%,0 78%);will-change:transform,opacity}",
+"#view-sim .sim-paybar{position:fixed;left:50%;bottom:calc(27dvh + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:210;display:flex;align-items:center;gap:12px;width:min(680px,94vw);box-sizing:border-box;background:rgba(3,14,24,.97);border:2.5px solid #a3e635;border-radius:16px;padding:10px 14px;color:#eef9ff;box-shadow:0 18px 48px rgba(0,0,0,.75)}",
+"#view-sim .sim-paybar .paytxt{flex:1 1 auto;min-width:0;font-size:15px;font-weight:800;line-height:1.3}",
+"#view-sim .sim-paybar .paytxt small{display:block;font-size:12px;font-weight:600;color:#b9d9e6}",
+"#view-sim .sim-paybar .paycount{flex:0 0 auto;font-size:24px;font-weight:900;color:#ffe600;border:2px solid #ffe600;border-radius:999px;padding:2px 14px}",
+"#view-sim .sim-paybar .btn.pay-confirm{flex:0 0 auto;min-height:52px;padding:10px 26px;font-size:17px;font-weight:900;border-radius:999px;background:#365314;color:#ecfccb;border:2px solid #a3e635;cursor:pointer}",
+"#view-sim .sim-paybar .btn.pay-confirm[disabled]{opacity:.4;cursor:not-allowed}",
+"#view-sim .sim-paybar .btn.pay-cancel{flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:13px;border-radius:999px;background:transparent;color:#b9d9e6;border:1.5px solid rgba(185,217,230,.55);cursor:pointer}",
+"@media (max-height:520px){#view-sim .sim-paybar{bottom:27dvh;padding:6px 10px;gap:8px}#view-sim .sim-paybar .paytxt{font-size:13px}#view-sim .sim-paybar .btn.pay-confirm{min-height:44px;padding:6px 18px;font-size:15px}#view-sim .sim-paybar .paycount{font-size:19px;padding:0 10px}}",
+"#view-sim .sim-eddieback.pay-eligible,#view-sim .sim-card.pay-eligible{outline:2.5px dashed rgba(163,230,53,.9);outline-offset:2px;cursor:pointer}",
+"#view-sim .sim-eddieback.pay-sel,#view-sim .sim-card.pay-sel{outline:4px solid #ffe600!important;outline-offset:2px;box-shadow:0 0 26px rgba(255,230,0,.95)!important;transform:translateY(-7px) scale(1.14);z-index:8;position:relative}",
+".sim-shock{position:fixed;z-index:197;pointer-events:none;border:5px solid #ffe600;border-radius:50%;box-shadow:0 0 42px rgba(255,230,0,.95),inset 0 0 34px rgba(255,42,109,.85);will-change:transform,opacity}",
+".sim-shock.r2{border-color:#ff2a6d;border-width:3px}",
+".sim-flash{position:fixed;z-index:193;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.95) 0%,rgba(255,230,0,.55) 42%,transparent 72%);border-radius:50%;will-change:transform,opacity}",
+".sim-spark{position:fixed;z-index:198;pointer-events:none;background:linear-gradient(90deg,#fff,#ffe600,#ff2a6d);border-radius:999px;will-change:transform,opacity}",
 ".sim-power-vs{position:fixed;z-index:196;pointer-events:none;transform:translate(-50%,-50%);background:rgba(3,14,24,.95);border:2px solid #ffe600;color:#fff;font-weight:900;font-size:22px;padding:6px 14px;border-radius:999px;box-shadow:0 12px 34px rgba(0,0,0,.65);white-space:nowrap}",
 "#view-sim .vis-gigtgt{outline:4px solid #ff2a6d!important;outline-offset:3px;box-shadow:0 0 30px rgba(255,42,109,.9)!important}",
 "#view-sim .sim-intent.bot{border-color:#ff2a6d}",
@@ -5547,6 +5561,8 @@ function tileHtml(p, inst, opts) {
     ? '<span class="selltab">€$</span>' : "";
   var paySel = !!(S.pending && S.pending.type === "payment" &&
     S.pending.selected.indexOf(inst.uid) >= 0);
+  var payElig = !!(p === 0 && S.pending && S.pending.type === "payment" && !inst.spent &&
+    paymentSources(0, S.pending.excludeUid).some(function (x) { return x.uid === inst.uid; }));
   var targetIdx = (S.pending && S.pending.type === "target")
     ? S.pending.options.findIndex(function (o) {
         return o.uid === inst.uid && o.side === p;
@@ -5555,7 +5571,7 @@ function tileHtml(p, inst, opts) {
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
     (canBlock ? " can-block" : "") + ((targetIdx >= 0 || punkAvail) ? " can-target" : "") +
-    (paySel ? " pay-sel" : "") +
+    (paySel ? " pay-sel" : (payElig ? " pay-eligible" : "")) +
     (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
     (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
     '" data-sim-card="' + inst.uid + '" data-sim-side="' + p + '"' +
@@ -5628,7 +5644,9 @@ function legendTileHtml(p, leg) {
   if (!leg.faceUp && !leg.inField) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
       ((p === 0 && S.pending && S.pending.type === "punkCallChoose") ? " call-choice" : "") +
-      ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" : "") +
+      ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" :
+       (p === 0 && S.pending && S.pending.type === "payment" && !leg.spent &&
+        S.pending.excludeUid !== leg.uid) ? " pay-eligible" : "") +
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
       '" aria-label="Legend coperta' + (leg.spent ? ", spent" : "") + '">' +
@@ -5687,7 +5705,8 @@ function sideHtml(p) {
       '" data-zone="eddies-' + p + '"><b>' + availableEddies(p) + " / " + eddiesMax + '</b>Eddies<div class="sim-eddies">' +
       pl.eddies.map(function (e) {
         var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
-        return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
+        var pe = (p === 0 && S.pending && S.pending.type === "payment" && !e.spent);
+        return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : (pe ? " pay-eligible" : "")) +
           '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '">' + backLogoSvg(false) + '</button>';
       }).join("") + "</div></div>" +
       '<div class="sim-stat" data-zone="deck-' + p + '"><b>' + pl.deck.length + "</b>Deck</div>" +
@@ -5782,13 +5801,7 @@ function pendingInner() {
       ". Puoi pagare <b>1 \u20ac$</b>: <b>Jackie Welles: Mama's Favorite viene sconfitta e rimossa dal gioco al suo posto</b> e la Unit resta in campo. " +
       "Oppure non pagare: la Unit viene sconfitta e Jackie resta.</p>" +
       (jSrcs.length > 1
-        ? '<div class="sim-label">Fonte del pagamento (tocca per cambiare)</div><div class="sim-actions">' +
-          jSrcs.map(function (x) {
-            var on = pend.selected === x.uid;
-            return '<button class="btn' + (on ? " primary" : "") +
-              '" data-sim-act="jackie-source" data-uid="' + x.uid + '">' +
-              (on ? "\u2713 " : "") + escHtml(x.label) + "</button>";
-          }).join("") + "</div>"
+        ? "<p>Tocca sul campo l'Eddie o la Legend da mettere spent per pagare.</p>"
         : "") +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="jackie-protect">Paga 1 \u20ac$ \u00b7 Jackie si sacrifica</button>' +
       '<button class="btn" data-sim-act="jackie-decline">Non pagare \u00b7 lascia sconfiggere ' +
@@ -5885,23 +5898,16 @@ function pendingInner() {
       }).join("") +
       '<button class="btn" data-sim-act="alt-prevent-none">Non prevenire — lascia rubare il Gig</button></div>';
   } else if (pend.type === "payment") {
-    var srcs = paymentSources(0, pend.excludeUid);
     var warns = paymentCoachWarning(pend);
-    inner = "<h3>Scegli come pagare " + pend.amount + " €$</h3>" +
-      "<p>Tocca Eddies/Legends per selezionarli o deselezionarli. Selezionati " +
-      pend.selected.length + " di " + pend.amount + ". La selezione iniziale è il suggerimento " +
-      "(Eddies prima, poi Legend coperte), ma decidi tu.</p>" +
-      (warns.length ? '<p><b>' + warns.map(escHtml).join("<br>") + "</b></p>" : "") +
-      '<div class="sim-actions">' + srcs.map(function (x) {
-        var on = pend.selected.indexOf(x.uid) >= 0;
-        return '<button class="btn' + (on ? " primary" : "") +
-          '" data-sim-act="pay-toggle" data-uid="' + x.uid + '">' +
-          (on ? "✓ " : "") + escHtml(x.label) + "</button>";
-      }).join("") + "</div>" +
-      '<div class="sim-actions"><button class="btn primary" data-sim-act="pay-confirm"' +
+    inner = '<div class="sim-paybar" role="dialog" aria-label="Pagamento">' +
+      '<div class="paytxt">Paga ' + pend.amount + ' \u20ac$ \u00b7 tocca sul campo Eddies/Legends da mettere spent' +
+      '<small>Evidenziati in giallo = selezionati. Nessun nome carta venduta: ricordi tu cosa hai venduto.' +
+      (warns.length ? " " + warns.map(escHtml).join(" ") : "") + '</small></div>' +
+      '<div class="paycount" aria-label="Selezionati su costo">' + pend.selected.length + "/" + pend.amount + '</div>' +
+      '<button class="btn pay-confirm" data-sim-act="pay-confirm"' +
       (pend.selected.length === pend.amount ? "" : " disabled") +
-      ">Paga " + pend.amount + " €$ e continua</button>" +
-      '<button class="btn" data-sim-act="pay-cancel">Annulla (nessun pagamento)</button></div>';
+      ">Conferma</button>" +
+      '<button class="btn pay-cancel" data-sim-act="pay-cancel">Annulla</button></div>';
   } else if (pend.type === "swapGigs") {
     inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello rivale da prendere.</p>" +
       '<div class="sim-label">Tuoi</div><div class="sim-actions">' +
@@ -6280,7 +6286,8 @@ function eddiesBacksHtml(p) {
   var pl = S.players[p];
   return pl.eddies.map(function (e) {
     var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
-    return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
+    var pe = (p === 0 && S.pending && S.pending.type === "payment" && !e.spent);
+    return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : (pe ? " pay-eligible" : "")) +
       '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '">' +
       backLogoSvg(false) + '</button>';
   }).join("");
@@ -6485,15 +6492,23 @@ function lungeEl(el, targetRect, back) {
   var dx = (targetRect.left + targetRect.width / 2) - (r.left + r.width / 2);
   var dy = (targetRect.top + targetRect.height / 2) - (r.top + r.height / 2);
   var k = back ? 0.72 : 0.66;
+  var endSpent = el.classList && el.classList.contains("spent");
   el.animate([
     { transform: "translate(0,0) scale(1)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" },
-    { transform: "translate(" + dx * 0.22 + "px," + (dy * 0.22 - 34) + "px) scale(1.18) rotate(" +
-        (dx >= 0 ? -5 : 5) + "deg)", filter: "drop-shadow(0 22px 26px rgba(0,0,0,.7))", offset: 0.28 },
-    { transform: "translate(" + dx * k + "px," + dy * k + "px) scale(1.3) rotate(" +
-        (dx >= 0 ? 7 : -7) + "deg)", filter: "drop-shadow(0 26px 30px rgba(255,42,109,.45))", offset: 0.52 },
-    { transform: "translate(" + dx * k * 0.88 + "px," + (dy * k * 0.88 - 10) + "px) scale(1.18)", offset: 0.68 },
-    { transform: "translate(0,0) scale(1)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" }
-  ], { duration: Math.min(1250, Math.max(650, visDelay() * 0.92)),
+    /* anticipazione: indietreggia e si carica */
+    { transform: "translate(" + (-dx * 0.07) + "px," + (-dy * 0.07 + 10) + "px) scale(1.1) rotate(" +
+        (dx >= 0 ? -6 : 6) + "deg)", filter: "drop-shadow(0 18px 22px rgba(0,0,0,.7)) brightness(1.15)", offset: 0.22 },
+    { transform: "translate(" + dx * 0.3 + "px," + (dy * 0.3 - 42) + "px) scale(1.22) rotate(" +
+        (dx >= 0 ? -4 : 4) + "deg)", filter: "drop-shadow(0 24px 28px rgba(0,0,0,.7))", offset: 0.38 },
+    /* affondo rapido sull'impatto */
+    { transform: "translate(" + dx * k + "px," + dy * k + "px) scale(1.38) rotate(" +
+        (dx >= 0 ? 8 : -8) + "deg)", filter: "drop-shadow(0 28px 34px rgba(255,42,109,.55)) brightness(1.3)", offset: 0.54 },
+    { transform: "translate(" + dx * k * 0.97 + "px," + (dy * k * 0.97 - 4) + "px) scale(1.3)", offset: 0.62 },
+    { transform: "translate(" + dx * k * 0.82 + "px," + (dy * k * 0.82 - 14) + "px) scale(1.16)", offset: 0.76 },
+    endSpent
+      ? { transform: "translate(0,0) rotate(90deg) scale(.72)", filter: "brightness(.62) saturate(.75)" }
+      : { transform: "translate(0,0) scale(1)", filter: "drop-shadow(0 4px 8px rgba(0,0,0,.5))" }
+  ], { duration: Math.min(1350, Math.max(720, visDelay() * 0.98)),
        easing: "cubic-bezier(.2,.9,.3,1)" });
   el.style.zIndex = 70; el.style.position = "relative";
 }
@@ -6614,6 +6629,78 @@ function impactRing(rect, delay) {
     else setTimeout(done, 680);
   }, delay || 0);
 }
+function boardShake(delay, strong) {
+  if (typeof document === "undefined" || visReducedMotion()) return;
+  setTimeout(function () {
+    var board = document.querySelector("#view-sim .sim-board") ||
+                document.querySelector("#view-sim .sim-stage");
+    if (!board || !board.animate) return;
+    var a = strong ? 9 : 5;
+    board.animate([
+      { transform: "translate(0,0)" },
+      { transform: "translate(-" + a + "px," + (a * 0.5) + "px) rotate(-.35deg)", offset: 0.18 },
+      { transform: "translate(" + a + "px,-" + (a * 0.6) + "px) rotate(.35deg)", offset: 0.38 },
+      { transform: "translate(-" + (a * 0.6) + "px,-" + (a * 0.3) + "px)", offset: 0.58 },
+      { transform: "translate(" + (a * 0.4) + "px," + (a * 0.3) + "px)", offset: 0.78 },
+      { transform: "translate(0,0)" }
+    ], { duration: 460, easing: "ease-in-out" });
+  }, delay || 0);
+}
+function shockwave(rect, delay, strong) {
+  if (!rect || typeof document === "undefined" || visReducedMotion()) return;
+  boardShake(delay, strong);
+  setTimeout(function () {
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    var base = Math.max(rect.width, rect.height);
+    var flash = document.createElement("div"); flash.className = "sim-flash";
+    var fw = base * 1.9;
+    flash.style.left = (cx - fw / 2) + "px"; flash.style.top = (cy - fw / 2) + "px";
+    flash.style.width = fw + "px"; flash.style.height = fw + "px";
+    document.body.appendChild(flash);
+    var fa = flash.animate([
+      { transform: "scale(.35)", opacity: 1 },
+      { transform: "scale(1.25)", opacity: 0 }
+    ], { duration: 420, easing: "ease-out", fill: "forwards" });
+    var fdone = function () { flash.remove(); };
+    if (fa.finished && fa.finished.then) fa.finished.then(fdone).catch(fdone);
+    else setTimeout(fdone, 480);
+    [0, 110].forEach(function (off, ri) {
+      setTimeout(function () {
+        var el = document.createElement("div");
+        el.className = "sim-shock" + (ri ? " r2" : "");
+        var w = base * (ri ? 0.8 : 1.0);
+        el.style.left = (cx - w / 2) + "px"; el.style.top = (cy - w / 2) + "px";
+        el.style.width = w + "px"; el.style.height = w + "px";
+        document.body.appendChild(el);
+        var a = el.animate([
+          { transform: "scale(.3)", opacity: 1 },
+          { transform: "scale(1.5)", opacity: .95, offset: 0.45 },
+          { transform: "scale(" + (strong ? 2.5 : 2.1) + ")", opacity: 0 }
+        ], { duration: 680, easing: "cubic-bezier(.15,.85,.25,1)", fill: "forwards" });
+        var done = function () { el.remove(); };
+        if (a.finished && a.finished.then) a.finished.then(done).catch(done);
+        else setTimeout(done, 740);
+      }, off);
+    });
+    for (var i = 0; i < (strong ? 18 : 12); i++) {
+      var sp = document.createElement("div"); sp.className = "sim-spark";
+      var len = 16 + Math.random() * 30;
+      sp.style.left = cx + "px"; sp.style.top = cy + "px";
+      sp.style.width = len + "px"; sp.style.height = "3px";
+      document.body.appendChild(sp);
+      var ang = Math.random() * Math.PI * 2;
+      var dist = base * (0.55 + Math.random() * 0.75);
+      var sa = sp.animate([
+        { transform: "translate(0,0) rotate(" + (ang * 180 / Math.PI) + "deg) scaleX(.4)", opacity: 1 },
+        { transform: "translate(" + Math.cos(ang) * dist + "px," + Math.sin(ang) * dist +
+            "px) rotate(" + (ang * 180 / Math.PI) + "deg) scaleX(1)", opacity: 0 }
+      ], { duration: 480 + Math.random() * 260, easing: "cubic-bezier(.15,.8,.3,1)", fill: "forwards" });
+      (function (node, anim) { var d = function () { node.remove(); };
+        if (anim.finished && anim.finished.then) anim.finished.then(d).catch(d);
+        else setTimeout(d, 820); })(sp, sa);
+    }
+  }, delay || 0);
+}
 function powerVsBadge(rect, atkPow, defPow, delay) {
   if (!rect || atkPow == null || defPow == null || typeof document === "undefined" || visReducedMotion()) return;
   setTimeout(function () {
@@ -6635,6 +6722,7 @@ function powerVsBadge(rect, atkPow, defPow, delay) {
 }
 function defeatGhost(id, fromRect, trashRect) {
   if (!fromRect || typeof document === "undefined" || visReducedMotion()) return;
+  shockwave(fromRect, 0, true);
   var c = S.cards[id] ? CARDS[S.cards[id].n] : null;
   var img = c ? cardImgUrl(c) : null;
   var el = document.createElement("div"); el.className = "sim-fly";
@@ -6744,6 +6832,7 @@ function animateEvent(ev, before) {
       var impactDelay = Math.min(680, Math.max(340, visDelay() * 0.52));
       if (tgt) {
         impactRing(tgt.rect, impactDelay);
+        shockwave(tgt.rect, impactDelay, !!ev.targetUid);
         if (ev.targetUid) powerVsBadge(tgt.rect, ev.power, ev.targetPower, impactDelay - 120);
         else if (tgt.el) {
           tgt.el.classList.add("vis-gigtgt");
@@ -6770,13 +6859,15 @@ function animateEvent(ev, before) {
       }
       break; }
     case "block":
-      if (now && tgt) lungeEl(now.el, tgt.rect, true);
+      if (now && tgt) { lungeEl(now.el, tgt.rect, true);
+        shockwave(tgt.rect, Math.min(620, Math.max(320, visDelay() * 0.5)), true); }
       break;
     case "steal": {
       var fromG = (rectNowZone("gigs-" + (1 - side)) || {}).rect;
       var toG = (rectNowZone("gigs-" + side) || {}).rect;
       flyDie(fromG, toG, ev.die || 6, ev.value != null ? ev.value : "?", ev.human);
-      if (toG) impactRing(toG, ev.human ? 820 : 1220);
+      if (toG) { impactRing(toG, ev.human ? 820 : 1220);
+        shockwave(toG, ev.human ? 820 : 1220, false); }
       if (tgt && tgt.el) setTimeout(function () { pulseEl(tgt.el); }, ev.human ? 820 : 1220);
       break; }
     case "draw": {
@@ -7512,7 +7603,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v47";
+var SIM_CACHE = "cyberpunk-tcg-v48";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
