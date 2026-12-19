@@ -665,6 +665,9 @@ function punkStep(input, tapped) {
   var E = punkEngine();
   if (!E || !S.punkBoard) return "Motore non disponibile.";
   var desc = punkDescribe(input);
+  var prevChoice = (input && input.step === "effect_choice_response" && S.punkWaiting &&
+    S.punkWaiting.choice_needed) ? S.punkWaiting.choice_needed : null;
+  var prevHand = S.punkBoard ? { p1: S.punkBoard.p1.zones.hand.length, p2: S.punkBoard.p2.zones.hand.length } : null;
   try {
     if (tapped) {
       var pid = S.punkWaiting && S.punkWaiting.owner ? S.punkWaiting.owner : S.punkBoard.active_player;
@@ -678,6 +681,19 @@ function punkStep(input, tapped) {
     return e.message;
   }
   if (desc) log(desc);
+  if (prevChoice && prevChoice.kind === "confirm_optional") {
+    var ci2 = punkChoiceInfo(prevChoice);
+    var srcM = punkMaps(), srcOurs = srcM && srcM.engToOurs[prevChoice.source_card_id];
+    var srcName = srcOurs && CARDS[srcOurs] ? CARDS[srcOurs].name.split(":")[0] : "Effetto";
+    log(srcName + ": scegli \u00ab" + (input.response && input.response.accept ? ci2.accept : ci2.decline) + "\u00bb.");
+  }
+  if (prevHand && S.punkBoard) {
+    ["p1", "p2"].forEach(function (pid) {
+      var drew = S.punkBoard[pid].zones.hand.length - prevHand[pid];
+      if (drew > 0 && prevChoice) log((pid === "p1" ? "Peschi " : "Il bot pesca ") + drew +
+        (drew === 1 ? " carta" : " carte") + " (mano: " + S.punkBoard[pid].zones.hand.length + ").");
+    });
+  }
   (S.punkBoard._auto_picks || []).splice(0).forEach(function (a) {
     log("Scelta automatica (unica opzione): " + a.desc);
   });
@@ -4956,7 +4972,7 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .z-youfield{border-color:rgba(163,230,53,.75)}",
 "#view-sim .sim-stage.mockup .sim-legends{display:flex;gap:10px;align-items:center;justify-content:center;height:100%}",
 "#view-sim .sim-stage.mockup .sim-legends .sim-card{height:96%;width:auto;aspect-ratio:63/88;flex:0 1 auto}",
-"#view-sim .sim-stage.mockup .sim-card.facedown{height:82%;aspect-ratio:587/420;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0}",
+"#view-sim .sim-stage.mockup .sim-card.facedown{height:82%;aspect-ratio:63/88;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0}",
 "#view-sim .sim-stage.mockup .sim-card.facedown.spent{transform:none;filter:brightness(.55) saturate(.7);margin:0}",
 "#view-sim .backlogo{position:absolute;inset:0;display:block}",
 "#view-sim .backsvg{width:100%;height:100%;display:block}",
@@ -4965,7 +4981,7 @@ var SIM_CSS = [
 ".sim-fly .backsvg{width:100%;height:100%}",
 ".sim-fly .backsvg text{font-family:'Arial Black','Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:19px;fill:#000}",
 "#view-sim .sim-stage.mockup .sim-fan.opp{height:100%;min-height:0;display:flex;align-items:center;justify-content:flex-start;padding:0}",
-"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back{height:72%;width:auto;aspect-ratio:587/420;margin-left:-34px;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;flex:0 1 auto;transform:none;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back{height:72%;width:auto;aspect-ratio:63/88;margin-left:-34px;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;flex:0 1 auto;transform:none;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
 "#view-sim .sim-stage.mockup .sim-fan.opp .sim-back:first-child{margin-left:0}",
 "#view-sim .sim-stage.mockup .sim-fieldrow{height:100%;display:flex;gap:10px;align-items:center;justify-content:center;padding:0;overflow:hidden}",
 "#view-sim .sim-stage.mockup .sim-fieldrow .sim-card{height:96%;width:auto;aspect-ratio:63/88;flex:0 1 auto;margin:0}",
@@ -5012,7 +5028,7 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-coachpanel .sim-log{display:none}",
 "#view-sim .sim-stage.mockup .z-eddies{display:flex;align-items:center;gap:10px}",
 "#view-sim .sim-stage.mockup .z-eddies .sim-eddies{flex:1;display:flex;gap:8px;justify-content:center;padding:0;height:100%;align-items:center}",
-"#view-sim .sim-stage.mockup .sim-eddieback{height:72%;width:auto;aspect-ratio:587/420;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0;flex:0 1 auto;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-stage.mockup .sim-eddieback{height:72%;width:auto;aspect-ratio:63/88;background:#f7e81c;border:2px solid #f7e81c;border-radius:9px;overflow:hidden;padding:0;flex:0 1 auto;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
 "#view-sim .sim-stage.mockup .sim-eddieback.spent{transform:none;filter:brightness(.55) saturate(.7)}",
 "#view-sim .sim-stage.mockup .sim-deckmeta{display:flex;flex-direction:column;gap:6px;align-items:center}",
 "#view-sim .sim-stage.mockup .sim-trashbtn{background:rgba(8,47,73,.75);color:#a5f3fc;border:1.5px solid rgba(103,232,249,.5);border-radius:10px;min-width:44px;min-height:36px;font-weight:800}",
@@ -5073,6 +5089,22 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-fan .sim-card{height:84%;margin-left:-62px}",
 "#view-sim .sim-stage.mockup .sim-fan .sim-card:first-child{margin-left:0}",
 "#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:50%}",
+/* ===== Orientamento carte v44: ready verticale, spent orizzontale =====
+   Ready = portrait 63/88 luminosa. Spent = ruotata 90 gradi e oscurata.
+   Vale per Legend coperte/scoperta, Eddies, mano avversario, Unit/Gear. */
+"#view-sim .sim-stage.mockup .sim-card.facedown{height:86%;width:auto;aspect-ratio:63/88}",
+"#view-sim .sim-stage.mockup .z-youlegends .sim-card.facedown{height:86%}",
+"#view-sim .sim-stage.mockup .sim-card.facedown.spent{transform:rotate(90deg) scale(.72);filter:brightness(.55) saturate(.7);margin:0}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back{height:62%;width:auto;aspect-ratio:63/88;margin-left:-24px}",
+"#view-sim .sim-stage.mockup .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-eddieback{height:52%;width:auto;aspect-ratio:63/88;max-height:150px;margin-left:-20px;flex:0 1 auto}",
+"#view-sim .sim-stage.mockup .sim-eddieback:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .z-eddies .sim-eddieback{width:auto;height:52%;max-height:150px}",
+"#view-sim .sim-stage.mockup .sim-eddieback.spent{transform:rotate(90deg) scale(.72);filter:brightness(.55) saturate(.7)}",
+"#view-sim .sim-stage.mockup .sim-oppmeta .sim-eddieback{height:100%;width:auto;aspect-ratio:63/88;margin-left:-8px}",
+"#view-sim .sim-stage.mockup .sim-oppmeta .sim-eddieback:first-child{margin-left:0}",
+"#view-sim .sim-stage.mockup .sim-legends .sim-card.spent{transform:rotate(90deg) scale(.72);filter:brightness(.6) saturate(.75)}",
+"#view-sim .sim-stage.mockup .sim-decisionbar .btn[disabled]{opacity:.45;cursor:not-allowed}",
 /* ===== Decisioni iniziali: overlay centrato garantito v41 =====
    Tiro iniziale / chi inizia / mulligan NON vivono nel pannello log:
    pannello grande centrato, pulsanti sempre dentro il viewport. */
@@ -5235,7 +5267,7 @@ function legendTileHtml(p, leg) {
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
       '" aria-label="Legend coperta' + (leg.spent ? ", spent" : "") + '">' +
-      '<span class="backlogo">' + backLogoSvg(true) + '</span></button>';
+      '<span class="backlogo">' + backLogoSvg(false) + '</span></button>';
   }
   var inst = findField(p, leg.uid) ||
     { uid: leg.uid, n: leg.n, spent: leg.spent, gear: leg.gear || [], isLegend: true };
@@ -5529,6 +5561,58 @@ function initialDecisionHtml() {
 }
 function pendingHtml() { return decisionBarHtml(); }
 function punkChoiceLabel(iid) { return punkCardNameByIid(iid); }
+
+/* Scelte "choose one" del motore: codificate confirm_optional con prompt
+   "Effetto A? (No = Effetto B)". Mai Sì/No generici: pulsanti con i due
+   effetti espliciti in italiano, ramo senza bersagli disabilitato. */
+function punkEffectLabelIt(t) {
+  var s = String(t || "").trim().replace(/\.$/, "");
+  s = s.replace(/^[A-Z][A-Za-z' ]+:\s*/, "");
+  var reps = [
+    [/^spend a rival Unit$/i, "Spendi una Unit rivale"],
+    [/^draw (\d+)$/i, "Pesca $1 carta"],
+    [/^draw 2$/i, "Pesca 2 carte"],
+    [/^give a rival Unit (-?\d+) power$/i, "Dai $1 potenza a una Unit rivale"],
+    [/^give a friendly Unit \+(\d+) power$/i, "Dai +$1 potenza a una tua Unit"],
+    [/^make a friendly Unit safe from fight defeats this turn$/i, "Una tua Unit non può essere sconfitta in Fight questo turno"],
+    [/^bottom-deck a rival Unit with power 0$/i, "Metti in fondo al mazzo una Unit rivale con potenza 0"],
+    [/^give all rival Units (-?\d+) power$/i, "Dai $1 potenza a tutte le Unit rivali"],
+    [/^bottom-deck all rival Units with power 0$/i, "Metti in fondo al mazzo tutte le Unit rivali con potenza 0"],
+    [/^let it attack ready Units$/i, "Può attaccare Unit ready"],
+    [/^give it \+(\d+) power instead$/i, "Dalle +$1 potenza"],
+    [/^a Unit can't attack until your next turn$/i, "Una Unit non può attaccare fino al tuo prossimo turno"],
+    [/^a friendly Legend solos for -2 €\$ this turn$/i, "Go Solo di una tua Legend a -2 €$ questo turno"],
+    [/^choose another effect$/i, "Scegli un altro effetto"]
+  ];
+  for (var i = 0; i < reps.length; i++) if (reps[i][0].test(s)) return s.replace(reps[i][0], reps[i][1]);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function punkChoiceInfo(ch) {
+  var prompt = String(ch.prompt || "");
+  var m = prompt.match(/^(.*?)\?\s*\(No\s*=\s*(.+)\)\s*$/);
+  var info = {
+    accept: ch.accept_label || (m ? punkEffectLabelIt(m[1]) : "Sì, attiva"),
+    decline: ch.decline_label || (m ? punkEffectLabelIt(m[2]) : "No, non attivare"),
+    chooseOne: !!m, acceptDisabled: false, reason: ""
+  };
+  var body = ch.pending_body || [];
+  if (body.length === 1 && body[0].target && body[0].target.type === "Unit" && S.punkBoard) {
+    var side = body[0].target.side;
+    var pids = side === "opponent" ? ["p2"] : side === "friendly" ? ["p1"] : ["p1", "p2"];
+    var filter = body[0].target.filter || {};
+    var any = pids.some(function (pid) {
+      return (S.punkBoard[pid].zones.field || []).some(function (f) {
+        return !filter.state || f.state === filter.state;
+      });
+    });
+    if (!any) {
+      info.acceptDisabled = true;
+      info.reason = side === "opponent" ? "Nessuna Unit rivale " + (filter.state === "ready" ? "ready" : "") + " in campo: quel ramo non farebbe nulla."
+        : "Nessuna Unit eleggibile in campo: quel ramo non farebbe nulla.";
+    }
+  }
+  return info;
+}
 function punkPendingHtml(pend) {
   var w = pend.waiting || {}, ch = pend.choice || w.choice_needed || {};
   if (pend.type === "punkBot") return "<h3>Turno del bot</h3><p>Il bot sta giocando (lento, una mossa alla volta). Segui registro e campo.</p>";
@@ -5596,9 +5680,13 @@ function punkPendingHtml(pend) {
         return escHtml(o2 && CARDS[o2] ? CARDS[o2].name : r.card_id);
       }).join(", ") + "</p>";
     if (ch.kind === "confirm_optional") {
-      return head + '<div class="sim-actions">' +
-        '<button class="btn primary" data-sim-act="punk-accept">' + escHtml(ch.accept_label || "Sì, attiva") + "</button>" +
-        '<button class="btn" data-sim-act="punk-decline">' + escHtml(ch.decline_label || "No, non attivare") + "</button></div>";
+      var ci = punkChoiceInfo(ch);
+      var headCi = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3><p>" +
+        (ci.chooseOne ? "Scegli un effetto:" : escHtml(ch.prompt || "Scegli")) +
+        (ci.reason ? " " + escHtml(ci.reason) : "") + "</p>";
+      return headCi + '<div class="sim-actions">' +
+        '<button class="btn primary" data-sim-act="punk-accept"' + (ci.acceptDisabled ? " disabled" : "") + ">" + escHtml(ci.accept) + "</button>" +
+        '<button class="btn' + (ci.acceptDisabled ? " primary" : "") + '" data-sim-act="punk-decline">' + escHtml(ci.decline) + "</button></div>";
     }
     if (ch.kind === "choose_amount") {
       var btns = "";
@@ -5829,7 +5917,7 @@ function eddiesBacksHtml(p) {
     var ps = (p === 0 && S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(e.uid) >= 0);
     return '<button type="button" class="sim-eddieback' + (e.spent ? " spent" : "") + (ps ? " pay-sel" : "") +
       '" data-sim-eddie="' + e.uid + '" data-sim-side="' + p + '" aria-label="Eddie' + (e.spent ? " spent" : "") + '">' +
-      backLogoSvg(true) + '</button>';
+      backLogoSvg(false) + '</button>';
   }).join("");
 }
 function gigZoneHtml(p, withFixer) {
@@ -5860,7 +5948,7 @@ function mockupBoardHtml() {
     '<div class="sim-board">' +
     /* riga 1 */
     '<section class="zone z-opphand"><div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
-      S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(true) + '</span>'; }).join("") + '</div></section>' +
+      S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(false) + '</span>'; }).join("") + '</div></section>' +
     '<section class="zone z-opplegends"><div class="sim-legends" data-zone="legends-1">' +
       S.players[1].legends.map(function (l) { return legendTileHtml(1, l); }).join("") + '</div></section>' +
     '<section class="zone z-partita sim-rightcol"><h3>PARTITA</h3><p>' + escHtml(S.youDeckName.split('—')[0].split('(')[0].trim()) + ' contro ' + escHtml(S.botDeckName.split('—')[0].split('(')[0].trim()) + '</p>' +
@@ -6887,7 +6975,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v43";
+var SIM_CACHE = "cyberpunk-tcg-v44";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
