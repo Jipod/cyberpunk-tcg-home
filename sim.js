@@ -411,6 +411,8 @@ function newGame(youSpec, botSpec, opts) {
   };
   BOTSEQ = null;
   S.players = [newPlayer("Tu", false, youSpec), newPlayer("Bot", true, botSpec)];
+  var _py=punkSpecDeck(youSpec), _pb=punkSpecDeck(botSpec);
+  S.punkSpecs=(_py&&_pb)?{you:_py,bot:_pb}:null; S.punkBoard=null; S.punkWaiting=null;
   S.players.forEach(function (pl) {
     shuffle(pl.legends);
     for (var i = 0; i < 6; i++) pl.hand.push(pl.deck.pop());
@@ -445,6 +447,7 @@ function applyFirstPlayer(first) {
   log((first === 0 ? "Inizi tu" : "Inizia il bot") +
       ": chi inizia ha 2 Legends spent per il primo turno; l'altro 0 spent.");
   S.pending = { type: "mulligan" };
+  if (S.punkSpecs) punkSetup(first);
   saveSim();
 }
 function botChooseFirst() {
@@ -470,6 +473,444 @@ function loadSim() {
     var parsed = JSON.parse(raw);
     return parsed && parsed.players ? parsed : null;
   } catch (e) { return null; }
+}
+
+/* ---------- PunkSim engine adapter (MIT orzdk/cyber-sim-engine) ----------
+   Logica partita dal motore PunkSim; interfaccia v41 invariata.
+   Bot nostro euristico sul protocollo waitingFor (Bot SDK non licenziato). */
+var PUNK_MULTI = [];
+function punkEngine() {
+  if (typeof PunkEngine !== "undefined") return PunkEngine;
+  if (typeof window !== "undefined" && window.PunkEngine) return window.PunkEngine;
+  if (typeof globalThis !== "undefined" && globalThis.PunkEngine) return globalThis.PunkEngine;
+  return null;
+}
+function punkNormName(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+var _punkMaps = null;
+function punkMaps() {
+  if (_punkMaps) return _punkMaps;
+  var E = punkEngine(); if (!E) return null;
+  var byName = {}, engToOurs = {}, oursToEng = {};
+  E.CARDS.forEach(function (c) { byName[punkNormName(c.name)] = c.number; });
+  Object.keys(CARDS).forEach(function (n) {
+    var eng = byName[punkNormName(CARDS[n].name)];
+    if (eng) { oursToEng[n] = eng; engToOurs[eng] = n; }
+  });
+  _punkMaps = { oursToEng: oursToEng, engToOurs: engToOurs };
+  return _punkMaps;
+}
+function punkSpecDeck(spec) {
+  var m = punkMaps(); if (!m) return null;
+  var legends = [], cards = [], ok = true;
+  spec.legends.forEach(function (n) { if (m.oursToEng[n]) legends.push(m.oursToEng[n]); else ok = false; });
+  spec.main.forEach(function (e) {
+    if (m.oursToEng[e.n]) cards.push({ card_id: m.oursToEng[e.n], count: e.qty }); else ok = false;
+  });
+  return ok && legends.length === 3 ? { legends: legends, cards: cards } : null;
+}
+function punkSetup(first) {
+  var E = punkEngine(); if (!E || !S.punkSpecs) return false;
+  var m = punkMaps();
+  function pre(p) {
+    var pl = S.players[p];
+    return {
+      hand: pl.hand.map(function (id) { return m.oursToEng[S.cards[id].n]; }),
+      deck: pl.deck.slice().reverse().map(function (id) { return m.oursToEng[S.cards[id].n]; }),
+      legends: pl.legends.map(function (l) { return m.oursToEng[l.n]; })
+    };
+  }
+  try {
+    S.punkBoard = E.setupGame(S.punkSpecs.you, S.punkSpecs.bot,
+      first === 0 ? "p1" : "p2",
+      { seed: S.seed, preShuffled: { p1: pre(0), p2: pre(1) } });
+  } catch (e) { log("Motore PunkSim non avviato: " + e.message); S.punkBoard = null; return false; }
+  S.punkWaiting = null; S.punkBotActions = 0;
+  punkSync();
+  log("Motore regole: PunkSim (MIT, orzdk) sotto interfaccia v41.");
+  return true;
+}
+function punkMulligan(p) {
+  var z = S.punkBoard[p === 0 ? "p1" : "p2"].zones;
+  z.deck.push.apply(z.deck, z.hand.splice(0));
+  for (var i = z.deck.length - 1; i > 0; i--) {
+    var j = rnd(i + 1), t = z.deck[i]; z.deck[i] = z.deck[j]; z.deck[j] = t;
+  }
+  z.hand.push.apply(z.hand, z.deck.splice(0, 6));
+  punkSync();
+}
+function punkBegin() {
+  return punkStep(undefined, null);
+}
+function punkCardNameByIid(iid) {
+  if (!S.punkBoard) return iid;
+  var found = null;
+  ["p1", "p2"].forEach(function (pid) {
+    var z = S.punkBoard[pid].zones;
+    ["hand","deck","trash","removed","legends","eddies","field"].forEach(function (zn) {
+      (z[zn] || []).forEach(function (r) {
+        if (r.iid === iid) found = r.card_id;
+        (r.equipped_gear || []).forEach(function (g) { if (g.iid === iid) found = g.card_id; });
+      });
+    });
+    z.gigs.forEach(function (g) { if (g.iid === iid) found = "Gig d" + g.sides + " = " + g.value; });
+  });
+  if (!found) return iid;
+  if (found.indexOf("Gig ") === 0) return found;
+  var m = punkMaps(), ours = m && m.engToOurs[found];
+  return ours && CARDS[ours] ? CARDS[ours].name : found;
+}
+function punkSync() {
+  var b = S.punkBoard, E = punkEngine(), m = punkMaps();
+  if (!b || !m) return;
+  var oldLog = S.log, oldFirst = S.firstRoll, oldNames = [S.youDeckName, S.botDeckName];
+  S.cards = {};
+  function reg(ref) {
+    var ours = m.engToOurs[ref.card_id];
+    if (ours) S.cards[ref.iid] = { uid: ref.iid, n: ours };
+    return ours;
+  }
+  S.players = ["p1", "p2"].map(function (pid, p) {
+    var bp = b[pid], z = bp.zones;
+    ["hand","deck","trash","removed","legends","eddies","field"].forEach(function (zn) {
+      (z[zn] || []).forEach(function (r) {
+        reg(r); (r.equipped_gear || []).forEach(reg);
+      });
+    });
+    var field = z.field.map(function (r) {
+      var pow = null;
+      try { pow = E.applyStaticPower(b, pid, r, {}); } catch (e) {}
+      var kw = [];
+      try { kw = E.effectiveKeywords(b, pid, r) || []; } catch (e) {}
+      return { uid: r.iid, n: m.engToOurs[r.card_id], spent: r.state === "spent",
+        lag: r.entered_play_turn === b.turn_number && kw.indexOf("ADRENALINE") < 0 && !r.from_solo,
+        gear: (r.equipped_gear || []).map(function (g) { return g.iid; }),
+        isLegend: !!r.from_solo, pow: pow, tempPow: 0 };
+    });
+    var legends = z.legends.map(function (r) {
+      var pow = null;
+      try { pow = E.applyStaticPower(b, pid, r, {}); } catch (e) {}
+      return { uid: r.iid, n: m.engToOurs[r.card_id], faceUp: r.face === "face_up",
+        spent: r.state === "spent", removed: false, inField: false,
+        gear: (r.equipped_gear || []).map(function (g) { return g.iid; }), pow: pow };
+    });
+    field.filter(function (f) { return f.isLegend; }).forEach(function (f) {
+      legends.push({ uid: f.uid, n: f.n, faceUp: true, spent: f.spent,
+        removed: false, inField: true, gear: f.gear, pow: f.pow });
+    });
+    z.removed.forEach(function (r) {
+      var c = CARDS[m.engToOurs[r.card_id]];
+      if (c && c.type === "Legend") legends.push({ uid: r.iid, n: c.n, faceUp: true,
+        spent: true, removed: true, inField: false, gear: [] });
+    });
+    var firstIdx = b.first_player === "p1" ? 0 : 1;
+    var turns = b.turn_number === 0 ? 0 :
+      Math.max(0, Math.floor((b.turn_number - (p === firstIdx ? 1 : 2)) / 2) + 1);
+    if (b.turn_number > 0 && p !== firstIdx && b.turn_number === 1) turns = 0;
+    return {
+      name: p === 0 ? "Tu" : "Bot", isBot: p === 1,
+      legends: legends, deck: z.deck.map(function (r) { return r.iid; }),
+      hand: z.hand.map(function (r) { return r.iid; }), field: field,
+      eddies: z.eddies.map(function (r) { return { uid: r.iid, n: m.engToOurs[r.card_id], spent: r.state === "spent" }; }),
+      trash: z.trash.map(function (r) { return r.iid; }),
+      fixer: z.fixer.map(function (d) { return d.sides; }),
+      gigs: z.gigs.map(function (g) { return { die: g.sides, value: g.value, iid: g.iid }; }),
+      soldThisTurn: !!bp.sold_card_this_turn, calledThisTurn: !!bp.called_legend_this_turn,
+      turns: turns, tapped: (bp.tapped || []).slice()
+    };
+  });
+  S.log = oldLog; S.firstRoll = oldFirst;
+  S.youDeckName = oldNames[0]; S.botDeckName = oldNames[1];
+  S.turn = b.active_player === "p1" ? 0 : 1;
+  S.firstPlayer = b.first_player === "p1" ? 0 : 1;
+  S.over = !!b.winner;
+  S.winner = b.winner ? (b.winner === "p1" ? 0 : 1) : null;
+  S.phase = b.phase;
+  S.overtime = !!b.overtime;
+  var w = S.punkWaiting;
+  if (S.over) S.pending = null;
+  else if (!w) { /* mulligan / pre-start: pending gestita dal wrapper */ }
+  else if (w.owner === "p2") S.pending = { type: "punkBot", waiting: w };
+  else if (w.step === "main_phase") S.pending = null;
+  else if (w.step === "choose_gig_die") S.pending = { type: "punkGig", waiting: w };
+  else if (w.step === "effect_choice") S.pending = { type: "punkChoice", waiting: w, choice: w.choice_needed };
+  else if (w.step === "defensive_step") S.pending = { type: "punkDefense", waiting: w };
+  else if (w.step === "attacker_interrupt_step") S.pending = { type: "punkInterrupt", waiting: w };
+  else if (w.step === "choose_gig_to_steal") S.pending = { type: "punkSteal", waiting: w, selected: [] };
+  else S.pending = { type: "punkBot", waiting: w };
+}
+function punkDescribe(input) {
+  if (!input) return null;
+  var who = S.punkWaiting && S.punkWaiting.owner === "p2" ? "Il bot" : "Tu";
+  switch (input.step) {
+    case "choose_gig_die": return who + " scegli" + (who === "Tu" ? "" : "e") + " il dado Gig d" + input.sides + ".";
+    case "sell_card": return who + " vend" + (who === "Tu" ? "i " : "e ") + punkCardNameByIid(input.iid) + " (+1 Eddie).";
+    case "play_card": return who + " gioc" + (who === "Tu" ? "hi " : "a ") + punkCardNameByIid(input.iid) + ".";
+    case "call_legend": case "call_legend_defensive": return who + " chiama una Legend.";
+    case "play_legend_solo": return who + " fa Go Solo con " + punkCardNameByIid(input.iid) + ".";
+    case "declare_attack": return who + " attacca con " + punkCardNameByIid(input.attacker_iid) +
+      (input.target && input.target.kind === "unit" ? " contro " + punkCardNameByIid(input.target.iid) : " i Gig rivali") + ".";
+    case "blocker": return who + " blocca con " + punkCardNameByIid(input.iid) + ".";
+    case "pass_defensive": return who + " non blocca.";
+    case "pass_attacker_interrupt": return null;
+    case "choose_gig_to_steal": return who + " ruba " + (input.iids || []).length + " Gig.";
+    case "play_card_interrupt_cast": return who + " gioca Quick " + punkCardNameByIid(input.iid) + ".";
+    case "activate_anytime_spend": case "activate_asset_spend":
+      return who + " attiva {Spend} di " + punkCardNameByIid(input.iid) + ".";
+    case "end_turn": return who + " passa il turno.";
+    case "effect_choice_response": return null;
+    default: return null;
+  }
+}
+function punkStep(input, tapped) {
+  var E = punkEngine();
+  if (!E || !S.punkBoard) return "Motore non disponibile.";
+  var desc = punkDescribe(input);
+  try {
+    if (tapped) {
+      var pid = S.punkWaiting && S.punkWaiting.owner ? S.punkWaiting.owner : S.punkBoard.active_player;
+      S.punkBoard[pid].tapped = tapped.slice();
+    }
+    var r = E.step(S.punkBoard, input);
+    S.punkBoard = r.board; S.punkWaiting = r.waitingFor;
+  } catch (e) {
+    log("Mossa non valida: " + e.message);
+    punkSync(); saveSim(); renderSim();
+    return e.message;
+  }
+  if (desc) log(desc);
+  (S.punkBoard._auto_picks || []).splice(0).forEach(function (a) {
+    log("Scelta automatica (unica opzione): " + a.desc);
+  });
+  if (S.punkBoard.winner) log(S.punkBoard.winner === "p1" ? "Hai vinto la partita." : "Il bot ha vinto la partita.");
+  PUNK_MULTI = [];
+  punkSync(); saveSim(); renderSim();
+  if (!S.over && S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot();
+  return null;
+}
+function punkCostFor(input) {
+  var E = punkEngine(), b = S.punkBoard;
+  try {
+    if (input.step === "play_card") {
+      var ref = b.p1.zones.hand.filter(function (r) { return r.iid === input.iid; })[0];
+      var ec = E.CARDS.filter(function (c) { return c.number === ref.card_id; })[0];
+      return E.effectivePlayCost(b, "p1", ref, ec);
+    }
+    if (input.step === "call_legend") return E.legendCallCost(b, "p1");
+    if (input.step === "play_legend_solo") {
+      var leg = b.p1.zones.legends.filter(function (r) { return r.iid === input.iid; })[0];
+      return E.goSoloCost(b, "p1", leg);
+    }
+  } catch (e) {}
+  return 0;
+}
+function punkPayThen(input, excludeUid) {
+  var cost = punkCostFor(input);
+  if (cost <= 0) return punkStep(input, []);
+  if (availableEddies(0, excludeUid) < cost) return "Eddies insufficienti (costo " + cost + ").";
+  if (requestPayment(0, cost, { kind: "punk", input: input }, excludeUid)) return null;
+  return punkStep(input, suggestedPayment(0, cost, excludeUid));
+}
+function punkSell(uid) { return punkStep({ step: "sell_card", iid: uid }); }
+function punkPlay(uid, equip) {
+  return punkPayThen({ step: "play_card", iid: uid, equip_to: equip || undefined });
+}
+function punkCall() {
+  var faceDown = S.punkBoard.p1.zones.legends.filter(function (l) { return l.face !== "face_up"; });
+  if (!faceDown.length) return "Nessuna Legend coperta da chiamare.";
+  var leg = faceDown[rnd(faceDown.length)]; /* Call rivela a caso, non si sceglie */
+  return punkPayThen({ step: "call_legend", iid: leg.iid });
+}
+function punkGoSolo(uid) { return punkPayThen({ step: "play_legend_solo", iid: uid }, uid); }
+function punkSpend(uid) {
+  var w = S.punkWaiting || {};
+  var opps = (w.spend_activatable_iids || []).filter(function (o) { return o.iid === uid; });
+  if (!opps.length) return "Abilità {Spend} non attivabile ora.";
+  return punkStep({ step: "activate_anytime_spend", iid: uid, ability_idx: opps[0].ability_idx });
+}
+function punkAttack(uid, targetUid) {
+  return punkStep({ step: "declare_attack", attacker_iid: uid,
+    target: targetUid ? { kind: "unit", iid: targetUid } : { kind: "gigs" } });
+}
+function punkEndTurn() { return punkStep({ step: "end_turn" }); }
+
+/* ---------- Bot euristico nostro sul protocollo PunkSim ---------- */
+function punkScore(b, pid) {
+  var oppPid = pid === "p1" ? "p2" : "p1";
+  if (b.winner) return b.winner === pid ? 100000 : -100000;
+  function side(p) {
+    var z = b[p].zones, E = punkEngine();
+    var sc = z.gigs.reduce(function (s, g) { return s + g.value; }, 0);
+    var pow = z.field.reduce(function (s, r) {
+      var v = 0; try { v = E.applyStaticPower(b, p, r, {}); } catch (e) {}
+      return s + v + (r.equipped_gear || []).length * 2;
+    }, 0);
+    var ready = z.eddies.filter(function (e) { return e.state === "ready"; }).length +
+      z.legends.filter(function (l) { return l.state === "ready"; }).length;
+    return z.gigs.length * 120 + sc * 9 + pow * 7 + z.field.length * 18 +
+      z.hand.length * 5 + ready * 4 +
+      z.legends.filter(function (l) { return l.face === "face_up"; }).length * 10;
+  }
+  return side(pid) - side(oppPid);
+}
+function punkBotTapped(b, pid, cost, excludeIid) {
+  var z = b[pid].zones, out = [];
+  z.eddies.forEach(function (e) { if (out.length < cost && e.state === "ready") out.push(e.iid); });
+  [false, true].forEach(function (faceUp) {
+    z.legends.forEach(function (l) {
+      if (out.length < cost && l.state === "ready" && l.iid !== excludeIid &&
+          (l.face === "face_up") === faceUp) out.push(l.iid);
+    });
+  });
+  return out.length === cost ? out : null;
+}
+function punkTry(b, input, tapped) {
+  try {
+    var clone = JSON.parse(JSON.stringify(b));
+    if (tapped) clone[S.punkWaiting.owner].tapped = tapped.slice();
+    var r = punkEngine().step(clone, input);
+    return r;
+  } catch (e) { return null; }
+}
+function punkCombos(arr, max, min) {
+  var out = [];
+  function rec(i, cur) {
+    if (cur.length >= (min || 0)) out.push(cur.slice());
+    if (cur.length >= max) return;
+    for (var j = i; j < arr.length; j++) { cur.push(arr[j]); rec(j + 1, cur); cur.pop(); }
+  }
+  rec(0, []);
+  return out.slice(0, 200);
+}
+function punkBotChoose() {
+  var b = S.punkBoard, w = S.punkWaiting, E = punkEngine();
+  if (!w || w.owner !== "p2") return null;
+  var pid = "p2", z = b[pid].zones;
+  var cands = []; /* {input, tapped, bonus} */
+  function add(input, tapped, bonus) { cands.push({ input: input, tapped: tapped || null, bonus: bonus || 0 }); }
+  if (w.step === "choose_gig_die") {
+    var order = [4, 6, 8, 10, 12, 20].filter(function (d) { return w.available.indexOf(d) >= 0; });
+    return { input: { step: "choose_gig_die", sides: order[0] } };
+  }
+  if (w.step === "effect_choice") {
+    var ch = w.choice_needed;
+    if (ch.kind === "confirm_optional") {
+      add({ step: "effect_choice_response", response: { accept: true } }, null, 2);
+      add({ step: "effect_choice_response", response: { accept: false } });
+    } else if (ch.kind === "choose_amount") {
+      for (var a = ch.min; a <= ch.max; a++) if (!(ch.exclude_zero && a === 0))
+        add({ step: "effect_choice_response", response: { amount: a } });
+    } else if (ch.kind === "choose_card_type") {
+      ch.options.forEach(function (t) { add({ step: "effect_choice_response", response: { card_type: t } }); });
+    } else if (ch.kind === "acknowledge_reveal") {
+      add({ step: "effect_choice_response", response: {} });
+    } else if (ch.kind === "choose_units" || ch.kind === "choose_from_top_n") {
+      var avail = ch.available_iids || ch.eligible_iids || [];
+      punkCombos(avail, ch.take_up_to, ch.take_min || 0).forEach(function (sel) {
+        add({ step: "effect_choice_response", response: { selected_iids: sel } }, null, sel.length);
+      });
+    } else {
+      (ch.available_iids || []).forEach(function (iid) {
+        add({ step: "effect_choice_response", response: { iid: iid } });
+      });
+      if (ch.optional) add({ step: "effect_choice_response", response: { iid: null } });
+    }
+  } else if (w.step === "defensive_step") {
+    add({ step: "pass_defensive" });
+    (w.blocker_iids || []).forEach(function (iid) { add({ step: "blocker", iid: iid }, null, 5); });
+    if (w.can_call_legend) {
+      var fd = z.legends.filter(function (l) { return l.face !== "face_up"; });
+      if (fd.length) add({ step: "call_legend_defensive", iid: fd[rnd(fd.length)].iid }, null, 3);
+    }
+    (w.interrupt_castable_iids || []).forEach(function (iid) {
+      add({ step: "play_card_interrupt_cast", iid: iid }, null, 8);
+    });
+    (w.interrupt_spendable_iids || []).forEach(function (o) {
+      add({ step: "activate_asset_spend", iid: o.iid, ability_idx: o.ability_idx }, null, 6);
+    });
+  } else if (w.step === "attacker_interrupt_step") {
+    add({ step: "pass_attacker_interrupt" });
+    (w.interrupt_spendable_iids || []).forEach(function (o) {
+      add({ step: "activate_asset_spend", iid: o.iid, ability_idx: o.ability_idx }, null, 6);
+    });
+  } else if (w.step === "choose_gig_to_steal") {
+    punkCombos(w.available_iids, w.count, w.count).forEach(function (sel) {
+      if (sel.length === w.count) add({ step: "choose_gig_to_steal", iids: sel });
+    });
+  } else if (w.step === "main_phase") {
+    if ((S.punkBotActions || 0) > 40) return { input: { step: "end_turn" } };
+    add({ step: "end_turn" }, null, -30);
+    if (!b[pid].sold_card_this_turn) z.hand.forEach(function (r) {
+      var ec = E.CARDS.filter(function (c) { return c.number === r.card_id; })[0];
+      if (ec && ec.eddie) add({ step: "sell_card", iid: r.iid }, null,
+        (ec.name.indexOf("Memory Relapse") >= 0 || ec.name.indexOf("Overwatch") >= 0) ? -60 : 12 - (ec.cost || 0));
+    });
+    z.hand.forEach(function (r) {
+      var ec = E.CARDS.filter(function (c) { return c.number === r.card_id; })[0];
+      if (!ec) return;
+      var cost = 0;
+      try { cost = E.effectivePlayCost(b, pid, r, ec); } catch (e) {}
+      var tapped = punkBotTapped(b, pid, cost);
+      if (!tapped) return;
+      if (ec.type === "Gear") {
+        z.field.concat(z.legends.filter(function (l) { return l.face === "face_up"; }))
+          .forEach(function (h) {
+            add({ step: "play_card", iid: r.iid, equip_to: h.iid }, tapped, 20 + (ec.power || 0) * 4);
+          });
+      } else {
+        add({ step: "play_card", iid: r.iid }, tapped,
+          ec.type === "Unit" ? 25 + (ec.power || 0) * 5 : 18);
+      }
+    });
+    if (!b[pid].called_legend_this_turn) {
+      var fd2 = z.legends.filter(function (l) { return l.face !== "face_up"; });
+      var cc = 1; try { cc = E.legendCallCost(b, pid); } catch (e) {}
+      var tapC = punkBotTapped(b, pid, cc);
+      if (fd2.length && tapC) add({ step: "call_legend", iid: fd2[rnd(fd2.length)].iid }, tapC, 16);
+    }
+    z.legends.filter(function (l) { return l.face === "face_up"; }).forEach(function (l) {
+      var cost = 99; try { cost = E.goSoloCost(b, pid, l); } catch (e) {}
+      var tapped = punkBotTapped(b, pid, cost, l.iid);
+      if (tapped) add({ step: "play_legend_solo", iid: l.iid }, tapped, 30);
+    });
+    (w.spend_activatable_iids || []).forEach(function (o) {
+      add({ step: "activate_anytime_spend", iid: o.iid, ability_idx: o.ability_idx }, null, 14);
+    });
+    (w.attackable || []).forEach(function (iid) {
+      var t = (w.attack_targets || {})[iid] || {};
+      if (t.gigs) add({ step: "declare_attack", attacker_iid: iid, target: { kind: "gigs" } }, null, 45);
+      (t.unit_iids || []).forEach(function (tid) {
+        add({ step: "declare_attack", attacker_iid: iid, target: { kind: "unit", iid: tid } }, null, 35);
+      });
+    });
+  }
+  var best = null, bestScore = -Infinity;
+  cands.forEach(function (c) {
+    var r = punkTry(b, c.input, c.tapped);
+    if (!r) return;
+    var s = punkScore(r.board, pid) + c.bonus;
+    if (r.waitingFor && r.waitingFor.owner === "p2" && c.input.step !== "end_turn") s += 1;
+    if (s > bestScore) { bestScore = s; best = c; }
+  });
+  return best;
+}
+function punkBotStep() {
+  var choice = punkBotChoose();
+  if (!choice) { log("Bot: nessuna mossa valida, passa."); return punkStep({ step: "end_turn" }); }
+  S.punkBotActions = (S.punkBotActions || 0) + 1;
+  if (S.punkWaiting && S.punkWaiting.step === "main_phase" &&
+      choice.input.step === "end_turn") S.punkBotActions = 0;
+  return punkStep(choice.input, choice.tapped);
+}
+function punkScheduleBot() {
+  if (typeof window === "undefined") { punkBotStep(); return; }
+  if (botTimer) return;
+  botTimer = setTimeout(function () {
+    botTimer = null;
+    if (!S || !S.punkBoard || S.over) return;
+    if (VIS.paused) { renderSim(); return; }
+    punkBotStep();
+  }, 2000); /* sempre lento/leggibile */
+  renderSim();
 }
 
 /* ---------- Effetti: parsing e risoluzione ---------- */
@@ -2521,6 +2962,7 @@ function gainGig(p, die) {
   checkOvertime();
 }
 function endTurn(p) {
+  if (S.punkBoard && p === 0) return punkEndTurn();
   var pl = S.players[p];
   if (!pl.isBot) emitVis("pass", "Passi il turno al bot.", null, null, "side-1", true);
   // Effetti di fine turno noti
@@ -2591,6 +3033,7 @@ function endTurn(p) {
   startTurn(opp(p));
 }
 function sellCard(p, uidCard) {
+  if (S.punkBoard && p === 0) return punkSell(uidCard);
   var pl = S.players[p];
   var card = CARDS[S.cards[uidCard].n];
   if (pl.soldThisTurn) return "Hai già venduto una carta questo turno.";
@@ -2606,6 +3049,7 @@ function sellCard(p, uidCard) {
   return null;
 }
 function playCard(p, uidCard, equipTargetUid, payment) {
+  if (S.punkBoard && p === 0) return payment ? punkStep({step:"play_card",iid:uidCard,equip_to:equipTargetUid||undefined}, payment) : punkPlay(uidCard, equipTargetUid);
   var pl = S.players[p];
   var card = CARDS[S.cards[uidCard].n];
   var cost = playCost(p, card);
@@ -2670,6 +3114,7 @@ function playCard(p, uidCard, equipTargetUid, payment) {
   return null;
 }
 function callLegend(p, free, payment) {
+  if (S.punkBoard && p === 0) return punkCall();
   var pl = S.players[p];
   if (pl.calledThisTurn) return "Hai già chiamato una Legend questo turno.";
   var faceDown = pl.legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
@@ -2691,6 +3136,7 @@ function callLegend(p, free, payment) {
   return null;
 }
 function goSolo(p, legendUid, payment) {
+  if (S.punkBoard && p === 0) return payment ? punkStep({step:"play_legend_solo",iid:legendUid}, payment) : punkGoSolo(legendUid);
   var pl = S.players[p];
   var leg = pl.legends.filter(function (l) { return l.uid === legendUid; })[0];
   if (!leg || leg.removed || leg.inField) return "Legend non disponibile.";
@@ -2721,6 +3167,7 @@ function goSolo(p, legendUid, payment) {
 }
 /* Abilità {Spend} di Legend/Unit/Gear scoperte e ready. */
 function spendAbility(p, uidCard, payment) {
+  if (S.punkBoard && p === 0) return punkSpend(uidCard);
   var pl = S.players[p];
   var inst = findField(p, uidCard);
   var leg = pl.legends.filter(function (l) { return l.uid === uidCard; })[0];
@@ -2777,6 +3224,7 @@ function spendAbility(p, uidCard, payment) {
   return null;
 }
 function canAttack(p, inst) {
+  if (S.punkBoard) return !!(S.punkWaiting && S.punkWaiting.step==="main_phase" && (S.punkWaiting.attackable||[]).indexOf(inst.uid)>=0);
   if (inst.spent) return false;
   if (inst.n === "MS01-115" && !S.players[p].programPlayedThisTurn) return false;
   if (inst.playedTurn === S.players[p].turns &&
@@ -2788,7 +3236,7 @@ function canAttack(p, inst) {
   return true;
 }
 function declareAttack(p, attackerUid, targetUid) {
-  // targetUid null = Gig area rivale
+  if (S.punkBoard && p === 0) return punkAttack(attackerUid, targetUid);
   var pl = S.players[p];
   var atk = findField(p, attackerUid);
   if (!atk || !canAttack(p, atk)) return "Questa Unit non può attaccare ora.";
@@ -3894,6 +4342,7 @@ function botTurn() {
 }
 /* Riproduzione animata in browser: un passo alla volta con banner. */
 function scheduleBot() {
+  if (S && S.punkBoard) { punkScheduleBot(); return; }
   if (typeof window === "undefined") { botTurn(); return; }
   if (VIS.timer || VIS.paused) { VIS.playing = true; renderSim(); return; }
   VIS.playing = true;
@@ -3964,6 +4413,11 @@ function botPlaybackTick() {
 }
 function botPlaybackPause() {
   VIS.paused = !VIS.paused;
+  if (S && S.punkBoard) {
+    if (VIS.paused && botTimer) { clearTimeout(botTimer); botTimer = null; }
+    else if (!VIS.paused && S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot();
+    renderSim(); return;
+  }
   if (typeof document !== "undefined" && document.getAnimations) {
     document.getAnimations().forEach(function (a) {
       try { if (VIS.paused) a.pause(); else a.play(); } catch (e) {}
@@ -3974,6 +4428,12 @@ function botPlaybackPause() {
   renderSim();
 }
 function botPlaybackStep() {
+  if (S && S.punkBoard) {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    VIS.paused = true;
+    if (S.punkWaiting && S.punkWaiting.owner === "p2") punkBotStep();
+    renderSim(); return;
+  }
   if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
   VIS.paused = true; VIS.playing = true;
   var wasPaused = VIS.paused;
@@ -3984,6 +4444,13 @@ function botPlaybackStep() {
   renderSim();
 }
 function botPlaybackSkip() {
+  if (S && S.punkBoard) {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    VIS.paused = false;
+    var guard = 0;
+    while (!S.over && S.punkWaiting && S.punkWaiting.owner === "p2" && guard++ < 80) punkBotStep();
+    renderSim(); return;
+  }
   if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
   if (typeof document !== "undefined") {
     document.querySelectorAll(".sim-fly,.sim-dieroll").forEach(function (el) { el.remove(); });
@@ -4064,6 +4531,7 @@ function botMulligan(p) {
   return botHandScore(p) < 24;
 }
 function doMulligan(p) {
+  if (S.punkBoard) { punkMulligan(p); log(pname(p) + " fa mulligan."); return; }
   var pl = S.players[p];
   pl.deck = shuffle(pl.deck.concat(pl.hand));
   pl.hand = [];
@@ -4649,11 +5117,17 @@ function tileHtml(p, inst, opts) {
   var img = cardImgUrl(c);
   /* Potenza effettiva SEMPRE visibile: in campo/Legends area include Gear
      e modificatori; in mano/trash mostra la potenza stampata (Gear: +N). */
+  var punkAvail = !!(S.pending && S.pending.type === "punkChoice" && S.pending.choice &&
+    ((S.pending.choice.available_iids || []).indexOf(inst.uid) >= 0 ||
+     (S.pending.choice.eligible_iids || []).indexOf(inst.uid) >= 0));
   var inPlay = !!findField(p, inst.uid) ||
     S.players[p].legends.some(function (l) { return l.uid === inst.uid && l.faceUp && !l.removed; });
   var pow = null, powBadge = "";
   if (c.type === "Unit" || c.type === "Legend") {
-    if (inPlay) {
+    if (inPlay && inst.pow != null) {
+      pow = inst.pow;
+      powBadge = '<span class="powbadge" title="Potenza effettiva (motore PunkSim)">' + pow + "⚔</span>";
+    } else if (inPlay) {
       var bd = powerBreakdown(p, inst);
       pow = bd.total;
       var bonus = bd.total - bd.base;
@@ -4684,7 +5158,7 @@ function tileHtml(p, inst, opts) {
   return '<button type="button" class="sim-card' + (opts.big ? " big" : "") +
     (img ? "" : " noimg") + (inst.spent ? " spent" : "") +
     (inst.lag ? " lag" : "") + (uiSel === inst.uid ? " sel" : "") +
-    (canBlock ? " can-block" : "") + (targetIdx >= 0 ? " can-target" : "") +
+    (canBlock ? " can-block" : "") + ((targetIdx >= 0 || punkAvail) ? " can-target" : "") +
     (paySel ? " pay-sel" : "") +
     (VIS.current && VIS.current.uid === inst.uid ? " vis-src" : "") +
     (VIS.current && VIS.current.targetUid === inst.uid ? " vis-tgt" : "") +
@@ -4762,7 +5236,7 @@ function gigsHtml(p) {
   var eligible = steal ? stealEligibleIdx(0, S.pending.attackerUid ? findField(0, S.pending.attackerUid) : null, { gorillaExtra: S.pending.gorillaExtra }) : [];
   return pl.gigs.map(function (g, i) {
     var ok = steal && eligible.indexOf(i) >= 0;
-    return '<span class="sim-gig die d' + g.die + (ok ? " stealable" : "") + '" data-die="' + g.die + '"' +
+    return '<span class="sim-gig die d' + g.die + (ok ? " stealable" : "") + '" data-die="' + g.die + '"' + (g.iid ? ' data-sim-gig="' + g.iid + '"' : "") +
       (ok ? ' data-sim-steal="' + i + '" role="button" aria-label="Ruba Gig d' + g.die + ' valore ' + g.value + '"' : "") +
       ' title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
   }).join(" ");
@@ -4877,7 +5351,9 @@ function pendingInner() {
   var pend = S.pending;
   if (!pend) return "";
   var inner = "";
-  if (pend.type === "firstChoice" || pend.type === "firstBotChoice") {
+  if (pend.type.indexOf("punk") === 0) {
+    inner = punkPendingHtml(pend);
+  } else if (pend.type === "firstChoice" || pend.type === "firstBotChoice") {
     inner = firstRollHtml(pend);
   } else if (pend.type === "mulligan") {
     inner = "<h3>Mano iniziale \u00b7 mulligan?</h3><p>Tieni la mano o fai mulligan (rimescola e pesca 6 nuove).</p>" +
@@ -5041,6 +5517,113 @@ function initialDecisionHtml() {
     pendingInner() + "</div></div>";
 }
 function pendingHtml() { return decisionBarHtml(); }
+function punkChoiceLabel(iid) { return punkCardNameByIid(iid); }
+function punkPendingHtml(pend) {
+  var w = pend.waiting || {}, ch = pend.choice || w.choice_needed || {};
+  if (pend.type === "punkBot") return "<h3>Turno del bot</h3><p>Il bot sta giocando (lento, una mossa alla volta). Segui registro e campo.</p>";
+  if (pend.type === "punkGig") {
+    return "<h3>Scegli il dado Gig</h3><p>Pesca un Gig dal Fixer: scegli il dado da lanciare.</p>" +
+      '<div class="sim-actions">' + (w.available || []).map(function (d) {
+        return '<button class="btn primary" data-sim-act="punk-gig" data-v="' + d + '">D' + d + "</button>";
+      }).join("") + "</div>";
+  }
+  if (pend.type === "punkSteal") {
+    return "<h3>Scegli " + w.count + " Gig da rubare</h3><p>Tocca i Gig rivali evidenziati o i pulsanti, poi conferma. Selezionati " +
+      PUNK_MULTI.length + " di " + w.count + ".</p>" +
+      '<div class="sim-actions">' + (w.available_iids || []).map(function (iid) {
+        var on = PUNK_MULTI.indexOf(iid) >= 0;
+        return '<button class="btn' + (on ? " primary" : "") + '" data-sim-act="punk-toggle" data-uid="' + iid + '">' +
+          (on ? "✓ " : "") + "Ruba " + escHtml(punkChoiceLabel(iid)) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-steal-confirm"' +
+      (PUNK_MULTI.length === w.count ? "" : " disabled") + ">Conferma furto</button></div>";
+  }
+  if (pend.type === "punkDefense" || pend.type === "punkInterrupt") {
+    var atkName = punkChoiceLabel(w.attacker_iid);
+    var tgt = w.target && w.target.kind === "unit" ? punkChoiceLabel(w.target.iid) : "i tuoi Gig";
+    var html = "<h3>" + (pend.type === "punkDefense" ? "Il bot attacca" : "Finestra attacco") + "</h3><p><b>" +
+      escHtml(atkName) + "</b> attacca <b>" + escHtml(tgt) + "</b>. Decidi tu, campo visibile.</p>";
+    if (pend.type === "punkDefense") {
+      (w.blocker_iids || []).forEach(function (iid) {
+        html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-block" data-uid="' + iid +
+          '">Blocca con ' + escHtml(punkChoiceLabel(iid)) + "</button></div>";
+      });
+      (w.interrupt_castable_iids || []).forEach(function (iid) {
+        html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-quick" data-uid="' + iid +
+          '">Quick: ' + escHtml(punkChoiceLabel(iid)) + "</button></div>";
+      });
+      if (w.can_call_legend) html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-def">Chiama una Legend (a caso, 1 €$)</button></div>';
+    }
+    (w.interrupt_spendable_iids || []).forEach(function (o, i) {
+      html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-spend-opp" data-i="' + i +
+        '">Attiva {Spend} di ' + escHtml(punkChoiceLabel(o.iid)) + "</button></div>";
+    });
+    html += '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-pass">' +
+      (pend.type === "punkDefense" ? "Non bloccare / lascia risolvere" : "Continua") + "</button></div>";
+    return html;
+  }
+  if (pend.type === "punkChoice") {
+    var src = ch.source_card_id ? punkChoiceLabel("x") && (function () {
+      var m = punkMaps(), ours = m && m.engToOurs[ch.source_card_id];
+      return ours && CARDS[ours] ? CARDS[ours].name : ch.source_card_id;
+    })() : "";
+    var head = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3><p>" +
+      escHtml(ch.prompt || "Scegli") + "</p>";
+    if (ch.context && ch.context.revealed_refs) head += "<p>Rivelate: " +
+      ch.context.revealed_refs.map(function (r) {
+        var m2 = punkMaps(), o2 = m2 && m2.engToOurs[r.card_id];
+        return escHtml(o2 && CARDS[o2] ? CARDS[o2].name : r.card_id);
+      }).join(", ") + "</p>";
+    if (ch.kind === "confirm_optional") {
+      return head + '<div class="sim-actions">' +
+        '<button class="btn primary" data-sim-act="punk-accept">' + escHtml(ch.accept_label || "Sì, attiva") + "</button>" +
+        '<button class="btn" data-sim-act="punk-decline">' + escHtml(ch.decline_label || "No, non attivare") + "</button></div>";
+    }
+    if (ch.kind === "choose_amount") {
+      var btns = "";
+      for (var a = ch.min; a <= ch.max; a++) if (!(ch.exclude_zero && a === 0))
+        btns += '<button class="btn primary" data-sim-act="punk-amount" data-v="' + a + '">' + a + "</button>";
+      return head + '<div class="sim-actions">' + btns + "</div>";
+    }
+    if (ch.kind === "choose_card_type") {
+      return head + '<div class="sim-actions">' + (ch.options || []).map(function (t) {
+        return '<button class="btn primary" data-sim-act="punk-type" data-v="' + escHtml(t) + '">' + escHtml(t) + "</button>";
+      }).join("") + "</div>";
+    }
+    if (ch.kind === "acknowledge_reveal") {
+      return head + "<p>" + (ch.revealed_refs || []).map(function (r) {
+        var m3 = punkMaps(), o3 = m3 && m3.engToOurs[r.card_id];
+        return escHtml(o3 && CARDS[o3] ? CARDS[o3].name : r.card_id);
+      }).join(", ") + '</p><div class="sim-actions"><button class="btn primary" data-sim-act="punk-ack">Continua</button></div>';
+    }
+    if (ch.kind === "choose_units" || ch.kind === "choose_from_top_n") {
+      var avail = ch.available_iids || ch.eligible_iids || [];
+      var refs = {};
+      (ch.available_refs || []).forEach(function (r) { refs[r.iid] = r.card_id; });
+      return head + "<p>Seleziona fino a " + ch.take_up_to + " (anche nessuna), poi conferma. Selezionate " +
+        PUNK_MULTI.length + ".</p>" +
+        '<div class="sim-actions">' + avail.map(function (iid) {
+          var on = PUNK_MULTI.indexOf(iid) >= 0;
+          var label = refs[iid] ? (function () {
+            var m4 = punkMaps(), o4 = m4 && m4.engToOurs[refs[iid]];
+            return o4 && CARDS[o4] ? CARDS[o4].name : refs[iid];
+          })() : punkChoiceLabel(iid);
+          return '<button class="btn' + (on ? " primary" : "") + '" data-sim-act="punk-toggle" data-uid="' + iid + '">' +
+            (on ? "✓ " : "") + escHtml(label) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-multi-confirm"' +
+        (PUNK_MULTI.length >= (ch.take_min || 0) ? "" : " disabled") + ">Conferma scelta</button></div>";
+    }
+    /* scelta singola iid */
+    return head + '<div class="sim-actions">' + (ch.available_iids || []).map(function (iid) {
+      return '<button class="btn primary" data-sim-act="punk-iid" data-uid="' + iid + '">' +
+        escHtml(punkChoiceLabel(iid)) + "</button>";
+    }).join("") +
+      (ch.optional ? '<button class="btn" data-sim-act="punk-iid-none">Nessuna</button>' : "") + "</div>";
+  }
+  return "";
+}
+
 function decisionBarHtml() {
   var pend = S.pending;
   if (!pend || INITIAL_PENDING[pend.type]) return "";
@@ -5196,6 +5779,7 @@ function setupHtml() {
     "</div>" +
      '<div class="sim-progress" id="simPrepareBar" style="display:none"><i></i></div>' +
     '<div id="simPrepareStatus" class="small" role="status"></div>' +
+    '<p class="small muted">Motore regole simulatore: PunkSim cyber-sim-engine di orzdk, licenza MIT (crediti e LICENSE-PUNKSIM nel repo). Bot euristico nostro.</p>' +
     '<p class="small muted">Le immagini base di tutte le 153 carte sono incorporate nell’app (niente full/alt art): ' +
     "apri una volta con internet per aggiornare, tocca «Prepara per offline» per la conferma 153/153, " +
     "poi prova in modalità aereo. La partita in corso si salva sul dispositivo e si riprende dopo la chiusura.</p></div>";
@@ -5697,13 +6281,19 @@ function cardActionMenu(p, uidCard) {
     if (inst && canAttack(0, inst)) {
       actions.push({ label: "Attacca i Gig rivali", act: "attack-gig" });
       S.players[1].field.forEach(function (f) {
-        var canHit = f.spent || inst.attackReady ||
+        var canHit = S.punkBoard ? !!((S.punkWaiting.attack_targets || {})[uidCard] &&
+          (S.punkWaiting.attack_targets[uidCard].unit_iids || []).indexOf(f.uid) >= 0)
+          : f.spent || inst.attackReady ||
           (inst.n === "MS01-021" && streetCred(0) > streetCred(1) && hasKeyword(f, "Blocker"));
         if (canHit) actions.push({ label: "Attacca " + cardOf(f).name + " (" + powerOf(1, f) + "⚔)",
                                     act: "attack-unit", target: f.uid });
       });
     }
-    if ((inst && !inst.spent) || (leg && leg.faceUp && !leg.spent && !leg.inField)) {
+    if (S.punkBoard && S.punkWaiting && (S.punkWaiting.spend_activatable_iids || [])
+        .some(function (o) { return o.iid === uidCard; })) {
+      actions.push({ label: "Attiva abilità {Spend}", act: "spend-ability" });
+    }
+    if (!S.punkBoard && ((inst && !inst.spent) || (leg && leg.faceUp && !leg.spent && !leg.inField))) {
       if (triggerSegment(card, "Spend")) actions.push({ label: "Attiva abilità {Spend}", act: "spend-ability" });
       ((inst || leg).gear || []).forEach(function (g) {
         var gc = CARDS[S.cards[g].n];
@@ -5753,6 +6343,19 @@ function handleSimClick(ev) {
   if (targetEl && S && S.pending && S.pending.type === "target") {
     handleAction("target", { dataset: { i: targetEl.dataset.simTarget } });
     return;
+  }
+  if (S && S.punkBoard && S.pending && (S.pending.type === "punkChoice" || S.pending.type === "punkSteal")) {
+    var gigEl = ev.target.closest && ev.target.closest("[data-sim-gig]");
+    var availIds = S.pending.type === "punkSteal" ? (S.pending.waiting.available_iids || [])
+      : ((S.pending.choice.available_iids || []).concat(S.pending.choice.eligible_iids || []));
+    var tapId = gigEl ? gigEl.dataset.simGig :
+      (cardEl ? (cardEl.dataset.simCard || cardEl.dataset.simLegend) : null);
+    if (tapId && availIds.indexOf(tapId) >= 0 && !actEl) {
+      var multi = S.pending.type === "punkSteal" || S.pending.choice.kind === "choose_units" ||
+        S.pending.choice.kind === "choose_from_top_n";
+      handleAction(multi ? "punk-toggle" : "punk-iid", { dataset: { uid: tapId } });
+      return;
+    }
   }
   var blockEl = ev.target.closest("[data-sim-block]");
   if (blockEl && S && S.pending && S.pending.type === "reaction") {
@@ -5899,7 +6502,7 @@ function handleAction(act, el) {
     renderSim(); return;
   }
   if (act === "ggr-training") { if (typeof openGgrTraining === "function") openGgrTraining(); return; }
-  if (act === "resume") { S = loadSim(); renderSim(); afterPending(); return; }
+  if (act === "resume") { S = loadSim(); if (S && S.punkBoard) { punkSync(); renderSim(); if (S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot(); } else { renderSim(); afterPending(); } return; }
   if (act === "new") { S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
   if (act === "vis-pause") { botPlaybackPause(); return; }
@@ -5911,12 +6514,46 @@ function handleAction(act, el) {
   if (!S) return;
   if (act === "trash") { uiDrawer = "trash" + el.dataset.v; renderSim(); return; }
   if (act === "trash-close") { uiDrawer = null; renderSim(); return; }
+  if (act.indexOf("punk-") === 0) {
+    var pw = S.punkWaiting || {};
+    if (act === "punk-gig") punkStep({ step: "choose_gig_die", sides: +el.dataset.v });
+    else if (act === "punk-accept") punkStep({ step: "effect_choice_response", response: { accept: true } });
+    else if (act === "punk-decline") punkStep({ step: "effect_choice_response", response: { accept: false } });
+    else if (act === "punk-amount") punkStep({ step: "effect_choice_response", response: { amount: +el.dataset.v } });
+    else if (act === "punk-type") punkStep({ step: "effect_choice_response", response: { card_type: el.dataset.v } });
+    else if (act === "punk-ack") punkStep({ step: "effect_choice_response", response: {} });
+    else if (act === "punk-iid") punkStep({ step: "effect_choice_response", response: { iid: el.dataset.uid } });
+    else if (act === "punk-iid-none") punkStep({ step: "effect_choice_response", response: { iid: null } });
+    else if (act === "punk-toggle") {
+      var ti = PUNK_MULTI.indexOf(el.dataset.uid);
+      var maxSel = S.pending && S.pending.type === "punkSteal" ? pw.count :
+        (S.pending && S.pending.choice ? S.pending.choice.take_up_to : 99);
+      if (ti >= 0) PUNK_MULTI.splice(ti, 1);
+      else if (PUNK_MULTI.length < maxSel) PUNK_MULTI.push(el.dataset.uid);
+      renderSim();
+    }
+    else if (act === "punk-multi-confirm") punkStep({ step: "effect_choice_response", response: { selected_iids: PUNK_MULTI.slice() } });
+    else if (act === "punk-steal-confirm") punkStep({ step: "choose_gig_to_steal", iids: PUNK_MULTI.slice() });
+    else if (act === "punk-block") punkStep({ step: "blocker", iid: el.dataset.uid });
+    else if (act === "punk-quick") punkStep({ step: "play_card_interrupt_cast", iid: el.dataset.uid });
+    else if (act === "punk-call-def") {
+      var fdd = S.punkBoard.p1.zones.legends.filter(function (l) { return l.face !== "face_up"; });
+      if (fdd.length) punkStep({ step: "call_legend_defensive", iid: fdd[rnd(fdd.length)].iid });
+    }
+    else if (act === "punk-spend-opp") {
+      var opp2 = (pw.interrupt_spendable_iids || [])[+el.dataset.i];
+      if (opp2) punkStep({ step: "activate_asset_spend", iid: opp2.iid, ability_idx: opp2.ability_idx });
+    }
+    else if (act === "punk-pass") punkStep({ step: pw.step === "attacker_interrupt_step" ? "pass_attacker_interrupt" : "pass_defensive" });
+    return;
+  }
   if (act === "first-choice") { chooseFirstPlayer(+el.dataset.v); renderSim(); return; }
   if (act === "first-bot-ok") { chooseFirstPlayer(S.botFirstChoice); renderSim(); return; }
   if (act === "keep" || act === "mulligan") {
     if (act === "mulligan") doMulligan(0);
     if (botMulligan(1)) doMulligan(1);
     S.pending = null;
+    if (S.punkBoard) { punkBegin(); return; }
     startTurn(S.turn);
     return;
   }
@@ -6039,7 +6676,8 @@ function handleAction(act, el) {
     var action = pf.action, selected = pf.selected.slice(), ret = pf.returnPending;
     S.pending = ret || null;
     var perr = null;
-    if (action.kind === "play") perr = playCard(0, action.uid, action.equip, selected);
+    if (action.kind === "punk") perr = punkStep(action.input, selected);
+    else if (action.kind === "play") perr = playCard(0, action.uid, action.equip, selected);
     else if (action.kind === "call") perr = callLegend(0, false, selected);
     else if (action.kind === "gosolo") perr = goSolo(0, action.uid, selected);
     else if (action.kind === "spend") perr = spendAbility(0, action.uid, selected);
@@ -6171,6 +6809,7 @@ function handleAction(act, el) {
   if (act.indexOf("tool-") === 0) { manualTool(act); return; }
 }
 function manualTool(act) {
+  if (S.punkBoard) { log("Strumenti manuali disattivati col motore PunkSim: le regole le applica il motore."); renderSim(); return; }
   var wasManual = S.pending && S.pending.type === "manual";
   var manualStep = wasManual ? S.pending.step : null;
   function reopen() {
@@ -6204,7 +6843,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v41";
+var SIM_CACHE = "cyberpunk-tcg-v42";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -6500,7 +7139,7 @@ if (typeof module !== "undefined" && module.exports) {
     stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
     altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
     botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
-    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus, punkStep: punkStep, punkBegin: punkBegin, punkBotStep: punkBotStep, punkBotChoose: punkBotChoose, punkSync: punkSync, punkPendingHtml: punkPendingHtml
   };
 }
 })();
