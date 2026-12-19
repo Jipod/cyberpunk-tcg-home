@@ -247,9 +247,32 @@ function jackieProtectionLegend(p) {
     return l.n === "MS01-073" && l.faceUp && !l.removed;
   })[0] || null;
 }
-/* Sconfigge una Unit in campo (con protezione Jackie Mama's Favorite). */
-function defeatUnit(p, inst, cause) {
-  var pl = S.players[p];
+function jackieCanProtect(p, inst) {
+  var jackie = jackieProtectionLegend(p);
+  return (jackie && jackie.uid !== inst.uid && !inst.isLegend &&
+          availableEddies(p) >= 1) ? jackie : null;
+}
+function applyJackieProtection(p, inst, selectedUid) {
+  var jackie = jackieCanProtect(p, inst);
+  if (!jackie) return false;
+  if (selectedUid) {
+    if (!payCostChosen(p, 1, [selectedUid])) return false;
+  } else if (!payCost(p, 1)) return false;
+  var jackieInst = jackie.inField ? findField(p, jackie.uid) : null;
+  if (jackieInst) removeFromField(p, jackieInst, "trash");
+  jackie.removed = true;
+  log(pname(p) + " paga 1 \u20ac$: Jackie Welles: Mama's Favorite \u00e8 sconfitta al posto di " +
+      cardOf(inst).name + " ed \u00e8 rimossa dal gioco.");
+  return true;
+}
+/* Sconfigge una Unit in campo. Se Jackie pu\u00f2 proteggere una Unit
+   dell'umano, la decisione \u00e8 dell'umano: pending in linea nel
+   pannello destro (niente pulsante permanente, niente popup), con
+   ripresa (resume) della risoluzione in corso. Il bot decide da solo
+   con la sua euristica (protegge solo Unit rilevanti). Ritorna
+   true = sconfitta, false = salvata/annullata, "pending" = in attesa. */
+function defeatUnit(p, inst, cause, opts) {
+  opts = opts || {};
   if (!findField(p, inst.uid)) return false;
   var deadman = (inst.gear || []).filter(function (g) { return S.cards[g].n === "MS01-024"; })[0];
   if (deadman && !inst.deadmanUsed) {
@@ -261,18 +284,62 @@ function defeatUnit(p, inst, cause) {
     saveSim(); renderSim();
     return false;
   }
-  var jackie = jackieProtectionLegend(p);
-  if (jackie && jackie.uid !== inst.uid && !inst.isLegend &&
-      availableEddies(p) >= 1 && pl.jackieProtect !== false &&
-      (powerOf(p, inst) >= 5 || (cardOf(inst).cost || 0) >= 5)) {
-    payCost(p, 1);
-    var jackieInst = jackie.inField ? findField(p, jackie.uid) : null;
-    if (jackieInst) removeFromField(p, jackieInst, "trash");
-    jackie.removed = true;
-    log(pname(p) + " paga 1 €$: Jackie Welles: Mama's Favorite è sconfitta al posto di " +
-        cardOf(inst).name + " ed è rimossa dal gioco.");
-    return false;
+  var jackie = jackieCanProtect(p, inst);
+  if (jackie) {
+    if (!S.players[p].isBot) {
+      S.pending = { type: "jackieProtect", p: p, uid: inst.uid,
+        jackieUid: jackie.uid, cause: cause || null,
+        selected: suggestedPayment(p, 1)[0] || null,
+        returnPending: S.pending || null,
+        resume: opts.resume || null };
+      saveSim(); renderSim();
+      return "pending";
+    }
+    if (powerOf(p, inst) >= 5 || (cardOf(inst).cost || 0) >= 5) {
+      if (applyJackieProtection(p, inst, null)) return false;
+    }
   }
+  return defeatUnitResolved(p, inst, cause);
+}
+/* Risoluzione decisione umana Jackie: protect=true paga 1 \u20ac$ (fonte
+   scelta nel pannello) e Jackie \u00e8 sconfitta/rimossa al posto della
+   Unit; protect=false lascia sconfiggere la Unit. Poi riprende la
+   risoluzione sospesa (combattimento/fine turno/coda effetti). */
+function resolveJackieProtect(protect) {
+  var pend = S.pending;
+  if (!pend || pend.type !== "jackieProtect") return null;
+  var p = pend.p;
+  var inst = findField(p, pend.uid);
+  if (!inst) { S.pending = pend.returnPending || null; afterPending(); return false; }
+  var result;
+  if (protect) {
+    if (!jackieCanProtect(p, inst)) { renderSim(); return "pending"; }
+    var srcs = paymentSources(p).map(function (x) { return x.uid; });
+    var sel = srcs.indexOf(pend.selected) >= 0 ? pend.selected : suggestedPayment(p, 1)[0];
+    S.pending = null;
+    if (!applyJackieProtection(p, inst, sel)) {
+      pend.selected = suggestedPayment(p, 1)[0] || null;
+      S.pending = pend; saveSim(); renderSim(); return "pending";
+    }
+    result = false;
+  } else {
+    S.pending = null;
+    log(pname(p) + " non usa la protezione di Jackie per " + cardOf(inst).name + ".");
+    result = defeatUnitResolved(p, inst, pend.cause);
+  }
+  if (!S.pending && pend.returnPending) S.pending = pend.returnPending;
+  if (pend.resume && pend.resume.kind === "combat" && !S.pending) {
+    continueCombat(pend.resume);
+    return result;
+  }
+  if (pend.resume && pend.resume.kind === "combat") {
+    S.deferredResume = pend.resume;
+  }
+  afterPending();
+  return result;
+}
+function defeatUnitResolved(p, inst, cause) {
+  var pl = S.players[p];
   var wasArasaka = /ARASAKA/i.test(cardOf(inst).traits || "");
   log(cardOf(inst).name + " di " + pname(p) + " è sconfitta" + (cause ? " (" + cause + ")" : "") + ".");
   var defeatedText = triggerSegment(cardOf(inst), "Defeated");
@@ -338,7 +405,7 @@ function newPlayer(name, isBot, spec) {
     hand: [], field: [], eddies: [], trash: [],
     fixer: [4, 6, 8, 10, 12, 20], gigs: [],
     soldThisTurn: false, calledThisTurn: false, turns: 0,
-    jackieProtect: true, yorinobuDrew: false, johnnyReadied: false
+    yorinobuDrew: false, johnnyReadied: false
   };
 }
 function newGame(youSpec, botSpec, opts) {
@@ -805,8 +872,7 @@ function startOverwatchPick(p, hostUid) {
   return null;
 }
 function botJackieProtection(p) {
-  return !!jackieProtectionLegend(p) &&
-    S.players[p].jackieProtect !== false && availableEddies(p) >= 1;
+  return !!jackieProtectionLegend(p) && availableEddies(p) >= 1;
 }
 function botSpentMercLegends(p) {
   return S.players[p].legends.filter(function (l) {
@@ -1670,6 +1736,11 @@ function executeStep(step) {
       }
       break;
     }
+    case "defeatUnit": {
+      var duInst = findField(step.side, step.uid);
+      if (duInst) defeatUnit(step.side, duInst, step.cause);
+      break;
+    }
     case "stealGig": stealGigs(p, step.count, null); break;
     case "swapGigs": {
       var mine = pl.gigs, theirs = S.players[opp(p)].gigs;
@@ -2470,7 +2541,7 @@ function endTurn(p) {
     }
     if (f.cyberpsychosis && f.foughtThisTurn) {
       f.cyberpsychosis = false;
-      defeatUnit(p, f, "Cyberpsychosis");
+      S.queue.push({ kind: "defeatUnit", p: p, side: p, uid: f.uid, cause: "Cyberpsychosis" });
     }
     f.foughtThisTurn = false;
   });
@@ -2505,14 +2576,26 @@ function endTurn(p) {
     S.players[q].field.slice().forEach(function (f) {
       if (q !== p && f.cyberpsychosis && f.foughtThisTurn) {
         f.cyberpsychosis = false;
-        defeatUnit(q, f, "Cyberpsychosis");
+        S.queue.push({ kind: "defeatUnit", p: q, side: q, uid: f.uid, cause: "Cyberpsychosis" });
       }
       f.foughtThisTurn = false;
       f.tempPow = 0; f.fightBonus = 0; f.tempBlocker = false;
     });
   });
   saveSim();
-  if (!S.over) startTurn(opp(p));
+  if (S.over) { renderSim(); return; }
+  if (S.pending || S.queue.length) {
+    /* Una decisione (es. protezione Jackie) sospende il cambio turno:
+       afterPending avvia il turno successivo a risoluzione finita. */
+    S.deferredResume = { kind: "startTurn", p: opp(p) };
+    if (!S.pending) processQueue();
+    if (!S.pending && !S.queue.length && S.deferredResume) {
+      var dr = S.deferredResume; S.deferredResume = null;
+      if (!S.over) startTurn(dr.p);
+    } else { saveSim(); renderSim(); }
+    return;
+  }
+  startTurn(opp(p));
 }
 function sellCard(p, uidCard) {
   var pl = S.players[p];
@@ -2782,74 +2865,120 @@ function reactionWindow() {
 function resolveAttack() {
   var atk = S.attack;
   if (!atk) return;
-  var _logStart = S.log.length;
-  var _atkUid = atk.attackerUid, _tgtUid = atk.blockedBy || atk.targetUid;
+  var logStart = S.log.length;
+  var atkUid = atk.attackerUid, tgtUid = atk.blockedBy || atk.targetUid;
   S.attack = null;
   var p = atk.p, d = opp(p);
   var attacker = findField(p, atk.attackerUid);
-  if (!attacker) { log("L'attaccante non è più in campo: attacco annullato."); afterAttack(p); return; }
-  var targetUid = atk.blockedBy || atk.targetUid;
-  if (targetUid) {
-    var target = findField(d, targetUid);
-    if (!target) { log("Il bersaglio non è più in campo."); afterAttack(p); return; }
-    target.foughtThisTurn = true;
-    var aPow = powerOf(p, attacker, { attacking: true, vsLegend: !!target.isLegend, fightingUnit: !target.isLegend });
-    var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend, fightingUnit: !attacker.isLegend });
-    // Johnny Silverhand vince contro CORPO
-    var johnnyWins = attacker.n === "MS01-011" && /CORPO/i.test(cardOf(target).traits || "");
-    var targetJohnnyWins = target.n === "MS01-011" && /CORPO/i.test(cardOf(attacker).traits || "");
-    log("Combattimento: " + cardOf(attacker).name + " " + aPow + "⚔ vs " +
-        cardOf(target).name + " " + tPow + "⚔.");
-    var attackerDies = johnnyWins ? false : (targetJohnnyWins ? true : aPow <= tPow);
-    var targetDies = targetJohnnyWins ? false : (johnnyWins ? true : tPow <= aPow);
-    if (S.players[d].rebootOptics && targetDies) {
-      targetDies = false; S.players[d].rebootOptics = false;
-      log("Reboot Optics: " + cardOf(target).name + " non viene sconfitta.");
-    }
-    if (S.players[p].safetyOverride && attackerDies) {
-      S.players[p].safetyOverride = false;
-      log("Safety Override: anche " + cardOf(target).name + " viene sconfitta.");
-      targetDies = true;
-    }
-    if (S.players[d].safetyOverride && targetDies && !attackerDies) {
-      S.players[d].safetyOverride = false;
-      log("Safety Override: anche " + cardOf(attacker).name + " viene sconfitta.");
-      attackerDies = true;
-    }
-    var margin = aPow - tPow;
-    if (targetDies) defeatUnit(d, target, "combattimento");
-    if (attackerDies && findField(p, attacker.uid)) defeatUnit(p, attacker, "combattimento");
-    if (!attackerDies && findField(p, attacker.uid)) {
-      if (attacker.n === "MS01-011" && !S.players[p].johnnyReadied) {
-        S.players[p].johnnyReadied = true;
-        attacker.spent = false;
-        log("Johnny Silverhand vince e torna ready.");
-      }
-      if ((attacker.gear || []).some(function (g) { return S.cards[g].n === "MS01-026"; })) {
-        drawCards(p, 1); log("Satori: " + pname(p) + " pesca 1.");
-      }
-      if (S.players[p].appetite && margin >= 3) {
-        S.players[p].appetite = false;
-        log("Appetite for Destruction: furto extra.");
-        stealGigs(p, 1, attacker);
-      }
-    }
-    if (target.n === "MS01-079" && targetDies && !attackerDies && findField(p, attacker.uid)) {
-      log("Maelstrom Zealots: l'attaccante viene sconfitto.");
-      defeatUnit(p, attacker, "Maelstrom Zealots");
-    }
-  } else {
+  if (!attacker) { log("L'attaccante non \u00e8 pi\u00f9 in campo: attacco annullato."); afterAttack(p); return; }
+  if (!tgtUid) {
     var pow = powerOf(p, attacker, { attacking: true });
     var count = pow === 0 ? 0 : 1 + Math.floor(pow / 10);
     count = Math.max(0, count - (S.players[d].stealMinus || 0));
     if (count === 0) log(cardOf(attacker).name + " non ruba Gig (potenza " + pow + ").");
     else stealGigs(p, count, attacker);
+    finishAttackLog(p, d, logStart, atkUid, null);
+    return;
   }
-  var _lines = S.log.slice(_logStart);
-  if (_lines.length) {
-    var ev = emitVis("resolve", "Esito attacco: " + _lines[_lines.length - 1],
-      _atkUid, _tgtUid, _tgtUid ? null : "gigs-" + d);
-    ev.lines = _lines.slice(0, -1);
+  var target = findField(d, tgtUid);
+  if (!target) { log("Il bersaglio non \u00e8 pi\u00f9 in campo."); afterAttack(p); return; }
+  target.foughtThisTurn = true;
+  var aPow = powerOf(p, attacker, { attacking: true, vsLegend: !!target.isLegend, fightingUnit: !target.isLegend });
+  var tPow = powerOf(d, target, { vsLegend: !!attacker.isLegend, fightingUnit: !attacker.isLegend });
+  var johnnyWins = attacker.n === "MS01-011" && /CORPO/i.test(cardOf(target).traits || "");
+  var targetJohnnyWins = target.n === "MS01-011" && /CORPO/i.test(cardOf(attacker).traits || "");
+  log("Combattimento: " + cardOf(attacker).name + " " + aPow + "\u2694 vs " +
+      cardOf(target).name + " " + tPow + "\u2694.");
+  var attackerDies = johnnyWins ? false : (targetJohnnyWins ? true : aPow <= tPow);
+  var targetDies = targetJohnnyWins ? false : (johnnyWins ? true : tPow <= aPow);
+  if (S.players[d].rebootOptics && targetDies) {
+    targetDies = false; S.players[d].rebootOptics = false;
+    log("Reboot Optics: " + cardOf(target).name + " non viene sconfitta.");
+  }
+  if (S.players[p].safetyOverride && attackerDies) {
+    S.players[p].safetyOverride = false;
+    log("Safety Override: anche " + cardOf(target).name + " viene sconfitta.");
+    targetDies = true;
+  }
+  if (S.players[d].safetyOverride && targetDies && !attackerDies) {
+    S.players[d].safetyOverride = false;
+    log("Safety Override: anche " + cardOf(attacker).name + " viene sconfitta.");
+    attackerDies = true;
+  }
+  continueCombat({ kind: "combat", stage: "target", p: p, d: d,
+    attackerUid: atkUid, targetUid: tgtUid, targetCode: target.n,
+    attackerDies: attackerDies, targetDies: targetDies,
+    margin: aPow - tPow, logStart: logStart,
+    targetDefeated: false, attackerDefeated: false });
+}
+/* Combattimento a stadi riprendibile: una decisione Jackie dell'umano
+   pu\u00f2 sospendere tra sconfitta bersaglio / attaccante / Maelstrom
+   senza che il resto della risoluzione vada avanti da solo. */
+function continueCombat(st) {
+  var p = st.p, d = st.d;
+  while (true) {
+    if (st.stage === "target") {
+      st.stage = "attacker";
+      var target = findField(d, st.targetUid);
+      if (st.targetDies && target) {
+        var r1 = defeatUnit(d, target, "combattimento", { resume: st });
+        if (r1 === "pending") return;
+        st.targetDefeated = r1 === true;
+      }
+      continue;
+    }
+    if (st.stage === "attacker") {
+      st.stage = "post";
+      var attacker1 = findField(p, st.attackerUid);
+      if (st.attackerDies && attacker1) {
+        var r2 = defeatUnit(p, attacker1, "combattimento", { resume: st });
+        if (r2 === "pending") return;
+        st.attackerDefeated = r2 === true;
+      }
+      continue;
+    }
+    if (st.stage === "post") {
+      st.stage = "maelstrom";
+      var attacker2 = findField(p, st.attackerUid);
+      if (!st.attackerDies && attacker2) {
+        if (attacker2.n === "MS01-011" && !S.players[p].johnnyReadied) {
+          S.players[p].johnnyReadied = true;
+          attacker2.spent = false;
+          log("Johnny Silverhand vince e torna ready.");
+        }
+        if ((attacker2.gear || []).some(function (g) { return S.cards[g].n === "MS01-026"; })) {
+          drawCards(p, 1); log("Satori: " + pname(p) + " pesca 1.");
+        }
+        if (S.players[p].appetite && st.margin >= 3) {
+          S.players[p].appetite = false;
+          log("Appetite for Destruction: furto extra.");
+          stealGigs(p, 1, attacker2);
+          if (S.pending) { S.deferredResume = st; saveSim(); renderSim(); return; }
+        }
+      }
+      continue;
+    }
+    if (st.stage === "maelstrom") {
+      st.stage = "finish";
+      var attacker3 = findField(p, st.attackerUid);
+      if (st.targetCode === "MS01-079" && st.targetDefeated &&
+          !st.attackerDies && attacker3) {
+        log("Maelstrom Zealots: l'attaccante viene sconfitto.");
+        var r3 = defeatUnit(p, attacker3, "Maelstrom Zealots", { resume: st });
+        if (r3 === "pending") return;
+      }
+      continue;
+    }
+    finishAttackLog(p, d, st.logStart, st.attackerUid, st.targetUid);
+    return;
+  }
+}
+function finishAttackLog(p, d, logStart, atkUid, tgtUid) {
+  var lines = S.log.slice(logStart);
+  if (lines.length) {
+    var ev = emitVis("resolve", "Esito attacco: " + lines[lines.length - 1],
+      atkUid, tgtUid, tgtUid ? null : "gigs-" + d);
+    ev.lines = lines.slice(0, -1);
   }
   afterAttack(p);
 }
@@ -4421,7 +4550,14 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-selldrop{position:absolute;inset:6px;z-index:8;display:none;align-items:center;justify-content:center;border:2px dashed #f7e81c;border-radius:12px;background:rgba(60,50,0,.55);color:#f7e81c;font-size:22px;font-weight:900;margin:0;max-width:none}",
 "#view-sim.dragging-sell .sim-stage.mockup .sim-selldrop{display:flex}",
 "#view-sim .sim-stage.mockup .drop-hot{outline:3px solid #a3e635!important;outline-offset:-3px}",
-"@media (orientation:portrait){#view-sim .sim-stage.mockup .sim-board{grid-template-columns:34fr 66fr;grid-template-rows:13fr 20fr 20fr 20fr 27fr}#view-sim .sim-stage.mockup .z-partita,#view-sim .sim-stage.mockup .z-log,#view-sim .sim-stage.mockup .z-sel{display:none}#view-sim .sim-stage.mockup .z-eddies{grid-column:1/-1}#view-sim .sim-stage.mockup .your{font-size:17px}#view-sim .sim-stage.mockup .sim-die,#view-sim .sim-stage.mockup .sim-gig.die{width:38px;height:38px;font-size:14px}}",
+"#view-sim .sim-stage.mockup .sim-decisionbar h3{margin:0 0 2px;font-size:17px;color:#a3e635;letter-spacing:.08em;text-transform:uppercase}",
+"#view-sim .sim-stage.mockup .sim-decisionbar p{margin:2px 0 6px;font-size:14px;line-height:1.3;color:#e0f2fe}",
+"#view-sim .sim-stage.mockup .sim-firstroll{display:flex;gap:18px;justify-content:center;margin:4px 0 6px}",
+"#view-sim .sim-stage.mockup .sim-firstroll .die{width:62px;height:62px;font-size:28px}",
+"#view-sim .sim-stage.mockup .sim-firstroll .who-roll{gap:2px;font-size:12px}",
+"#view-sim .sim-stage.mockup .sim-decisionbar .sim-actions{display:flex;flex-wrap:wrap;gap:6px}",
+"#view-sim .sim-stage.mockup .sim-decisionbar .btn{flex:1 1 42%;min-height:44px}",
+"@media (orientation:portrait){#view-sim .sim-stage.mockup .sim-board{grid-template-columns:34fr 66fr;grid-template-rows:13fr 20fr 20fr 20fr 27fr}#view-sim .sim-stage.mockup .z-partita,#view-sim .sim-stage.mockup .z-sel{display:none}#view-sim .sim-stage.mockup .z-log{display:contents}#view-sim .sim-stage.mockup .z-log .sim-log{display:none}#view-sim .sim-stage.mockup .z-log .sim-decisionbar{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;max-height:48dvh;overflow:auto;background:rgba(3,14,8,.97);border:2px solid #a3e635;border-radius:14px;padding:10px}#view-sim .sim-stage.mockup .z-eddies{grid-column:1/-1}#view-sim .sim-stage.mockup .your{font-size:17px}#view-sim .sim-stage.mockup .sim-die,#view-sim .sim-stage.mockup .sim-gig.die{width:38px;height:38px;font-size:14px}}",
 
 "#view-sim .sim-stage.mockup .backlogo{writing-mode:horizontal-tb;transform:none;position:absolute;inset:0}",
 "#view-sim .sim-stage.mockup .sim-fan.opp .sim-back::after{content:none}",
@@ -4671,20 +4807,19 @@ function trashHtml(p) {
 function firstRollHtml(pend) {
   var r = S.firstRoll || { you: 0, bot: 0, winner: 0 };
   var die = function (who, val, label) {
-    return '<div class="who-roll ' + who + '"><div class="die rolling' +
+    return '<div class="who-roll ' + who + '"><div class="die' +
       ((who === "you" ? r.winner === 0 : r.winner === 1) ? " winner" : "") +
       '" data-roll-die="' + val + '">' + val + "</div><span>" + label + "</span></div>";
   };
   var inner = "<h3>Tiro iniziale \u00b7 d20</h3>" +
-    "<p>Entrambi lanciate un d20: chi ottiene il valore pi\u00f9 alto sceglie chi inizia. " +
-    "Chi inizia ha <b>2 Legends spent</b> nel primo turno, l'altro 0 spent.</p>" +
+    "<p>Chi vince il tiro sceglie chi inizia. Chi inizia ha <b>2 Legends spent</b> nel primo turno.</p>" +
     '<div class="sim-firstroll">' + die("you", r.you, "Tu \u00b7 " + r.you) +
     die("bot", r.bot, "Bot \u00b7 " + r.bot) + "</div>";
   if (pend.type === "firstChoice") {
     inner += "<p><b>Hai vinto il tiro (" + r.you + " a " + r.bot + "): scegli chi inizia.</b></p>" +
       '<div class="sim-actions">' +
-      '<button class="btn primary" data-sim-act="first-choice" data-v="0">Inizi tu (2 Legends spent)</button>' +
-      '<button class="btn" data-sim-act="first-choice" data-v="1">Inizia il bot (sue 2 Legends spent)</button></div>';
+      '<button class="btn primary" data-sim-act="first-choice" data-v="0">Inizio io</button>' +
+      '<button class="btn" data-sim-act="first-choice" data-v="1">Inizia il bot</button></div>';
   } else {
     var choice = S.botFirstChoice;
     inner += "<p><b>Il bot ha vinto il tiro (" + r.bot + " a " + r.you + ") e decide: " +
@@ -4701,13 +4836,31 @@ function pendingInner() {
   if (pend.type === "firstChoice" || pend.type === "firstBotChoice") {
     inner = firstRollHtml(pend);
   } else if (pend.type === "mulligan") {
-    inner = "<h3>Mano iniziale — guarda le tue 6 carte</h3><p>Tocca una carta per ingrandirla e leggere l'effetto. Poi decidi: tieni la mano o fai un mulligan (rimescola e pesca 6 nuove).</p>" +
-      '<div class="sim-hand">' + S.players[0].hand.map(function (id) {
-        return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
-      }).join("") + "</div>" +
-       '<p class="sim-label">Opening hand · setup</p>' +
-      '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">KEEP · Tieni</button>' +
+    inner = "<h3>Mano iniziale \u00b7 mulligan?</h3><p>Le tue 6 carte sono in mano in basso a sinistra. Tieni la mano o fai mulligan (rimescola e pesca 6 nuove).</p>" +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">KEEP \u00b7 Tieni</button>' +
       '<button class="btn" data-sim-act="mulligan">MULLIGAN</button></div>';
+  } else if (pend.type === "jackieProtect") {
+    var jInst = findField(0, pend.uid);
+    var jCard = jInst ? cardOf(jInst) : null;
+    var jSrcs = paymentSources(0);
+    inner = "<h3>Jackie Welles \u00b7 protezione?</h3><p><b>" +
+      escHtml(jCard ? jCard.name : "Unit") + "</b>" +
+      (jInst ? " (" + powerOf(0, jInst) + "\u2694, costo " + (jCard.cost || 0) + ")" : "") +
+      " sta per essere sconfitta" + (pend.cause ? " (" + escHtml(pend.cause) + ")" : "") +
+      ". Puoi pagare <b>1 \u20ac$</b>: <b>Jackie Welles: Mama's Favorite viene sconfitta e rimossa dal gioco al suo posto</b> e la Unit resta in campo. " +
+      "Oppure non pagare: la Unit viene sconfitta e Jackie resta.</p>" +
+      (jSrcs.length > 1
+        ? '<div class="sim-label">Fonte del pagamento (tocca per cambiare)</div><div class="sim-actions">' +
+          jSrcs.map(function (x) {
+            var on = pend.selected === x.uid;
+            return '<button class="btn' + (on ? " primary" : "") +
+              '" data-sim-act="jackie-source" data-uid="' + x.uid + '">' +
+              (on ? "\u2713 " : "") + escHtml(x.label) + "</button>";
+          }).join("") + "</div>"
+        : "") +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="jackie-protect">Paga 1 \u20ac$ \u00b7 Jackie si sacrifica</button>' +
+      '<button class="btn" data-sim-act="jackie-decline">Non pagare \u00b7 lascia sconfiggere ' +
+      escHtml(jCard ? jCard.name : "la Unit") + "</button></div>";
   } else if (pend.type === "gigChoice") {
     inner = "<h3>Scegli il Gig da guadagnare</h3><p>Il d20 viene sempre per ultimo.</p>" +
       '<div class="sim-actions">' + S.players[0].fixer.filter(function (d) {
@@ -5033,7 +5186,7 @@ function gigZoneHtml(p, withFixer) {
 function mockupBoardHtml() {
   var humanTurn = S.turn === 0 && !S.over && !S.pending;
   var pend = decisionBarHtml();
-  var sel = selectionPanelHtml();
+  var sel = S.pending ? "" : selectionPanelHtml();
   var logLines = S.log.slice(-9).map(function (l) { return '<p>' + escHtml(l) + '</p>'; }).join("");
   var turnLabel = S.over ? (S.winner === 0 ? "HAI VINTO" : "HA VINTO IL BOT")
     : (S.turn === 0 ? "IL TUO TURNO" : "TURNO DEL BOT");
@@ -5072,7 +5225,9 @@ function mockupBoardHtml() {
       gigZoneHtml(0, false) + '</div></section>' +
     '<section class="zone z-youfield"><div class="sim-fieldrow" data-zone="field-0">' +
       S.players[0].field.map(function (f) { return tileHtml(0, f); }).join("") + '</div></section>' +
-    '<section class="zone z-sel sim-rightcol">' + (sel || coachPanelHtml()) + '</section>' +
+    '<section class="zone z-sel sim-rightcol">' + (S.pending
+      ? '<div class="sim-log">' + logLines + '</div>'
+      : (sel || coachPanelHtml())) + '</section>' +
     /* riga 4 */
     '<section class="zone z-youhand"><div class="sim-selldrop" data-zone="sell-0" aria-label="Zona vendita">+1 Eddie</div>' +
       '<div class="sim-fan" data-zone="hand-0">' + S.players[0].hand.map(function (id) {
@@ -5083,7 +5238,7 @@ function mockupBoardHtml() {
     '<section class="zone z-eddies"><div class="sim-eddies" data-zone="eddies-0">' + eddiesBacksHtml(0) + '</div>' +
       '<div class="sim-deckmeta"><span class="sim-count" data-zone="deck-0"><b>' + S.players[0].deck.length + '</b><small>mazzo</small></span>' +
       '<button type="button" class="sim-trashbtn" data-zone="trash-0" data-sim-act="trash" data-v="0" aria-label="Il tuo Trash">' + S.players[0].trash.length + '</button>' +
-      '<button class="btn" data-sim-act="jackie">Jackie ' + (S.players[0].jackieProtect === false ? "OFF" : "ON") + '</button></div></section>' +
+      '</div></section>' +
     '</div>';
   if (uiDrawer === "log" || uiDrawer === "tools") {
     html += '<div class="sim-drawer"><div class="sim-drawer-head"><span class="sim-label">' +
@@ -5116,7 +5271,7 @@ function boardHtml() {
       '<button class="btn x" data-sim-act="drawer" data-v="" aria-label="Chiudi strumenti">✕</button></div>' +
       manualToolsHtml() + "</div>";
   }
-  if (!stageOn) html += decisionBarHtml() + selectionPanelHtml();
+  if (!stageOn) html += decisionBarHtml() + (S.pending ? "" : selectionPanelHtml());
   html += '<div class="sim-actionbar">' +
     '<span class="matchup"><b>' + escHtml(S.youDeckName) + "</b> vs <b>" +
     escHtml(S.botDeckName) + "</b>" +
@@ -5126,8 +5281,6 @@ function boardHtml() {
       '<button class="btn primary" data-sim-act="end-turn">Fine turno ▸</button>' : "") +
     '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti manuali" title="Strumenti manuali">⚙</button>' +
     '<button class="btn" data-sim-act="drawer" data-v="log" aria-label="Registro" title="Registro">☰</button>' +
-    '<button class="btn" data-sim-act="jackie">Jackie: ' +
-      (S.players[0].jackieProtect === false ? "OFF" : "ON") + "</button>" +
     '<button class="btn" data-sim-act="stage-toggle" title="Nuova scena / classica">' + (stageOn ? "Scena classica" : "Nuova scena") + '</button>' +
     '<button class="btn" data-sim-act="new">Nuova partita</button>' +
     "</div></div>";
@@ -5414,9 +5567,14 @@ function renderSim() {
   if (S && typeof window !== "undefined" && window.scrollY) window.scrollTo(0, 0);
   if (typeof window !== "undefined" && window.__ggrTraining && !S) return;
   el.innerHTML = S ? boardHtml() : setupHtml();
+  var rollKey = S && S.firstRoll
+    ? S.startedAt + ":" + S.firstRoll.you + ":" + S.firstRoll.bot : null;
   if (S && S.pending && (S.pending.type === "firstChoice" ||
-      S.pending.type === "firstBotChoice") && !visReducedMotion()) {
+      S.pending.type === "firstBotChoice") && !visReducedMotion() &&
+      VIS.firstRollAnimatedFor !== rollKey) {
+    VIS.firstRollAnimatedFor = rollKey;
     el.querySelectorAll("[data-roll-die]").forEach(function (dieEl) {
+      dieEl.classList.add("rolling");
       var finalVal = +dieEl.dataset.rollDie;
       var ticks = 0;
       var iv = setInterval(function () {
@@ -5443,6 +5601,11 @@ function afterPending() {
      del bersaglio con host già spent e scarto già pagato. */
   if (!S.pending && S.queue.length) processQueue();
   if (S.pending) { renderSim(); return; }
+  if (S.deferredResume && !S.queue.length) {
+    var dr = S.deferredResume; S.deferredResume = null;
+    if (dr.kind === "combat") { continueCombat(dr); return; }
+    if (dr.kind === "startTurn") { if (!S.over) startTurn(dr.p); return; }
+  }
   if (S.attack && S.attack.waitingEffect) {
     S.attack.waitingEffect = false;
     reactionWindow();
@@ -5612,6 +5775,27 @@ function handleSimClick(ev) {
       scheduleBot();
     }
     return;
+  }
+  if (cardEl && S && S.pending &&
+      (S.pending.type === "firstChoice" || S.pending.type === "firstBotChoice" ||
+       S.pending.type === "mulligan" || S.pending.type === "jackieProtect")) {
+    /* Decisione iniziale/Jackie aperta: i tocchi sulle carte non
+       selezionano, non rilanciano i dadi e non scavalcano la decisione.
+       Per Jackie, toccare Eddies/Legends cambia la fonte di pagamento. */
+    if (S.pending.type === "jackieProtect" && cardEl.dataset.simSide === "0") {
+      var jUid = cardEl.dataset.simLegend || cardEl.dataset.simCard;
+      if (paymentSources(0).some(function (x) { return x.uid === jUid; })) {
+        handleAction("jackie-source", { dataset: { uid: jUid } });
+      }
+    }
+    return;
+  }
+  if (S && S.pending && S.pending.type === "jackieProtect") {
+    var jEddie = ev.target.closest && ev.target.closest("[data-sim-eddie]");
+    if (jEddie && jEddie.dataset.simSide === "0") {
+      handleAction("jackie-source", { dataset: { uid: jEddie.dataset.simEddie } });
+      return;
+    }
   }
   if (cardEl && S) {
     var uidCard = cardEl.dataset.simCard || cardEl.dataset.simLegend;
@@ -5906,9 +6090,13 @@ function handleAction(act, el) {
   }
   if (act === "end-turn") { endTurn(0); return; }
   if (act === "call") { err = callLegend(0, false); if (err) alert(err); return; }
-  if (act === "jackie") {
-    S.players[0].jackieProtect = S.players[0].jackieProtect === false ? true : false;
-    saveSim(); renderSim(); return;
+  if (act === "jackie-protect") { resolveJackieProtect(true); return; }
+  if (act === "jackie-decline") { resolveJackieProtect(false); return; }
+  if (act === "jackie-source") {
+    if (S.pending && S.pending.type === "jackieProtect") {
+      S.pending.selected = el.dataset.uid; saveSim(); renderSim();
+    }
+    return;
   }
   if (act === "close-menu") { uiSel = null; renderSim(); return; }
   if (act === "card-action") {
@@ -5963,7 +6151,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v38";
+var SIM_CACHE = "cyberpunk-tcg-v39";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -6044,7 +6232,7 @@ function coachTips() {
   return tips.slice(0, 3);
 }
 function selectionPanelHtml() {
-  if (!uiSel || !S.cards[uiSel]) return "";
+  if (S.pending || !uiSel || !S.cards[uiSel]) return "";
   var c = CARDS[S.cards[uiSel].n];
   var actions = (S.menuUid === uiSel && S.menuActions) ? S.menuActions : [];
   return '<aside class="sim-selectionpanel" aria-label="Carta selezionata">' +
@@ -6239,7 +6427,7 @@ if (typeof module !== "undefined" && module.exports) {
     botCardValue: botCardValue, botUnitThreat: botUnitThreat, botProfile: botProfile,
     botSellChoice: botSellChoice, botPro: botPro, setupHtml: setupHtml, botAttackChoice: botAttackChoice, botEval: botEval,
     botIsGGR: botIsGGR, botPepeReadyValue: botPepeReadyValue,
-    defeatUnit: defeatUnit, botJackieProtection: botJackieProtection,
+    defeatUnit: defeatUnit, resolveJackieProtect: resolveJackieProtect, botJackieProtection: botJackieProtection,
     botProgramScore: botProgramScore, botGearChoice: botGearChoice,
     botGoSoloScore: botGoSoloScore, botUnitPlayScore: botUnitPlayScore,
     resolveAttack: resolveAttack, botGigUtility: botGigUtility,
