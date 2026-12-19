@@ -74,10 +74,17 @@ function hasMinGig(p) {
 function hasKeyword(inst, kw) {
   if (kw === "Blocker" && inst.tempBlocker) return true;
   var c = cardOf(inst);
-  if ((c.keywords || []).indexOf(kw) >= 0) return true;
+  if (kw === "Adrenaline" ? innateAdrenaline(c) :
+      (c.keywords || []).indexOf(kw) >= 0) return true;
   return (inst.gear || []).some(function (g) {
     return (CARDS[S.cards[g].n].keywords || []).indexOf(kw) >= 0;
   });
+}
+function innateAdrenaline(card) {
+  /* MS01-091 Valentino: Adrenaline nel catalogo viene dal testo
+     "give another friendly Unit Adrenaline": non è una keyword propria. */
+  return !!card && card.n !== "MS01-091" &&
+    (card.keywords || []).indexOf("Adrenaline") >= 0;
 }
 function gearPower(inst) {
   return (inst.gear || []).reduce(function (s, g) {
@@ -144,6 +151,66 @@ function payCost(p, amount, excludeUid) {
     });
   });
   return left === 0;
+}
+function paymentSources(p, excludeUid) {
+  var pl = S.players[p], out = [];
+  pl.eddies.forEach(function (e) { if (!e.spent) out.push({ uid: e.uid, kind: "eddie",
+    label: "Eddie: " + CARDS[S.cards[e.uid].n].name }); });
+  pl.legends.forEach(function (l) {
+    if (!l.spent && !l.removed && !l.inField && l.uid !== excludeUid)
+      out.push({ uid: l.uid, kind: "legend", faceUp: !!l.faceUp,
+        label: (l.faceUp ? "Legend scoperta: " + CARDS[l.n].name : "Legend coperta") });
+  });
+  return out;
+}
+function suggestedPayment(p, amount, excludeUid) {
+  var src = paymentSources(p, excludeUid);
+  var rank = function (x) { return x.kind === "eddie" ? 0 : x.faceUp ? 2 : 1; };
+  return src.slice().sort(function (a, b) { return rank(a) - rank(b); })
+    .slice(0, amount).map(function (x) { return x.uid; });
+}
+function payCostChosen(p, amount, selected, excludeUid) {
+  if (!selected) return payCost(p, amount, excludeUid);
+  var src = paymentSources(p, excludeUid).map(function (x) { return x.uid; });
+  if (selected.length !== amount || selected.some(function (u) { return src.indexOf(u) < 0; }))
+    return false;
+  var pl = S.players[p];
+  selected.forEach(function (uid) {
+    var e = pl.eddies.filter(function (x) { return x.uid === uid; })[0];
+    if (e) { e.spent = true; return; }
+    var l = pl.legends.filter(function (x) { return x.uid === uid; })[0];
+    if (l) { l.spent = true; onLegendSpent(p, l); }
+  });
+  return true;
+}
+/* Umano: se c'è una scelta reale sulle fonti, apri la decisione pagamento.
+   Bot e pagamenti forzati restano automatici. */
+var paymentChoiceEnabled = (typeof document !== "undefined");
+function setPaymentChoiceEnabled(v) { paymentChoiceEnabled = !!v; }
+function requestPayment(p, amount, action, excludeUid) {
+  if (!paymentChoiceEnabled || p !== 0 || S.players[p].isBot || amount <= 0) return false;
+  var src = paymentSources(p, excludeUid);
+  if (src.length <= amount) return false;
+  S.pending = { type: "payment", p: p, amount: amount, action: action,
+    excludeUid: excludeUid || null, selected: suggestedPayment(p, amount, excludeUid),
+    returnPending: S.pending || (S.attack && S.attack.waitingEffect ? { type: "reaction", p: 0 } : null) };
+  saveSim(); renderSim();
+  return true;
+}
+function paymentCoachWarning(pend) {
+  var pl = S.players[0], warns = [];
+  var selLegends = pl.legends.filter(function (l) {
+    return pend.selected.indexOf(l.uid) >= 0 && l.faceUp; });
+  if (selLegends.length) warns.push("Coach: stai spendendo " +
+    selLegends.map(function (l) { return CARDS[l.n].name; }).join(", ") +
+    " scoperta: non potrà usare Spend/Go Solo né proteggerti finché non torna ready.");
+  var left = paymentSources(0, pend.excludeUid).length - pend.amount;
+  var owReady = pl.field.concat(pl.legends).some(function (f) {
+    return !f.spent && (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-093"; }); });
+  if (owReady && left < 1) warns.push("Coach: così resti senza l'eddie aperto per Overwatch nel turno avversario.");
+  if (!pl.calledThisTurn && left < 1 && pl.legends.some(function (l) { return !l.faceUp && !l.removed; }))
+    warns.push("Coach: così non ti resta 1 €$ per Call questo turno.");
+  return warns;
 }
 function drawCards(p, n) {
   var pl = S.players[p];
@@ -766,13 +833,13 @@ function botCardValue(p, c) {
   if (c.type === "Unit") {
     v += (c.power || 0) * 1.05 + (c.cost || 0) * 0.3;
     if (kw.indexOf("Blocker") >= 0) v += 3.2;
-    if (kw.indexOf("Adrenaline") >= 0) v += 2.2;
+    if (innateAdrenaline(c)) v += 2.2;
     if (triggerSegment(c, "Play")) v += 2;
     if ((c.power || 0) >= 10) v += 2.5;
   } else if (c.type === "Gear") {
     v += (c.power || 0) * 1.5 + 1.5;
     if (kw.indexOf("Blocker") >= 0) v += 2.5;
-    if (kw.indexOf("Adrenaline") >= 0) v += 2;
+    if (innateAdrenaline(c)) v += 2;
     if (triggerSegment(c, "Spend")) v += 3;
   } else if (c.type === "Program") {
     v += 4 + (c.cost || 0) * 0.25;
@@ -2462,7 +2529,7 @@ function sellCard(p, uidCard) {
   saveSim(); renderSim();
   return null;
 }
-function playCard(p, uidCard, equipTargetUid) {
+function playCard(p, uidCard, equipTargetUid, payment) {
   var pl = S.players[p];
   var card = CARDS[S.cards[uidCard].n];
   var cost = playCost(p, card);
@@ -2473,11 +2540,13 @@ function playCard(p, uidCard, equipTargetUid) {
       pl.legends.filter(function (l) { return l.uid === equipTargetUid && l.faceUp && !l.removed; })[0];
     if (!hostCheck) return "Puoi equipaggiare solo una tua Unit o una Legend scoperta.";
   }
-  payCost(p, cost);
+  if (!payment && requestPayment(p, cost,
+      { kind: "play", uid: uidCard, equip: equipTargetUid || null })) return null;
+  if (!payCostChosen(p, cost, payment)) return "Pagamento non valido.";
   pl.hand = pl.hand.filter(function (x) { return x !== uidCard; });
   if (card.type === "Unit") {
     var inst = { uid: uidCard, n: card.n, spent: false,
-                 lag: (card.keywords || []).indexOf("Adrenaline") < 0 &&
+                 lag: !innateAdrenaline(card) &&
                       !(card.n === "MS01-083" && S.players[opp(p)].gigs.length > pl.gigs.length) &&
                       card.n !== "MS01-088",
                  gear: [], tempPow: 0,
@@ -2524,14 +2593,15 @@ function playCard(p, uidCard, equipTargetUid) {
   saveSim(); renderSim();
   return null;
 }
-function callLegend(p, free) {
+function callLegend(p, free, payment) {
   var pl = S.players[p];
   if (pl.calledThisTurn) return "Hai già chiamato una Legend questo turno.";
   var faceDown = pl.legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
   if (!faceDown.length) return "Nessuna Legend coperta da chiamare.";
   if (!free) {
     if (availableEddies(p) < 1) return "Serve 1 €$ per chiamare una Legend.";
-    payCost(p, 1);
+    if (!payment && requestPayment(p, 1, { kind: "call" })) return null;
+    if (!payCostChosen(p, 1, payment)) return "Pagamento non valido.";
   }
   var leg = faceDown[rnd(faceDown.length)];
   leg.faceUp = true;
@@ -2544,7 +2614,7 @@ function callLegend(p, free) {
   saveSim(); renderSim();
   return null;
 }
-function goSolo(p, legendUid) {
+function goSolo(p, legendUid, payment) {
   var pl = S.players[p];
   var leg = pl.legends.filter(function (l) { return l.uid === legendUid; })[0];
   if (!leg || leg.removed || leg.inField) return "Legend non disponibile.";
@@ -2557,7 +2627,8 @@ function goSolo(p, legendUid) {
   })) cost += 2;
   cost = Math.max(1, cost);
   if (availableEddies(p) < cost) return "Eddies insufficienti per Go Solo (" + cost + " €$).";
-  payCost(p, cost);
+  if (!payment && requestPayment(p, cost, { kind: "gosolo", uid: legendUid })) return null;
+  if (!payCostChosen(p, cost, payment)) return "Pagamento non valido.";
   leg.faceUp = true;
   leg.inField = true;
   var inst = { uid: leg.uid, n: leg.n, spent: false, lag: false,
@@ -2573,7 +2644,7 @@ function goSolo(p, legendUid) {
   return null;
 }
 /* Abilità {Spend} di Legend/Unit/Gear scoperte e ready. */
-function spendAbility(p, uidCard) {
+function spendAbility(p, uidCard, payment) {
   var pl = S.players[p];
   var inst = findField(p, uidCard);
   var leg = pl.legends.filter(function (l) { return l.uid === uidCard; })[0];
@@ -2604,11 +2675,13 @@ function spendAbility(p, uidCard) {
       return startOverwatchPick(p, owHost2.uid);
     }
   }
+  if (!payment && cost > 0 && requestPayment(p, cost, { kind: "spend", uid: uidCard },
+      card.n === "MS01-093" ? (inst || leg).uid : null)) return null;
   if (inst) {
     if (inst.spent) return "Carta già spent.";
     if (availableEddies(p, card.n === "MS01-093" ? inst.uid : null) < cost)
       return "Eddies insufficienti.";
-    payCost(p, cost, card.n === "MS01-093" ? inst.uid : null);
+    payCostChosen(p, cost, payment, card.n === "MS01-093" ? inst.uid : null);
     inst.spent = true;
     onUnitSpent(p, inst);
   } else if (leg) {
@@ -2616,7 +2689,7 @@ function spendAbility(p, uidCard) {
     if (!leg.faceUp) return "Legend coperta.";
     if (availableEddies(p, card.n === "MS01-093" ? leg.uid : null) < cost)
       return "Eddies insufficienti.";
-    payCost(p, cost, card.n === "MS01-093" ? leg.uid : null);
+    payCostChosen(p, cost, payment, card.n === "MS01-093" ? leg.uid : null);
     leg.spent = true;
     onLegendSpent(p, leg);
   } else return "Carta non trovata.";
@@ -3071,7 +3144,7 @@ function botUnitPlayScore(p, c, postCombat) {
   var kw = c.keywords || [];
   if (kw.indexOf("Blocker") >= 0)
     score += race.theirs >= 4 || race.defendLead ? 5 : 2;
-  if (kw.indexOf("Adrenaline") >= 0 && !postCombat && rv.gigs.length)
+  if (innateAdrenaline(c) && !postCombat && rv.gigs.length)
     score += 3 + botProfile(p).aggro * 2;
   /* Effetti Play condizionali: non giocare removal su campo vuoto. */
   if (c.n === "MS01-001" || c.n === "MS01-041") {
@@ -3111,7 +3184,7 @@ function botUnitPlayScore(p, c, postCombat) {
   }
   if (botRivalIsGGR(p) && (kw.indexOf("Blocker") >= 0)) score += 2.5;
   if (pl.field.length >= 4 && !triggerSegment(c, "Play")) score -= 3; // overextend
-  if (postCombat && kw.indexOf("Adrenaline") >= 0) score -= 2;
+  if (postCombat && innateAdrenaline(c)) score -= 2;
   return score;
 }
 function botGearChoice(p, c) {
@@ -3133,7 +3206,7 @@ function botGearChoice(p, c) {
     if (hasKeyword(host, "Blocker") && (race.theirs >= 4 || race.defendLead)) score += 3;
     if ((c.keywords || []).indexOf("Blocker") >= 0 && !host.spent &&
         (race.theirs >= 4 || race.defendLead)) score += 4;
-    if ((c.keywords || []).indexOf("Adrenaline") >= 0 && host.lag) score += 4;
+    if (innateAdrenaline(c) && host.lag) score += 4;
     if (host.spent) score -= 2.5;
     if ((host.gear || []).length >= 2) score -= 1.5;
     if (c.n === "MS01-093") { // Overwatch: V/Jackie/Johnny, non corpi deboli
@@ -4238,6 +4311,8 @@ var SIM_CSS = [
 "#view-sim .sim-coachpanel .sim-log div{margin:3px 0}",
 "#view-sim .drag-ghost{position:fixed;z-index:999;pointer-events:none;opacity:.92;transform:translate(-50%,-60%) rotate(-3deg) scale(1.05);filter:drop-shadow(0 14px 22px rgba(0,0,0,.7))}",
 "#view-sim .drop-hot{outline:3px solid #ffe600!important;outline-offset:-3px;box-shadow:0 0 22px rgba(255,230,0,.55)!important}",
+"#view-sim .sim-selldrop{margin:2px auto 4px;padding:7px 12px;max-width:560px;text-align:center;border:2px dashed rgba(255,230,0,.65);border-radius:12px;color:#ffe600;background:rgba(60,50,0,.35);font-size:13px;touch-action:none}",
+"#view-sim .sim-selldrop.sell-hot{background:rgba(255,230,0,.9);color:#111;outline:3px solid #fff;box-shadow:0 0 26px rgba(255,230,0,.8)}",
 "@media (max-width:900px){#view-sim .sim-stage.stage-on .sim-board{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#view-sim .sim-coachpanel{max-height:24svh}#view-sim .sim-stage.stage-on .sim-gig.die{width:38px;height:38px}#view-sim .sim-stage.stage-on .sim-gig.d20{width:44px;height:44px}}",
 "@media (prefers-reduced-motion:reduce){#view-sim .sim-stage.stage-on .sim-card,#view-sim .sim-stage.stage-on .sim-gig.die{transition:none}}",
 ].join("\n");
@@ -4423,7 +4498,8 @@ function sideHtml(p) {
       '<div class="sim-stat" data-zone="handcount-' + p + '"><b>' + pl.hand.length + "</b>Mano</div>" +
     "</div>";
   if (p === 0) {
-    html += '<div class="sim-handwrap"><div class="sim-label">La tua mano — tocca una carta per azioni / zoom</div>' +
+    html += '<div class="sim-handwrap"><div class="sim-selldrop" data-zone="sell-0" aria-label="Zona vendita: trascina qui una carta con tag Sell per venderla">💶 Trascina qui una carta <b>Sell</b> per venderla (+1 Eddie)</div>' +
+      '<div class="sim-label">La tua mano — trascina per giocare/vendere, tocca per azioni / zoom</div>' +
       '<div class="sim-fan" data-zone="hand-0">' + pl.hand.map(function (id) {
         return tileHtml(0, { uid: id, n: S.cards[id].n, gear: [] });
       }).join("") + "</div></div>";
@@ -4577,6 +4653,24 @@ function pendingInner() {
           "Scarta " + escHtml(c.name) + " (costo " + c.cost + ") — previeni</button>";
       }).join("") +
       '<button class="btn" data-sim-act="alt-prevent-none">Non prevenire — lascia rubare il Gig</button></div>';
+  } else if (pend.type === "payment") {
+    var srcs = paymentSources(0, pend.excludeUid);
+    var warns = paymentCoachWarning(pend);
+    inner = "<h3>Scegli come pagare " + pend.amount + " €$</h3>" +
+      "<p>Tocca Eddies/Legends per selezionarli o deselezionarli. Selezionati " +
+      pend.selected.length + " di " + pend.amount + ". La selezione iniziale è il suggerimento " +
+      "(Eddies prima, poi Legend coperte), ma decidi tu.</p>" +
+      (warns.length ? '<p><b>' + warns.map(escHtml).join("<br>") + "</b></p>" : "") +
+      '<div class="sim-actions">' + srcs.map(function (x) {
+        var on = pend.selected.indexOf(x.uid) >= 0;
+        return '<button class="btn' + (on ? " primary" : "") +
+          '" data-sim-act="pay-toggle" data-uid="' + x.uid + '">' +
+          (on ? "✓ " : "") + escHtml(x.label) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="sim-actions"><button class="btn primary" data-sim-act="pay-confirm"' +
+      (pend.selected.length === pend.amount ? "" : " disabled") +
+      ">Paga " + pend.amount + " €$ e continua</button>" +
+      '<button class="btn" data-sim-act="pay-cancel">Annulla (nessun pagamento)</button></div>';
   } else if (pend.type === "swapGigs") {
     inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello rivale da prendere.</p>" +
       '<div class="sim-label">Tuoi</div><div class="sim-actions">' +
@@ -5415,6 +5509,30 @@ function handleAction(act, el) {
     afterPending();
     return;
   }
+  if (act === "pay-toggle") {
+    var pp = S.pending; if (!pp || pp.type !== "payment") return;
+    var i = pp.selected.indexOf(el.dataset.uid);
+    if (i >= 0) pp.selected.splice(i, 1);
+    else if (pp.selected.length < pp.amount) pp.selected.push(el.dataset.uid);
+    renderSim(); return;
+  }
+  if (act === "pay-cancel") {
+    var pc = S.pending; S.pending = pc && pc.returnPending ? pc.returnPending : null;
+    if (S.attack && S.pending && S.pending.type === "reaction") S.attack.waitingEffect = false;
+    saveSim(); renderSim(); return;
+  }
+  if (act === "pay-confirm") {
+    var pf = S.pending; if (!pf || pf.type !== "payment") return;
+    var action = pf.action, selected = pf.selected.slice(), ret = pf.returnPending;
+    S.pending = ret || null;
+    var perr = null;
+    if (action.kind === "play") perr = playCard(0, action.uid, action.equip, selected);
+    else if (action.kind === "call") perr = callLegend(0, false, selected);
+    else if (action.kind === "gosolo") perr = goSolo(0, action.uid, selected);
+    else if (action.kind === "spend") perr = spendAbility(0, action.uid, selected);
+    if (perr) { log(perr); if (ret) S.pending = ret; renderSim(); return; }
+    afterPending(); return;
+  }
   if (act === "manual-done") { S.pending = null; afterPending(); return; }
   if (act === "gigadj") {
     var step = S.pending.step;
@@ -5569,7 +5687,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v34";
+var SIM_CACHE = "cyberpunk-tcg-v35";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
@@ -5673,7 +5791,7 @@ function dragDrop(uidCard, dropEl) {
   var zone = zoneEl ? zoneEl.dataset.zone : "";
   var targetCardEl = dropEl.closest ? dropEl.closest("[data-sim-card],[data-sim-legend]") : null;
   var err = null, acted = true;
-  if (src === "hand" && zone === "eddies-0") {
+  if (src === "hand" && (zone === "eddies-0" || zone === "sell-0" || zone === "deck-0" || zone === "handcount-0")) {
     if (COACH_KEY[card.n] && typeof confirm === "function" &&
         !confirm("⚠ Coach: stai per vendere " + card.name + ".\n" + COACH_KEY[card.n] + "\n\nVuoi farlo comunque?")) return true;
     err = sellCard(0, uidCard);
@@ -5720,6 +5838,11 @@ function initDrag(root) {
       document.getElementById("view-sim").appendChild(g);
       dragState.ghost = g;
       root.querySelectorAll("[data-zone]").forEach(function (z) { z.classList.add("drop-hot"); });
+      var dc = S.cards[dragState.uid] && CARDS[S.cards[dragState.uid].n];
+      if (dc && dragSource(dragState.uid) === "hand" &&
+          (dc.keywords || []).indexOf("Sell") >= 0 && !S.players[0].soldThisTurn)
+        root.querySelectorAll('[data-zone="sell-0"],[data-zone="eddies-0"]')
+          .forEach(function (z) { z.classList.add("sell-hot"); });
     }
     dragState.ghost.style.left = ev.clientX + "px";
     dragState.ghost.style.top = ev.clientY + "px";
@@ -5729,7 +5852,7 @@ function initDrag(root) {
     if (!dragState) return;
     var wasActive = dragState.active, uidCard = dragState.uid;
     if (dragState.ghost) dragState.ghost.remove();
-    root.querySelectorAll(".drop-hot").forEach(function (z) { z.classList.remove("drop-hot"); });
+    root.querySelectorAll(".drop-hot,.sell-hot").forEach(function (z) { z.classList.remove("drop-hot"); z.classList.remove("sell-hot"); });
     dragState = null;
     if (!wasActive) return;
     suppressClickUntil = Date.now() + 350;
@@ -5825,7 +5948,7 @@ if (typeof module !== "undefined" && module.exports) {
     stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
     altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
     botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
-    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus
   };
 }
 })();
