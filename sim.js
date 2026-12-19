@@ -5105,6 +5105,26 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-oppmeta .sim-eddieback:first-child{margin-left:0}",
 "#view-sim .sim-stage.mockup .sim-legends .sim-card.spent{transform:rotate(90deg) scale(.72);filter:brightness(.6) saturate(.75)}",
 "#view-sim .sim-stage.mockup .sim-decisionbar .btn[disabled]{opacity:.45;cursor:not-allowed}",
+/* ===== Retro carta v45: composizione giallo/nero generica =====
+   Ready verticale luminoso; spent orizzontale e oscurato, in ogni scena. */
+"#view-sim .backsvg .back-field{fill:#fcee0a}",
+"#view-sim .backsvg .back-frame{fill:none;stroke:#050505;stroke-width:3}",
+"#view-sim .backsvg .back-frame-thin{fill:none;stroke:#050505;stroke-width:1;opacity:.72}",
+"#view-sim .backsvg .back-accent{fill:#050505}",
+"#view-sim .backsvg .back-band{fill:#050505}.back-title-strip{fill:#fcee0a;stroke:#050505;stroke-width:1.6}",
+"#view-sim .backsvg .back-band-line{fill:none;stroke:#050505;stroke-width:1.2;opacity:.75}",
+"#view-sim .backsvg .back-mark{fill:#050505;stroke:#050505;stroke-width:2.2;stroke-linejoin:round}",
+"#view-sim .backsvg .back-mark-hole{fill:#fcee0a}",
+"#view-sim .backsvg text.back-title{font-family:'Arial Narrow','Helvetica Neue Condensed',Arial,sans-serif;font-weight:900;font-style:italic;font-size:17px;letter-spacing:0;fill:#050505}",
+"#view-sim .backsvg text.back-sub{font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:7px;letter-spacing:.18em;fill:#050505}",
+".sim-fly .backsvg .back-field{fill:#fcee0a}.sim-fly .backsvg .back-frame{fill:none;stroke:#050505;stroke-width:3}.sim-fly .backsvg .back-frame-thin{fill:none;stroke:#050505;stroke-width:1;opacity:.72}.sim-fly .backsvg .back-accent{fill:#050505}.sim-fly .backsvg .back-band{fill:#050505}.back-title-strip{fill:#fcee0a;stroke:#050505;stroke-width:1.6}.sim-fly .backsvg .back-band-line{fill:none;stroke:#050505;stroke-width:1.2;opacity:.75}.sim-fly .backsvg .back-mark{fill:#050505;stroke:#050505;stroke-width:2.2;stroke-linejoin:round}.sim-fly .backsvg .back-mark-hole{fill:#fcee0a}.sim-fly .backsvg text.back-title{font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:17px;fill:#050505}.sim-fly .backsvg text.back-sub{font-family:'Arial Narrow',Arial,sans-serif;font-weight:900;font-style:italic;font-size:7px;fill:#050505}",
+"#view-sim .sim-card.facedown,#view-sim .sim-fan.opp .sim-back,#view-sim .sim-eddieback{background:#fcee0a;border:2px solid #050505;border-radius:8px;overflow:hidden;padding:0;box-shadow:0 8px 18px rgba(0,0,0,.55)}",
+"#view-sim .sim-fan.opp .sim-back{position:relative;display:block}",
+"#view-sim .sim-fan.opp .sim-back::after{content:none}",
+"#view-sim .sim-card.facedown .backlogo,#view-sim .sim-back .backsvg,#view-sim .sim-eddieback .backsvg{position:absolute;inset:0;width:100%;height:100%;display:block}",
+"#view-sim .sim-eddieback{position:relative}",
+"#view-sim .sim-card.facedown.spent,#view-sim .sim-eddieback.spent{transform:rotate(90deg) scale(.72);filter:brightness(.55) saturate(.7)}",
+"#view-sim .sim-stage.mockup .sim-card.facedown,#view-sim .sim-stage.mockup .sim-fan.opp .sim-back,#view-sim .sim-stage.mockup .sim-eddieback{background:#fcee0a;border-color:#050505}",
 /* ===== Decisioni iniziali: overlay centrato garantito v41 =====
    Tiro iniziale / chi inizia / mulligan NON vivono nel pannello log:
    pannello grande centrato, pulsanti sempre dentro il viewport. */
@@ -5250,12 +5270,23 @@ function closeZoom() {
 }
 
 function backLogoSvg(landscape) {
-  /* Testo CYBERPUNK sempre DENTRO la carta: SVG con textLength fisso,
-     scala con la carta a ogni dimensione, mai tagliato (fix YBERPUN). */
-  if (landscape) return '<svg class="backsvg" viewBox="0 0 140 100" preserveAspectRatio="none" aria-hidden="true">' +
-    '<text x="70" y="56" text-anchor="middle" textLength="124" lengthAdjust="spacingAndGlyphs">CYBERPUNK</text></svg>';
+  /* Retro generico ispirato alla composizione classica giallo/nero, senza
+     artwork o logo originale: cornice, diagonali tecniche e scritta
+     CYBERPUNK in bold condensed italic. SVG 100x140 con textLength fisso:
+     la scritta resta interamente dentro la carta a ogni dimensione. */
   return '<svg class="backsvg" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">' +
-    '<text x="50" y="70" text-anchor="middle" textLength="124" lengthAdjust="spacingAndGlyphs" transform="rotate(-90 50 70)">CYBERPUNK</text></svg>';
+    '<rect class="back-field" x="0" y="0" width="100" height="140"/>' +
+    '<rect class="back-frame" x="3.5" y="3.5" width="93" height="133" rx="5"/>' +
+    '<rect class="back-frame-thin" x="8" y="8" width="84" height="124" rx="3"/>' +
+    '<path class="back-accent" d="M8 34 L38 8 L58 8 L22 38 L8 46 Z"/>' +
+    '<path class="back-accent" d="M92 106 L62 132 L42 132 L78 102 L92 94 Z"/>' +
+    '<path class="back-band" d="M0 54 L100 42 L100 88 L0 100 Z"/>' +
+    '<path class="back-title-strip" d="M8 60 L92 50 L92 80 L8 90 Z"/>' +
+    '<path class="back-band-line" d="M8 55 L92 45 M8 95 L92 85"/>' +
+    '<path class="back-mark" d="M50 24 L61 38 L50 52 L39 38 Z"/>' +
+    '<path class="back-mark" d="M50 88 L61 102 L50 116 L39 102 Z"/>' +
+    '<path class="back-mark-hole" d="M50 31 L55 38 L50 45 L45 38 Z M50 95 L55 102 L50 109 L45 102 Z"/>' +
+    '<text class="back-title" x="50" y="76" text-anchor="middle" textLength="80" lengthAdjust="spacingAndGlyphs" transform="rotate(-6.8 50 70)">CYBERPUNK</text>' + '</svg>';
 }
 function legendTileHtml(p, leg) {
   var c = CARDS[leg.n];
@@ -5304,7 +5335,7 @@ function sideHtml(p) {
     "<span>Street Cred " + streetCred(p) + "</span></div>" +
     '<div class="sim-leftcol">' +
       (p === 1 ? '<div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
-        pl.hand.map(function () { return '<span class="sim-back"></span>'; }).join("") + "</div>" : "") +
+        pl.hand.map(function () { return '<span class="sim-back">' + backLogoSvg(false) + '</span>'; }).join("") + "</div>" : "") +
       '<div class="sim-legends">' +
         pl.legends.map(function (l) { return legendTileHtml(p, l); }).join("") + "</div>" +
       '<div class="sim-dice">' + fixerDiceHtml(p) + "</div>" +
@@ -6975,7 +7006,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v44";
+var SIM_CACHE = "cyberpunk-tcg-v45";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
