@@ -274,11 +274,12 @@ footer a{color:var(--muted)}
 .meta-row[data-action="meta-zoom"],.meta-legends figure[data-action="meta-zoom"],.rowitem[data-action="meta-zoom"]{cursor:pointer}
 .meta-row[data-action="meta-zoom"]:active,.meta-legends figure[data-action="meta-zoom"]:active{background:rgba(0,229,255,.07)}
 /* Meta compatta v51: elenco denso, dettaglio solo al tap */
-.meta-compact-head{padding:12px;margin-bottom:10px}
+.meta-compact{width:100%;padding:12px;margin-bottom:10px}
+.meta-compact-head{width:100%}
 .meta-compact-head h2{margin:0 0 9px;font-size:1.25rem}
 .meta-sort{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
 .meta-sort .btn{width:100%;min-width:0;min-height:38px;padding:7px 2px;font-size:.78rem;line-height:1.15;white-space:normal;text-align:center;justify-content:center}
-.meta-list{padding:2px 12px;margin-bottom:10px}
+.meta-list{width:100%;padding:8px 0 0;margin:0}
 .meta-list-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:9px;width:100%;min-height:52px;padding:7px 0;border:0;border-bottom:1px solid rgba(35,47,77,.65);background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
 .meta-list-row:last-child{border-bottom:0}
 .meta-list-row:active{background:rgba(0,229,255,.08)}
@@ -295,6 +296,8 @@ footer a{color:var(--muted)}
 .meta-slide h3{font-size:1rem}
 .meta-slide h4{margin:12px 0 2px;font-size:.88rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .meta-missing-total{font-weight:800;color:var(--yellow)}
+.meta-why{margin:5px 0 8px;padding:6px 8px;border-left:3px solid var(--cyan);background:rgba(0,229,255,.07);border-radius:0 8px 8px 0;color:#c9d7ff;font-size:.82rem;line-height:1.35}
+.meta-why b{color:var(--cyan)}
 .meta-row{padding:4px 0;gap:7px;min-height:46px}
 .meta-row .meta-thumb{width:30px;height:42px;flex:none;border-radius:5px;object-fit:cover;display:block;background:#05070d;border:1px solid rgba(255,255,255,.08)}
 .meta-row .meta-thumb.legend{width:34px;height:47px}
@@ -1355,8 +1358,8 @@ function renderMeta() {
   var root = document.getElementById("metaRoot");
   if (!root) return;
   if (!META) {
-    root.innerHTML = '<div class="panel meta-compact-head"><h2>Meta — migliori mazzi</h2><p class="muted" style="margin:0">' +
-      (metaState === "error" ? "Dati meta non disponibili offline: apri l’app con internet una volta." : "Caricamento…") + "</p></div>";
+    root.innerHTML = '<div class="panel meta-compact"><div class="meta-compact-head"><h2>Meta — migliori mazzi</h2><p class="muted" style="margin:0">' +
+      (metaState === "error" ? "Dati meta non disponibili offline: apri l’app con internet una volta." : "Caricamento…") + "</p></div></div>";
     return;
   }
   var archs = META.archetypes.map(function (a, i) { return { a: a, i: i }; });
@@ -1364,12 +1367,12 @@ function renderMeta() {
               share: function (x) { return x.a.share; }, wins: function (x) { return x.a.wins; } }[metaSort];
   archs.sort(function (x, y) { return key(y) - key(x); });
   var sorts = [["score", "Consigliati"], ["winrate", "Win rate"], ["share", "Presenza"], ["wins", "Vittorie tornei"]];
-  var html = '<div class="panel meta-compact-head"><h2>Meta — migliori mazzi</h2>' +
+  var html = '<div class="panel meta-compact"><div class="meta-compact-head"><h2>Meta — migliori mazzi</h2>' +
     '<div class="meta-sort" role="group" aria-label="Ordina mazzi meta">' + sorts.map(function (o) {
       return '<button type="button" class="btn' + (metaSort === o[0] ? " primary" : "") +
         '" data-action="meta-sort" data-value="' + o[0] + '">' + o[1] + "</button>";
     }).join("") + "</div></div>";
-  html += '<div class="panel meta-list">' + archs.map(function (x) {
+  html += '<div class="meta-list">' + archs.map(function (x) {
     var a = x.a;
     return '<button type="button" class="meta-list-row" data-action="meta-open" data-idx="' + x.i +
       '" aria-label="Apri ' + esc(metaColors(a)) + ' ' + esc(a.legends.map(metaLegendShort).join(" / ")) + '">' +
@@ -1378,7 +1381,7 @@ function renderMeta() {
       '<span class="meta-num">Punti<b>' + metaNum(metaScore(a)) + '</b></span>' +
       '<span class="meta-num">Win rate<b>' + metaNum(a.winRate) + '%</b></span>' +
       "</button>";
-  }).join("") + "</div>";
+  }).join("") + "</div></div>";
   root.innerHTML = html;
 }
 
@@ -1517,6 +1520,34 @@ function openCardZoom(cardNumber, qty, pct) {
 document.addEventListener("keydown", function (ev) {
   if (ev.key === "Escape") closeCardZoom();
 });
+
+function metaVariantLabel(v, vi) {
+  var title = String(v.title || "");
+  var place = title.match(/#(\d+)/i) || title.match(/Chicago\s+(\d+)°/i);
+  if (place) return (vi === 0 ? "★ " : "") + "#" + place[1] + " Chicago";
+  if (v.kind === "guide") return "Guida";
+  return vi === 0 ? "★ Rappresentativa" : "Alternativa " + vi;
+}
+function metaVariantReason(arch, v) {
+  var title = String(v.title || ""), criterion = String(v.criterion || "");
+  var place = title.match(/#(\d+)/i) || title.match(/Chicago\s+(\d+)°/i);
+  if (v.kind === "official" || v.kind === "real") {
+    var player = (title.match(/\(([^)]+)\)/) || criterion.match(/Lista reale (?:40\+7 )?di ([^,.(]+)/) || [])[1];
+    return "lista reale" + (place ? ", " + place[1] + "° posto a Chicago" : "") +
+      (player ? " di " + player.trim() : "") + ".";
+  }
+  if (v.kind === "guide")
+    return "ricostruita dai core dichiarati nella guida Chippin Cards; non è una lista reale né ufficiale.";
+  if (/Alternativa lineare/i.test(title))
+    return "ricostruita con solo il core più giocato in 40 carte, per pescate più consistenti.";
+  if (/tech dalla lista ufficiale/i.test(title))
+    return "ricostruita dalla lista ufficiale, cambiando gli slot flessibili con carte tech giocate in media.";
+  if (/Alternativa tech/i.test(title))
+    return "ricostruita cambiando gli slot flessibili con carte tech a inclusione media.";
+  if (/Alternativa statistica/i.test(title))
+    return "ricostruita come media dell’archetipo nelle " + arch.lists + " liste pubbliche; non è la lista di un giocatore.";
+  return "carte più incluse nelle " + arch.lists + " liste dell’archetipo, copie uguali alla media arrotondata; non è la lista di un giocatore.";
+}
 function openMetaDetail(idx) {
   var arch = META && META.archetypes[idx];
   if (!arch) return;
@@ -1528,10 +1559,11 @@ function openMetaDetail(idx) {
     var mainTotal = v.main.reduce(function (t, e) { return t + e.qty; }, 0);
     var sideTotal = (v.side || []).reduce(function (t, e) { return t + e.qty; }, 0);
     var miss = metaMissingByZone(arch, v);
-    var label = vi === 0 ? "Rappresentativa" : "Alternativa " + vi;
+    var label = metaVariantLabel(v, vi);
     return '<section class="meta-slide" id="metaSlide' + vi + '"><h3>' + label +
       ' · ' + mainTotal + (sideTotal ? "+" + sideTotal : "") +
       ' · <span class="meta-missing-total">Mancano ' + miss.totalMissing + ' copie</span></h3>' +
+      '<p class="meta-why"><b>Perché questa:</b> ' + esc(metaVariantReason(arch, v)) + '</p>' +
       "<h4>Legend</h4>" + metaListRowsHtml(legendEntries, miss.zones[0], true) +
       "<h4>Main (" + mainTotal + ")</h4>" + metaListRowsHtml(v.main, miss.zones[1]) +
       (sideTotal ? "<h4>Side (" + sideTotal + ")</h4>" + metaListRowsHtml(v.side, miss.zones[2]) : "") +
@@ -1543,7 +1575,7 @@ function openMetaDetail(idx) {
   }).join("");
   var dots = variants.map(function (v, vi) {
     return '<button type="button" class="' + (vi === 0 ? "active" : "") + '" data-action="meta-slide" data-slide="' + vi + '">' +
-      (vi === 0 ? "★ Rappresentativa" : "Alternativa " + vi) + "</button>";
+      metaVariantLabel(v, vi) + "</button>";
   }).join("");
   sheetState = { mode: "meta", archIdx: idx };
   openSheet(
