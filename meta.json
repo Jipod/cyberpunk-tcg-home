@@ -6036,7 +6036,7 @@
   "source": "Fixer Stats — pagina carte https://fixerstats.com/cards/ e pagine singola carta",
   "read": "2026-12-20",
   "totalLists": 8729,
-  "method": "Main completo: ogni carta rilevata in una lista pubblica completa (126 righe Fixer, incluse 2 Legend rilevate in main; 124 carte non-Legend mappate sul catalogo app). % = liste con carta in main / 8.729; copie medie tra liste che la giocano. Side: conteggio sideboard esatto dalla pagina carta dove recuperato; dove il recupero è stato bloccato da rate limit Fixer (HTTP 429) sideLists=null e UI mostra dato non disponibile oppure minimo rilevato nelle top-10 side dei 9 archetipi in app, mai zero inventato. Copie medie side non pubblicate dalla fonte.",
+  "method": "Main completo: ogni carta rilevata in una lista pubblica completa (126 righe Fixer, incluse 2 Legend rilevate in main; 124 carte non-Legend mappate sul catalogo app). Numeratore = liste con carta in main; denominatore = liste rilevanti che possono giocarla (RAM colore sufficiente dalle Legend, vedi eligibleDenominatorMethod), non tutte le 8.729. Copie medie main tra liste che la giocano. Side: conteggio sideboard esatto dalla pagina carta dove recuperato, stessa base rilevante; dove il recupero è stato bloccato da rate limit Fixer (HTTP 429) sideLists=null e UI mostra dato non disponibile oppure minimo rilevato nelle top-10 side dei 9 archetipi in app, mai zero inventato. Copie medie side non pubblicate dalla fonte. mainPct/sidePct storici restano quote sulle 8.729 totali e non sono usati dalla UI v59.",
   "coverage": {
    "fixerRows": 126,
    "mappedCards": 126,
@@ -6049,7 +6049,9 @@
     ]
    ],
    "sideExact": 52,
-   "sideMissing": 74
+   "sideMissing": 74,
+   "eligibleArchetypes": 583,
+   "eligibleTotalLists": 8729
   },
   "cards": {
    "MS01-025": {
@@ -7208,6 +7210,29 @@
     "sideLists": null,
     "sidePct": null
    }
-  }
+  },
+  "eligibleDenominators": {
+   "red": {
+    "1": 5891,
+    "2": 1870,
+    "3": 1
+   },
+   "yellow": {
+    "1": 3797,
+    "2": 3033,
+    "3": 224
+   },
+   "green": {
+    "1": 4994,
+    "2": 1834,
+    "3": 6
+   },
+   "blue": {
+    "1": 2661,
+    "2": 1802,
+    "3": 74
+   }
+  },
+  "eligibleDenominatorMethod": "Denominatore rilevante per carta non-Legend: liste Fixer Stats (8.729 totali, 583 archetipi per trio di Legend, pagina archetypes letta 20/12/2026) il cui trio fornisce RAM sufficiente del colore della carta. Ogni Legend dà 2 RAM del suo colore: RAM carta 1-2 = almeno 1 Legend del colore; RAM 3-4 = almeno 2; RAM 5-6 = 3. Somma pesata per liste di tutti i 583 archetipi, riconciliata esattamente a 583 archetipi / 8.729 liste. Percentuale UI = liste con la carta (main o side separati) / liste rilevanti; mostrati numeratore/denominatore. Le Legend usano invece il campione dichiarato dei 9 archetipi in app (5.272 liste)."
  }
 }
