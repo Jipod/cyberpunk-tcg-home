@@ -274,12 +274,12 @@ footer a{color:var(--muted)}
 .meta-row[data-action="meta-zoom"],.meta-legends figure[data-action="meta-zoom"],.rowitem[data-action="meta-zoom"]{cursor:pointer}
 .meta-row[data-action="meta-zoom"]:active,.meta-legends figure[data-action="meta-zoom"]:active{background:rgba(0,229,255,.07)}
 /* Meta compatta v51: elenco denso, dettaglio solo al tap */
-.meta-compact-head{padding:12px 14px 10px;margin-bottom:10px}
+.meta-compact-head{padding:12px;margin-bottom:10px}
 .meta-compact-head h2{margin:0 0 9px;font-size:1.25rem}
-.meta-sort{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.meta-sort .btn{min-height:38px;padding:7px 4px;font-size:.78rem;white-space:nowrap}
+.meta-sort{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%}
+.meta-sort .btn{width:100%;min-width:0;min-height:38px;padding:7px 2px;font-size:.78rem;line-height:1.15;white-space:normal;text-align:center;justify-content:center}
 .meta-list{padding:2px 12px;margin-bottom:10px}
-.meta-list-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:9px;width:100%;min-height:52px;padding:7px 2px;border:0;border-bottom:1px solid rgba(35,47,77,.65);background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.meta-list-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;align-items:center;gap:9px;width:100%;min-height:52px;padding:7px 0;border:0;border-bottom:1px solid rgba(35,47,77,.65);background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
 .meta-list-row:last-child{border-bottom:0}
 .meta-list-row:active{background:rgba(0,229,255,.08)}
 .meta-code{font-weight:900;letter-spacing:.04em;color:var(--yellow);font-size:1rem}
@@ -293,8 +293,10 @@ footer a{color:var(--muted)}
 .meta-slide h3{font-size:1rem}
 .meta-slide h4{margin:12px 0 2px;font-size:.88rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .meta-missing-total{font-weight:800;color:var(--yellow)}
-.meta-row{padding:4px 0;gap:7px;min-height:44px}
-.meta-row img{width:28px;height:39px}
+.meta-row{padding:4px 0;gap:7px;min-height:46px}
+.meta-row .meta-thumb{width:30px;height:42px;flex:none;border-radius:5px;object-fit:cover;display:block;background:#05070d;border:1px solid rgba(255,255,255,.08)}
+.meta-row .meta-thumb.legend{width:34px;height:47px}
+.meta-thumb-fallback{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--yellow);font-size:.58rem;font-weight:800;line-height:1.1;padding:2px;background:linear-gradient(160deg,#1a2340,#05070d)}
 .meta-row .qty{min-width:26px}
 .meta-card-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.92rem}
 .meta-miss{flex:none;font-weight:850;font-size:.78rem;border-radius:99px;padding:3px 8px;white-space:nowrap}
@@ -1412,7 +1414,17 @@ function metaMissingByZone(arch, variant) {
   });
   return { zones: result, totalMissing: totalMissing, owned: owned, required: required };
 }
-function metaListRowsHtml(entries, missing) {
+function metaThumbHtml(card, number, isLegend) {
+  var cls = "meta-thumb" + (isLegend ? " legend" : "");
+  var embedded = card ? (window.SIM_CARD_IMAGES || {})[card.n] : null;
+  var img = (typeof embedded === "string" && embedded.indexOf("data:image/") === 0) ? embedded :
+    (card ? cardImg(card) : null);
+  var label = esc(String(number || "").replace(/^MS01-/, ""));
+  if (!img) return '<span class="' + cls + ' meta-thumb-fallback" aria-hidden="true">' + label + "</span>";
+  return '<img class="' + cls + '" src="' + esc(img) + '" alt="" decoding="async" ' +
+    'onerror="this.outerHTML=\'<span class=&quot;' + cls + ' meta-thumb-fallback&quot; aria-hidden=&quot;true&quot;>' + label + '</span>\'" />';
+}
+function metaListRowsHtml(entries, missing, isLegend) {
   var indexed = entries.map(function (e, i) { return { e: e, i: i }; });
   indexed.sort(function (x, y) {
     var cx = cardByNumber[x.e.n] || {}, cy = cardByNumber[y.e.n] || {};
@@ -1420,11 +1432,11 @@ function metaListRowsHtml(entries, missing) {
       String(cx.name || x.e.n).localeCompare(String(cy.name || y.e.n));
   });
   return indexed.map(function (x) {
-    var e = x.e, card = cardByNumber[e.n], img = card ? cardImg(card) : null;
+    var e = x.e, card = cardByNumber[e.n];
     var miss = missing ? (missing[x.i] || 0) : 0;
     return '<div class="meta-row" data-action="meta-zoom" data-card="' + esc(e.n) + '" data-qty="' + e.qty + '"' +
       ' data-missing="' + miss + '" role="button" aria-label="Ingrandisci ' + esc(card ? card.name : e.n) + '">' +
-      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" />' : "") +
+      metaThumbHtml(card, e.n, isLegend) +
       '<span class="qty">×' + e.qty + '</span><span class="grow"><b class="meta-card-name">' +
       esc(card ? card.name : e.n) + '</b></span>' +
       '<span class="meta-miss ' + (miss ? "missing" : "complete") + '">' +
@@ -1506,7 +1518,7 @@ function openMetaDetail(idx) {
     return '<section class="meta-slide" id="metaSlide' + vi + '"><h3>' + label +
       ' · ' + mainTotal + (sideTotal ? "+" + sideTotal : "") +
       ' · <span class="meta-missing-total">Mancano ' + miss.totalMissing + ' copie</span></h3>' +
-      "<h4>Legend</h4>" + metaListRowsHtml(legendEntries, miss.zones[0]) +
+      "<h4>Legend</h4>" + metaListRowsHtml(legendEntries, miss.zones[0], true) +
       "<h4>Main (" + mainTotal + ")</h4>" + metaListRowsHtml(v.main, miss.zones[1]) +
       (sideTotal ? "<h4>Side (" + sideTotal + ")</h4>" + metaListRowsHtml(v.side, miss.zones[2]) : "") +
       '<div class="meta-actions">' +
