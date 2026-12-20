@@ -119,13 +119,34 @@ function powerBreakdown(p, inst, ctx) {
   var total = powerOf(p, inst, ctx);
   return { total: total, base: base, gear: gear, other: total - base - gear };
 }
+/* Regola pagamento: Eddies ready + Legends ready in Legends area.
+   Legend coperta paga sempre; Legend scoperta paga solo con tag Sell.
+   La Legend che fa Go Solo PUÒ pagare se stessa (V Streetkid ha Sell):
+   entra ready come Unit, come da testo Go Solo e motore PunkSim. */
+function legendSpendable(l) {
+  if (!l || l.spent || l.removed || l.inField) return false;
+  if (!l.faceUp) return true;
+  var c = CARDS[l.n];
+  return !!c && (c.keywords || []).indexOf("Sell") >= 0;
+}
 function availableEddies(p, excludeUid) {
   var pl = S.players[p];
   var n = pl.eddies.filter(function (e) { return !e.spent; }).length;
   n += pl.legends.filter(function (l) {
-    return !l.spent && !l.removed && !l.inField && l.uid !== excludeUid;
+    return legendSpendable(l) && l.uid !== excludeUid;
   }).length;
   return n;
+}
+function paymentBreakdown(p, cost) {
+  var pl = S.players[p];
+  var ed = pl.eddies.filter(function (e) { return !e.spent; }).length;
+  var leg = pl.legends.filter(legendSpendable).length;
+  var noSell = pl.legends.filter(function (l) {
+    return l.faceUp && !l.spent && !l.removed && !l.inField && !legendSpendable(l);
+  }).map(function (l) { return CARDS[l.n] ? CARDS[l.n].name : l.n; });
+  return "Risorse spendibili " + (ed + leg) + " su costo " + cost +
+    " (" + ed + " Eddies ready + " + leg + " Legends spendibili" +
+    (noSell.length ? "; " + noSell.join(", ") + " scoperta senza Sell non paga" : "") + ").";
 }
 /* Paga costi: prima Eddies, poi Legends coperte, poi scoperte. */
 function payCost(p, amount, excludeUid) {
@@ -136,7 +157,7 @@ function payCost(p, amount, excludeUid) {
   pl.eddies.forEach(function (e) { if (left > 0 && !e.spent) { e.spent = true; left--; } });
   [false, true].forEach(function (faceUp) {
     pl.legends.forEach(function (l) {
-      if (left > 0 && !l.spent && !l.removed && !l.inField && l.uid !== excludeUid &&
+      if (left > 0 && legendSpendable(l) && l.uid !== excludeUid &&
           !!l.faceUp === faceUp) {
         l.spent = true; left--;
         onLegendSpent(p, l);
@@ -151,7 +172,7 @@ function paymentSources(p, excludeUid) {
   pl.eddies.forEach(function (e) { if (!e.spent) out.push({ uid: e.uid, kind: "eddie",
     label: "Eddie " + (++eddieIdx) }); });
   pl.legends.forEach(function (l) {
-    if (!l.spent && !l.removed && !l.inField && l.uid !== excludeUid)
+    if (legendSpendable(l) && l.uid !== excludeUid)
       out.push({ uid: l.uid, kind: "legend", faceUp: !!l.faceUp,
         label: (l.faceUp ? "Legend scoperta: " + CARDS[l.n].name : "Legend coperta") });
   });
@@ -681,10 +702,17 @@ function punkNameOf(b, iid) {
   var m = punkMaps(), ours = m && m.engToOurs[found];
   return ours && CARDS[ours] ? CARDS[ours].name : found;
 }
+function punkLegendSpendable(l) {
+  if (!l || l.state !== "ready") return false;
+  if (l.face !== "face_up") return true;
+  var m = punkMaps(), ours = m && m.engToOurs[l.card_id];
+  var c = ours && CARDS[ours];
+  return !!c && (c.keywords || []).indexOf("Sell") >= 0;
+}
 function punkReadyCount(b, pid) {
   var z = b[pid].zones;
   return z.eddies.filter(function (e) { return e.state === "ready"; }).length +
-    z.legends.filter(function (l) { return l.state === "ready"; }).length;
+    z.legends.filter(punkLegendSpendable).length;
 }
 function punkIntent(input, tapped) {
   if (!input || !S.punkBoard) return null;
@@ -899,7 +927,7 @@ function punkCostFor(input) {
 function punkPayThen(input, excludeUid) {
   var cost = punkCostFor(input);
   if (cost <= 0) return punkStep(input, []);
-  if (availableEddies(0, excludeUid) < cost) return "Eddies insufficienti (costo " + cost + ").";
+  if (availableEddies(0, excludeUid) < cost) return "Eddies insufficienti (costo " + cost + "). " + paymentBreakdown(0, cost);
   if (requestPayment(0, cost, { kind: "punk", input: input }, excludeUid)) return null;
   return punkStep(input, suggestedPayment(0, cost, excludeUid));
 }
@@ -922,7 +950,7 @@ function punkCall(uid) {
   S.pending = null;
   return punkPayThen({ step: "call_legend", iid: leg.iid });
 }
-function punkGoSolo(uid) { return punkPayThen({ step: "play_legend_solo", iid: uid }, uid); }
+function punkGoSolo(uid) { return punkPayThen({ step: "play_legend_solo", iid: uid }); } /* V è parte del pagamento */
 function punkSpend(uid) {
   var w = S.punkWaiting || {};
   var opps = (w.spend_activatable_iids || []).filter(function (o) { return o.iid === uid; });
@@ -959,7 +987,7 @@ function punkBotTapped(b, pid, cost, excludeIid) {
   z.eddies.forEach(function (e) { if (out.length < cost && e.state === "ready") out.push(e.iid); });
   [false, true].forEach(function (faceUp) {
     z.legends.forEach(function (l) {
-      if (out.length < cost && l.state === "ready" && l.iid !== excludeIid &&
+      if (out.length < cost && punkLegendSpendable(l) && l.iid !== excludeIid &&
           (l.face === "face_up") === faceUp) out.push(l.iid);
     });
   });
@@ -1071,7 +1099,7 @@ function punkCandidates(b, w, pid) {
     }
     z.legends.filter(function (l) { return l.face === "face_up"; }).forEach(function (l) {
       var cost = 99; try { cost = E.goSoloCost(b, pid, l); } catch (e) {}
-      var tapped = punkBotTapped(b, pid, cost, l.iid);
+      var tapped = punkBotTapped(b, pid, cost); /* Go Solo: la Legend può pagare se stessa */
       if (tapped) add({ step: "play_legend_solo", iid: l.iid }, tapped, 30);
     });
     (w.spend_activatable_iids || []).forEach(function (o) {
@@ -3491,7 +3519,7 @@ function goSolo(p, legendUid, payment) {
     return (f.gear || []).some(function (g) { return S.cards[g].n === "MS01-094"; });
   })) cost += 2;
   cost = Math.max(1, cost);
-  if (availableEddies(p) < cost) return "Eddies insufficienti per Go Solo (" + cost + " €$).";
+  if (availableEddies(p) < cost) return "Eddies insufficienti per Go Solo (" + cost + " €$). " + paymentBreakdown(p, cost);
   if (!payment && requestPayment(p, cost, { kind: "gosolo", uid: legendUid })) return null;
   if (!payCostChosen(p, cost, payment)) return "Pagamento non valido.";
   leg.faceUp = true;
@@ -5645,8 +5673,9 @@ function legendTileHtml(p, leg) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
       ((p === 0 && S.pending && S.pending.type === "punkCallChoose") ? " call-choice" : "") +
       ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" :
-       (p === 0 && S.pending && S.pending.type === "payment" && !leg.spent &&
-        S.pending.excludeUid !== leg.uid) ? " pay-eligible" : "") +
+       (p === 0 && S.pending && S.pending.type === "payment" &&
+        paymentSources(0, S.pending.excludeUid).some(function (x) { return x.uid === leg.uid; }))
+        ? " pay-eligible" : "") +
       (VIS.current && VIS.current.uid === leg.uid ? " vis-src" : "") +
       '" data-sim-legend="' + leg.uid + '" data-sim-side="' + p +
       '" aria-label="Legend coperta' + (leg.spent ? ", spent" : "") + '">' +
@@ -7603,7 +7632,7 @@ function manualTool(act) {
   S.pending = { type: "target", p: 0, step: step, options: targetCandidates(0, step.filter) };
   renderSim();
 }
-var SIM_CACHE = "cyberpunk-tcg-v48";
+var SIM_CACHE = "cyberpunk-tcg-v49";
 function embeddedImageStatus() {
   var imgs = (typeof window !== "undefined" && window.SIM_CARD_IMAGES) || {};
   var codes = Object.keys(CARDS);
