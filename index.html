@@ -49,16 +49,11 @@ button,input,select,summary{min-height:44px}
 .muted{color:var(--muted)} .small{font-size:.86rem} .tiny{font-size:.78rem}
 
 /* Header */
-header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 0 6px}
+header.top{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
 .brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .brand .logo{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:1.28rem;text-transform:uppercase}
 .brand .logo b{color:var(--yellow);font-weight:700}
 .brand .sub{color:var(--muted);font-size:.86rem}
-.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 4px}
-.stat{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
-.stat .n{font-family:"Chakra Petch",sans-serif;font-size:1.35rem;font-weight:700;line-height:1.1}
-.stat .l{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
-.stat.hl .n{color:var(--yellow)}
 
 /* Views + bottom nav */
 .view{display:none;padding-top:14px}
@@ -352,12 +347,6 @@ footer a{color:var(--muted)}
     <span class="logo">Cyberpunk <b>TCG</b></span>
     <span class="sub">Collezione e deck, ovunque</span>
   </div>
-  <div class="stats" aria-label="Statistiche collezione">
-    <div class="stat hl"><div class="n" id="statCopies">0</div><div class="l">Copie</div></div>
-    <div class="stat"><div class="n" id="statUnique">0</div><div class="l">Carte uniche</div></div>
-    <div class="stat"><div class="n" id="statDecks">0</div><div class="l">Deck</div></div>
-    <div class="stat"><div class="n" id="statCatalog">–</div><div class="l">Nel catalogo</div></div>
-  </div>
 </header>
 
 <main class="wrap">
@@ -510,6 +499,7 @@ footer a{color:var(--muted)}
       <div class="btnrow">
         <button class="btn primary" id="btnBackup" type="button">Esporta backup</button>
         <button class="btn" id="btnCopyBackup" type="button">Copia backup</button>
+        <button class="btn primary" id="btnCopyCollection" type="button">Copia collezione</button>
       </div>
       <div class="btnrow" style="margin-top:10px">
         <button class="btn cyan" id="btnImport" type="button">Importa backup</button>
@@ -737,15 +727,7 @@ function imgTag(src, alt, cls) {
 }
 
 /* ---------- Header / recenti ---------- */
-function renderStats() {
-  var byPrint = ownedByPrint();
-  var total = DB.owned.reduce(function (s, o) { return s + o.quantity; }, 0);
-  var unique = CATALOG.cards.filter(function (c) { return ownedQtyCard(c, byPrint) > 0; }).length;
-  document.getElementById("statCopies").textContent = total;
-  document.getElementById("statUnique").textContent = unique;
-  document.getElementById("statDecks").textContent = DB.decks.length;
-  document.getElementById("statCatalog").textContent = CATALOG.cards.length;
-}
+function renderStats() {}
 function renderRecent() {
   var rows = DB.owned.slice().sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); }).slice(0, 6);
   var el = document.getElementById("recentList");
@@ -843,6 +825,7 @@ function renderCollectionStats() {
     (rarityHtml ? '<h3 style="margin-top:16px">Copie per rarità</h3><div class="small muted">' + rarityHtml + '</div>' : "") +
     '<h3 style="margin-top:16px">Doppioni scambiabili (oltre 3 copie)</h3>' + dupeHtml +
     '<div class="btnrow" style="margin-top:12px">' +
+      '<button class="btn primary" type="button" data-action="copy-collection">Copia collezione</button>' +
       '<button class="btn" type="button" data-action="copy-dupes">Copia doppioni</button>' +
       '<button class="btn" type="button" data-action="copy-missing">Copia mancanti</button>' +
     '</div><hr style="border:0;border-top:1px solid rgba(255,255,255,.08);margin:18px 0 4px" />';
@@ -2001,6 +1984,9 @@ var cloudApplying = false;    // true mentre si applica l'archivio online in loc
 var cloudBusy = false;
 var cloudPushTimer = null;
 var cloudConflict = null;     // riga online in conflitto, in attesa di scelta
+var cloudSessionExpired = false;
+var cloudStatusOverride = null;
+var CLOUD_BACKUP_KEY = LS_KEY + "-pre-online-backup";
 
 function cloudConfigured() { return SUPABASE_URL.indexOf("https://") === 0 && SUPABASE_KEY.length > 20; }
 function loadCloudState() {
@@ -2010,6 +1996,7 @@ function loadCloudState() {
     var meta = JSON.parse(localStorage.getItem(CLOUD_META_KEY) || "{}");
     cloudDirty = !!meta.dirty;
     cloudKnownUpdatedAt = meta.knownUpdatedAt || null;
+    cloudSessionExpired = !!meta.sessionExpired;
   } catch (e) { cloudSession = null; }
 }
 function saveCloudSession() {
@@ -2019,9 +2006,10 @@ function saveCloudSession() {
   } catch (e) {}
 }
 function saveCloudMeta() {
-  try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify({ dirty: cloudDirty, knownUpdatedAt: cloudKnownUpdatedAt })); } catch (e) {}
+  try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify({ dirty: cloudDirty, knownUpdatedAt: cloudKnownUpdatedAt, sessionExpired: cloudSessionExpired, preferOnline: true })); } catch (e) {}
 }
 function setCloudStatus(msg) {
+  cloudStatusOverride = msg;
   var el = document.getElementById("cloudStatus");
   if (el) el.textContent = msg;
 }
@@ -2029,11 +2017,16 @@ function renderCloud() {
   var out = document.getElementById("cloudLoggedOut");
   var inn = document.getElementById("cloudLoggedIn");
   if (!out || !inn) return;
-  var logged = !!(cloudSession && cloudSession.user);
+  var logged = !!(cloudSession && cloudSession.user && !cloudSessionExpired);
   out.classList.toggle("hidden", logged);
   inn.classList.toggle("hidden", !logged);
   if (logged) document.getElementById("cloudAccount").textContent = cloudSession.user.email || "";
-  if (!cloudConfigured()) setCloudStatus("Archivio online non ancora configurato.");
+  if (cloudStatusOverride && !cloudSessionExpired && !cloudConflict) {
+    var statusEl = document.getElementById("cloudStatus");
+    if (statusEl) statusEl.textContent = cloudStatusOverride;
+  }
+  else if (!cloudConfigured()) setCloudStatus("Archivio online non ancora configurato.");
+  else if (cloudSessionExpired) setCloudStatus("Sessione scaduta: accedi di nuovo. Collezione e copia locale non sono state toccate.");
   else if (!logged) setCloudStatus("Non hai ancora effettuato l'accesso: i dati restano solo su questo dispositivo.");
   else if (cloudConflict) setCloudStatus("Conflitto da risolvere: scegli quale archivio tenere.");
   else if (cloudDirty) setCloudStatus("Modifiche locali in attesa di caricamento online.");
@@ -2069,7 +2062,7 @@ function adoptSession(body) {
     expires_at: body.expires_at || (Math.floor(Date.now() / 1000) + (body.expires_in || 3600)),
     user: { id: body.user.id, email: body.user.email }
   };
-  saveCloudSession();
+  cloudSessionExpired = false; saveCloudSession(); saveCloudMeta();
   return true;
 }
 function ensureFreshToken() {
@@ -2085,10 +2078,18 @@ function ensureFreshToken() {
 }
 function localArchive() { return { version: 2, owned: DB.owned, decks: DB.decks, market: DB.market }; }
 function archiveIsEmpty(a) { return !a || (!(a.owned || []).length && !(a.decks || []).length); }
-function archivesEqual(a, b) {
-  return JSON.stringify({ owned: (a && a.owned) || [], decks: (a && a.decks) || [], market: sanitizeMarket(a && a.market) }) ===
-         JSON.stringify({ owned: (b && b.owned) || [], decks: (b && b.decks) || [], market: sanitizeMarket(b && b.market) });
+function canonicalArchive(a) {
+  var clean = sanitizeImported(a || {}) || { owned: [], decks: [], market: { targets: {}, cart: {} } };
+  var owned = clean.owned.map(function (o) { return [o.cardId, o.finish, o.condition, o.quantity].join("|"); }).sort();
+  var decks = clean.decks.map(function (d) {
+    return d.name + "\n" + (d.notes || "") + "\n" + d.cards.map(function (e) {
+      return [e.zone, e.cardNumber, e.quantity].join("|");
+    }).sort().join("\n");
+  }).sort();
+  function sortedMap(m) { return Object.keys(m || {}).sort().map(function (k) { return k + "=" + m[k]; }); }
+  return JSON.stringify({ owned: owned, decks: decks, targets: sortedMap(clean.market.targets), cart: sortedMap(clean.market.cart) });
 }
+function archivesEqual(a, b) { return canonicalArchive(a) === canonicalArchive(b); }
 function fetchCloudRow() {
   return ensureFreshToken().then(function () {
     return cloudFetch("/rest/v1/archives?select=data,updated_at&user_id=eq." + encodeURIComponent(cloudSession.user.id), { method: "GET" });
@@ -2103,7 +2104,7 @@ function pushCloud() {
       body: JSON.stringify({ user_id: cloudSession.user.id, data: localArchive(), updated_at: nowIso })
     });
   }).then(function (rows) {
-    cloudDirty = false;
+    cloudDirty = false; cloudStatusOverride = null;
     cloudKnownUpdatedAt = (rows && rows[0] && rows[0].updated_at) || nowIso;
     cloudConflict = null;
     saveCloudMeta(); renderCloud();
@@ -2112,11 +2113,16 @@ function pushCloud() {
 function applyCloudRow(row) {
   var clean = sanitizeImported(row.data || {});
   if (!clean) throw new Error("Archivio online non valido.");
+  try {
+    if (!archiveIsEmpty(localArchive()) && !archivesEqual(localArchive(), clean)) {
+      localStorage.setItem(CLOUD_BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), archive: localArchive() }));
+    }
+  } catch (e) {}
   cloudApplying = true;
   DB.owned = clean.owned; DB.decks = clean.decks; DB.market = clean.market;
   try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
   cloudApplying = false;
-  cloudDirty = false;
+  cloudDirty = false; cloudStatusOverride = null;
   cloudKnownUpdatedAt = row.updated_at || null;
   cloudConflict = null;
   saveCloudMeta();
@@ -2152,22 +2158,34 @@ function showCloudConflict(row) {
    - uguali                  -> già sincronizzato
    - entrambi diversi        -> conflitto, decide l'utente, nulla viene sovrascritto
    - modifiche locali in attesa e online cambiato nel frattempo -> conflitto */
-function syncCloud() {
-  if (!cloudConfigured() || !cloudSession || cloudBusy) { renderCloud(); return Promise.resolve(); }
+function syncCloud(options) {
+  options = options || {};
+  if (!cloudConfigured() || !cloudSession || cloudSessionExpired || cloudBusy) { renderCloud(); return Promise.resolve(); }
   cloudBusy = true;
   setCloudStatus("Sincronizzazione in corso…");
   return fetchCloudRow().then(function (row) {
     if (!row || archiveIsEmpty(row.data)) {
+      /* Migrazione: online vuoto, il locale non sovrascrive nulla di utile. */
       return archiveIsEmpty(localArchive()) && row
         ? (cloudKnownUpdatedAt = row.updated_at, cloudDirty = false, saveCloudMeta(), renderCloud(), null)
         : pushCloud();
     }
     if (archivesEqual(row.data, localArchive())) {
-      cloudDirty = false; cloudKnownUpdatedAt = row.updated_at; cloudConflict = null;
+      cloudDirty = false; cloudStatusOverride = null; cloudKnownUpdatedAt = row.updated_at; cloudConflict = null;
       saveCloudMeta(); renderCloud(); return null;
     }
     if (archiveIsEmpty(localArchive())) { applyCloudRow(row); toast("Archivio online caricato."); return null; }
+    /* Modifiche fatte offline partendo dall'ultima versione online nota: caricale. */
     if (cloudDirty && cloudKnownUpdatedAt && row.updated_at === cloudKnownUpdatedAt) return pushCloud();
+    /* Sessione gia attiva: l'archivio online e autorevole, nessuna domanda a ogni apertura.
+       Il locale diverso viene prima salvato in un backup locale da applyCloudRow. */
+    if (!options.explicitLogin && !cloudDirty) {
+      applyCloudRow(row);
+      setCloudStatus("Archivio online sincronizzato.");
+      return null;
+    }
+    /* Nuovo login con due archivi pieni diversi, oppure modifiche offline mentre
+       online e cambiato da un altro dispositivo: vero conflitto, decide Roberto. */
     showCloudConflict(row);
     return null;
   }).catch(cloudError).then(function () { cloudBusy = false; renderCloud(); });
@@ -2175,12 +2193,12 @@ function syncCloud() {
 function scheduleCloudPush() {
   if (cloudPushTimer) clearTimeout(cloudPushTimer);
   cloudPushTimer = setTimeout(function () {
-    if (!cloudSession || cloudConflict || cloudBusy) return;
+    if (!cloudSession || cloudSessionExpired || cloudConflict || cloudBusy) return;
     cloudBusy = true;
     /* Prima di caricare, verifica che online non sia cambiato da un altro dispositivo. */
     fetchCloudRow().then(function (row) {
       if (row && !archiveIsEmpty(row.data) && !archivesEqual(row.data, localArchive()) &&
-          cloudKnownUpdatedAt && row.updated_at !== cloudKnownUpdatedAt) {
+          (!cloudKnownUpdatedAt || row.updated_at !== cloudKnownUpdatedAt)) {
         showCloudConflict(row); return null;
       }
       return pushCloud();
@@ -2190,11 +2208,11 @@ function scheduleCloudPush() {
   }, 900);
 }
 function cloudError(e) {
-  if (e && (e.status === 401 || e.status === 403)) {
-    cloudSession = null; saveCloudSession();
-    setCloudStatus("Sessione scaduta o non valida: accedi di nuovo. I dati locali non sono stati toccati.");
+  if (e && (e.status === 401 || e.status === 403 || /sessione scaduta/i.test(e.message || ""))) {
+    cloudSessionExpired = true; saveCloudMeta();
+    setCloudStatus("Sessione scaduta: accedi di nuovo. Collezione e copia locale non sono state toccate.");
   } else {
-    setCloudStatus("Sincronizzazione non riuscita (" + (e && e.message ? e.message : "rete non disponibile") + "). I dati locali sono al sicuro.");
+    setCloudStatus("Offline o sincronizzazione non riuscita: uso la copia locale, modifiche in attesa. Nessun dato cancellato.");
   }
   renderCloud();
 }
@@ -2214,7 +2232,7 @@ function cloudAuth(mode) {
       }
       renderCloud();
       toast(mode === "signup" ? "Account creato: migro l'archivio online." : "Accesso effettuato.");
-      return syncCloud();
+      return syncCloud({ explicitLogin: true });
     })
     .catch(function (e) { setCloudStatus((mode === "signup" ? "Registrazione" : "Accesso") + " non riuscito: " + e.message); });
 }
@@ -2223,10 +2241,10 @@ function initCloud() {
   renderCloud();
   document.getElementById("btnCloudLogin").addEventListener("click", function () { cloudAuth("login"); });
   document.getElementById("btnCloudSignup").addEventListener("click", function () { cloudAuth("signup"); });
-  document.getElementById("btnCloudSync").addEventListener("click", syncCloud);
+  document.getElementById("btnCloudSync").addEventListener("click", function () { syncCloud(); });
   document.getElementById("btnCloudLogout").addEventListener("click", function () {
     var done = function () {
-      cloudSession = null; cloudConflict = null; saveCloudSession(); renderCloud();
+      cloudSession = null; cloudConflict = null; cloudSessionExpired = false; saveCloudSession(); saveCloudMeta(); renderCloud();
       toast("Uscito dall'archivio online. La copia locale resta sul dispositivo.");
     };
     if (cloudSession) {
@@ -2235,11 +2253,11 @@ function initCloud() {
       }).then(done, done);
     } else done();
   });
-  window.addEventListener("online", function () { if (cloudSession && cloudDirty) syncCloud(); });
+  window.addEventListener("online", function () { if (cloudSession && !cloudSessionExpired && cloudDirty) syncCloud(); });
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && cloudSession && cloudDirty) syncCloud();
+    if (!document.hidden && cloudSession && !cloudSessionExpired && cloudDirty) syncCloud();
   });
-  if (cloudConfigured() && cloudSession) syncCloud();
+  if (cloudConfigured() && cloudSession && !cloudSessionExpired) syncCloud();
 }
 
 /* ---------- Dati / backup / catalogo ---------- */
@@ -2273,16 +2291,44 @@ function downloadText(filename, text, type) {
 }
 function copyText(text, okMsg) {
   function fallback() {
-    var ta = document.createElement("textarea");
-    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); toast(okMsg); }
-    catch (e) { toast("Copia non riuscita: usa l'esportazione in file."); }
-    ta.remove();
+    openSheet("<h2>Copia manualmente</h2>" +
+      '<p class="muted">Il telefono ha bloccato la copia automatica. Tocca il testo, seleziona tutto e copia, oppure condividilo.</p>' +
+      '<textarea id="copyFallbackText" readonly rows="14" style="width:100%"></textarea>' +
+      '<div class="btnrow" style="margin-top:12px">' +
+      (navigator.share ? '<button type="button" class="btn primary" id="copyFallbackShare">Condividi</button>' : "") +
+      '<button type="button" class="btn" data-action="close-sheet">Chiudi</button></div>');
+    var ta = document.getElementById("copyFallbackText");
+    ta.value = text; ta.focus(); ta.select();
+    var share = document.getElementById("copyFallbackShare");
+    if (share) share.addEventListener("click", function () {
+      navigator.share({ title: "Collezione Cyberpunk TCG", text: text }).catch(function () {});
+    });
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
   } else fallback();
+}
+function collectionCopyText() {
+  var byCard = {}, unknown = {}, total = 0;
+  DB.owned.forEach(function (o) {
+    var qty = Math.max(0, Math.round(Number(o.quantity) || 0));
+    if (!qty) return;
+    total += qty;
+    var hit = printById[o.cardId];
+    if (hit) byCard[hit.card.n] = (byCard[hit.card.n] || 0) + qty;
+    else unknown[o.cardId] = (unknown[o.cardId] || 0) + qty;
+  });
+  var rows = Object.keys(byCard).sort().map(function (n) {
+    return { qty: byCard[n], name: cardByNumber[n] ? cardByNumber[n].name : n, number: n };
+  }).concat(Object.keys(unknown).sort().map(function (id) {
+    return { qty: unknown[id], name: "Carta non nel catalogo", number: id };
+  }));
+  rows.sort(function (a, b) { return a.number.localeCompare(b.number) || a.name.localeCompare(b.name); });
+  return "Collezione Cyberpunk TCG — " + total + " copie, " + rows.length + " carte uniche\n" +
+    rows.map(function (r) { return r.qty + "x " + r.name + " [" + r.number + "]"; }).join("\n");
+}
+function copyCollection() {
+  copyText(collectionCopyText(), "Collezione copiata: incollala dove vuoi come backup.");
 }
 function sanitizeImported(data) {
   if (!data || typeof data !== "object") return null;
@@ -3264,6 +3310,7 @@ document.addEventListener("click", function (ev) {
       return r.missing + "x " + r.card.name + " (" + r.card.n + ")";
     }).join("\n"), "Lista da recuperare copiata.");
   }
+  else if (action === "copy-collection") copyCollection();
   else if (action === "copy-dupes") {
     var dd = collectionStatsData();
     copyText("Doppioni scambiabili:\n" + (dd.dupes.length ? dd.dupes.map(function (r) {
@@ -3395,6 +3442,7 @@ function init() {
       JSON.stringify(backupObject(), null, 2), "application/json");
     document.getElementById("backupStatus").textContent = "Backup esportato il " + fmtDate(new Date().toISOString()) + ". Conservalo in File o iCloud.";
   });
+  document.getElementById("btnCopyCollection").addEventListener("click", copyCollection);
   document.getElementById("btnCopyBackup").addEventListener("click", function () {
     copyText(JSON.stringify(backupObject()), "Backup copiato: incollalo in una nota o in un file.");
   });
