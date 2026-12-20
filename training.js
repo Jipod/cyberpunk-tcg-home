@@ -391,11 +391,9 @@ function homeHtml() {
   var s = stats();
   var pct = s.total ? Math.round(100 * s.done / s.total) : 0;
   var html = '<div class="ggr-train panel"><h3>Allenamento GGR</h3>' +
-    "<p>Jackie Welles: Mama's Favorite / Padre / V: Streetkid — puzzle e quiz dalla guida video <b>Chippin Cards</b> (versione corretta) e dalla lista reale <b>Cer0 #7 Chicago</b>. " +
-    "Stati concreti, scelte ragionate, feedback immediato. Alcuni puzzle sono in 2 step; non è il motore di partita, è allenamento decisionale.</p>" +
-    "<p><b>Progresso:</b> " + s.done + "/" + s.total + " completati · " + s.correct + " corretti al primo tentativo completo</p>" +
+    "<p><b>Progresso:</b> " + s.done + "/" + s.total + " completati · " + s.correct + " corretti</p>" +
     '<div class="ggr-bar"><i style="width:' + pct + '%"></i></div>' +
-    '<div class="ggr-row"><button class="btn primary" data-ggr="next">Continua: prossimo non fatto</button>' +
+    '<div class="ggr-row"><button class="btn primary" data-ggr="next">Continua</button>' +
     (s.wrong.length ? '<button class="btn" data-ggr="review">Ripasso errori (' + s.wrong.length + ")</button>" : "") +
     '<button class="btn" data-ggr="quiz">Quiz rapidi (' + QUIZ.length + ")</button>" +
     '<button class="btn" data-ggr="reset">Reset progresso</button>' +
@@ -404,7 +402,7 @@ function homeHtml() {
     var items = PUZZLES.filter(function (x) { return x.mod === m.id; });
     var done = items.filter(function (x) { return s.progress[x.id] && s.progress[x.id].done; }).length;
     html += '<button class="ggr-mod" data-ggr="module" data-v="' + m.id + '"><b>' + esc(m.name) +
-      "</b> · " + done + "/" + items.length + " puzzle<small>" + esc(m.desc) + "</small></button>";
+      "</b> · " + done + "/" + items.length + " puzzle</button>";
   });
   return html + "</div>";
 }

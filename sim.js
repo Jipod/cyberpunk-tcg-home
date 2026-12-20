@@ -6222,7 +6222,7 @@ function deckOptionsHtml(selected) {
       return '<option value="saved:' + i + '">' + escHtml(d.name) + "</option>";
     }).join("") + "</optgroup>";
   }
-  html += '<optgroup label="Preset top tier (BBG/YYB ufficiali Chicago, GGR reale #7 ufficiale, altri ricostruiti)">' +
+  html += '<optgroup label="Preset meta">' +
     META_ARCH.map(function (arch, i) {
       var spec = archetypeDeck(arch);
       return '<option value="arch:' + i + '">' + escHtml(spec.name) + " · " +
@@ -6232,7 +6232,7 @@ function deckOptionsHtml(selected) {
   META_ARCH.forEach(function (arch, i) {
     var codes = arch.legends.map(function (l) { return l.n; });
     if (codes.indexOf("MS01-073") < 0 || !arch.variants) return;
-    html += '<optgroup label="Varianti GGR (reali Chicago + guida Chippin Cards)">' +
+    html += '<optgroup label="Varianti GGR">' +
       arch.variants.map(function (v, vi) {
         return '<option value="arch:' + i + ":" + vi + '">' + escHtml(v.title) + "</option>";
       }).join("") + "</optgroup>";
@@ -6242,7 +6242,7 @@ function deckOptionsHtml(selected) {
     var isGRR = codes.indexOf("MS01-001") >= 0 && codes.indexOf("MS01-074") >= 0 &&
                 codes.indexOf("MS01-005A") >= 0;
     if (!isGRR || !arch.variants) return;
-    html += '<optgroup label="Varianti GRR Adam/Padre/V (reale Chicago #20 ohN + ricostruite)">' +
+    html += '<optgroup label="Varianti GRR">' +
       arch.variants.map(function (v, vi) {
         return '<option value="arch:' + i + ":" + vi + '">GRR Adam/Padre/V — ' +
           escHtml(v.title) + "</option>";
@@ -6259,39 +6259,26 @@ function resolveDeckChoice(value) {
 }
 function setupHtml() {
   var saved = loadSim();
-  return '<div class="panel"><h3>Simulatore offline contro IA</h3>' +
-    "<p>Partita completa contro un bot euristico <b>Pro</b> (linee Chicago, anti-GGR, riserve, bait e race/overtime; livello Classico selezionabile), <b>senza internet</b> dopo la prima apertura. " +
-    "Regole core automatizzate (Gig, Eddies, Call, Go Solo, attacchi, Blocker, Quick, overtime) e " +
-    "effetti automatizzati per le carte degli archetipi GGR/RRG e dei principali mazzi meta; " +
-    "gli effetti rari non automatizzati vengono segnalati e risolti con gli strumenti manuali. " +
-    "BBG e YYB sono le <b>liste ufficiali dei finalisti di Chicago</b>; GGR usa di default la " +
-    "<b>lista reale Chicago #7 di Cer0</b> (database ufficiale Tournament Decks su cyberpunktcg.com; " +
-    "#9/#10 reali e variante guida Chippin Cards selezionabili tra le varianti GGR); " +
-    "per GRR Adam/Padre/V è selezionabile la <b>lista reale Chicago #20 di ohN</b> tra le varianti GRR; " +
-    "le altre liste top tier sono <b>ricostruite dalle statistiche pubbliche</b> (core + carte più giocate).</p>" +
+  return '<div class="panel"><h3>Simulatore</h3>' +
     '<label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select>" +
-    '<label>Mazzo del bot (top tier)</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
+    '<label>Mazzo del bot</label><select id="simBotDeck">' + deckOptionsHtml() + "</select>" +
     '<label>Livello bot</label><select id="simBotLevel">' +
-    '<option value="pro" selected>Pro — linee Chicago, anti-GGR, riserve e bait</option>' +
-    '<option value="classic">Classico — euristica precedente, più morbida</option></select>' +
+    '<option value="pro" selected>Pro</option>' +
+    '<option value="classic">Classico</option></select>' +
     '<label>Chi inizia</label><select id="simFirst">' +
-    '<option value="random" selected>Casuale (tiro d20, chi vince sceglie)</option><option value="0">Io</option><option value="1">Bot</option></select>' +
-    '<details><summary>Oppure incolla una decklist</summary>' +
-    '<textarea id="simImport" rows="8" placeholder="Legends&#10;1x Jackie Welles: Mama\'s Favorite (MS01-073)&#10;...&#10;&#10;Main (40)&#10;3x ..."></textarea>' +
-    '<label><input type="checkbox" id="simImportUse"> Usa la decklist incollata come tuo mazzo</label></details>' +
+    '<option value="random" selected>Casuale</option><option value="0">Io</option><option value="1">Bot</option></select>' +
+    '<details><summary>Decklist</summary>' +
+    '<textarea id="simImport" rows="6" placeholder="Legends\n1x Jackie Welles: Mama\'s Favorite (MS01-073)\n...\n\nMain (40)\n3x ..."></textarea>' +
+    '<label><input type="checkbox" id="simImportUse"> Usa decklist incollata</label></details>' +
     '<div class="sim-actions">' +
     '<button class="btn primary" data-sim-act="start">Inizia partita</button>' +
-    '<button class="btn" data-sim-act="ggr-training">Allenamento GGR: puzzle e quiz</button>' +
-    (saved && !saved.over ? '<button class="btn" data-sim-act="resume">Riprendi partita salvata</button>' : "") +
-     '<button class="btn" data-sim-act="prepare">Prepara per offline (verifica immagini incorporate)</button>' +
+    '<button class="btn" data-sim-act="ggr-training">Allenamento GGR</button>' +
+    (saved && !saved.over ? '<button class="btn" data-sim-act="resume">Riprendi partita</button>' : "") +
+    '<button class="btn" data-sim-act="prepare">Prepara offline</button>' +
     '<button class="btn" data-sim-act="verify-offline">Verifica offline</button>' +
     "</div>" +
-     '<div class="sim-progress" id="simPrepareBar" style="display:none"><i></i></div>' +
-    '<div id="simPrepareStatus" class="small" role="status"></div>' +
-    '<p class="small muted">Motore regole simulatore: PunkSim cyber-sim-engine di orzdk, licenza MIT (crediti e LICENSE-PUNKSIM nel repo). Bot euristico nostro.</p>' +
-    '<p class="small muted">Le immagini base di tutte le 153 carte sono incorporate nell’app (niente full/alt art): ' +
-    "apri una volta con internet per aggiornare, tocca «Prepara per offline» per la conferma 153/153, " +
-    "poi prova in modalità aereo. La partita in corso si salva sul dispositivo e si riprende dopo la chiusura.</p></div>";
+    '<div class="sim-progress" id="simPrepareBar" style="display:none"><i></i></div>' +
+    '<div id="simPrepareStatus" class="small" role="status"></div></div>';
 }
 function visBannerHtml() {
   var ev = VIS.current;
@@ -7847,6 +7834,7 @@ function initDrag(root) {
 
 function initSim() {
   if (typeof document === "undefined") return;
+  window.renderSim = renderSim;
   var style = document.createElement("style");
   style.textContent = SIM_CSS;
   document.head.appendChild(style);

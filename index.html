@@ -64,7 +64,7 @@ nav.bottom{
   border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 }
-nav.bottom .row{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr)}
+nav.bottom .row{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav.bottom button{
   background:none;border:0;color:var(--muted);min-height:var(--nav-h);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -384,13 +384,22 @@ footer a{color:var(--muted)}
 .detail-cart .btn{min-height:48px}
 @media(max-width:430px){.market-controls{grid-template-columns:1fr}.detail-cart{grid-template-columns:1fr 1fr}}
 .sheet-actions{position:sticky;bottom:0;background:linear-gradient(180deg,transparent,var(--bg2) 32%);padding:18px 0 2px;margin-top:6px}
+/* Compact tabs v60 */
+.brand{align-items:center}.brand .sub{display:none}.data-link{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 12px;font-weight:700;font-size:.85rem;min-height:40px}.data-link.active{color:var(--yellow);border-color:rgba(252,238,10,.6)}.data-link svg{width:18px;height:18px}
+.subnav{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#0a0f1e;border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:10px}.subnav button{background:transparent;border:0;border-radius:9px;color:var(--muted);font-weight:700;min-height:42px}.subnav button.active{background:var(--yellow);color:#111}
+.view{padding-top:10px}.panel{padding:13px;margin-bottom:10px}.panel h2{font-size:1.02rem;margin-bottom:8px}.panel h3{font-size:.95rem;margin-bottom:7px}
+.compact-details{margin-top:10px}.compact-details>summary{cursor:pointer;font-weight:700;color:var(--cyan);padding:8px 0;list-style:none}.compact-details>summary::-webkit-details-marker{display:none}
+#view-scan .scan-hero::after{display:none}#view-scan .scan-actions .btn{min-height:52px}#view-scan .panel{margin-bottom:10px}
+.deck-card{padding:12px;margin-bottom:9px}.deck-card .name{font-size:1.05rem}
+#view-data .kv{padding:5px 0}#view-data .btn{min-height:44px}
+footer{display:none}
 </style>
 </head>
 <body>
 <header class="top wrap">
   <div class="brand">
     <span class="logo">Cyberpunk <b>TCG</b></span>
-    <span class="sub">Collezione e deck, ovunque</span>
+    <button type="button" class="data-link" data-view-link="data" aria-label="Dati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Dati</button>
   </div>
 </header>
 
@@ -398,10 +407,10 @@ footer a{color:var(--muted)}
   <div id="storageWarn" class="warnbox hidden">Attenzione: in questa finestra il salvataggio locale non è disponibile, quindi le modifiche non resteranno. Apri l'app dalla schermata Home (o da Safari) per conservare i dati.</div>
 
   <!-- SCANSIONA -->
-  <section class="view active" id="view-scan">
+  <section class="view" id="view-scan">
+    <div class="subnav" role="tablist" aria-label="Carte"><button type="button" data-view-link="collection">Collezione</button><button type="button" class="active" data-view-link="scan">Scanner</button></div>
     <div class="panel scan-hero">
-      <h2>Scansiona una carta</h2>
-      <p>Con lo <b>Scanner live</b> inquadra la carta nel riquadro e tienila ferma: la riconosco da sola, senza scattare la foto, poi confermi variante e quantità.</p>
+      <h2>Scanner</h2>
       <div class="scan-actions" style="grid-template-columns:1.5fr 1fr 1fr">
         <button class="btn primary" id="btnLive" type="button">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
@@ -426,7 +435,7 @@ footer a{color:var(--muted)}
       <input type="file" id="fileGallery" accept="image/*" class="hidden" />
       <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <button class="toggle" id="seriesToggle" type="button" aria-pressed="false"><span class="knob"></span>Scansione in serie</button>
-        <span class="small muted">Dopo il salvataggio riapre subito la fotocamera.</span>
+        
       </div>
       <div id="scanPreviewWrap">
         <img id="scanPreview" alt="Foto della carta da riconoscere" />
@@ -436,18 +445,9 @@ footer a{color:var(--muted)}
       </div>
     </div>
 
-    <div class="panel" id="installCard">
-      <h3>Mettila sulla schermata Home</h3>
-      <ol class="steps">
-        <li>Apri questa pagina in <b>Safari</b>.</li>
-        <li>Tocca <b>Condividi</b> (il quadrato con la freccia in su).</li>
-        <li>Scegli <b>Aggiungi alla schermata Home</b> e conferma.</li>
-      </ol>
-      <p class="small muted" style="margin:12px 0 0">Con l'<b>archivio online</b> (sezione Dati) collezione e deck si sincronizzano tra Home, Safari, iPad e PC: accedi con lo stesso account ovunque.</p>
-    </div>
 
     <div class="panel">
-      <h3>Cerca e aggiungi a mano</h3>
+      <h3>Aggiungi a mano</h3>
       <input type="search" id="scanManualInput" placeholder="Nome o codice, es. Adam Smasher o MS01-001" autocomplete="off" />
       <div class="cand-list" id="scanManualResults"></div>
     </div>
@@ -459,7 +459,8 @@ footer a{color:var(--muted)}
   </section>
 
   <!-- COLLEZIONE -->
-  <section class="view" id="view-collection">
+  <section class="view active" id="view-collection">
+    <div class="subnav" role="tablist" aria-label="Carte"><button type="button" class="active" data-view-link="collection">Collezione</button><button type="button" data-view-link="scan">Scanner</button></div>
     <div class="panel collection-panel">
       <div class="coll-head">
         <h2>Collezione</h2><span class="small muted" id="collCount"></span>
@@ -496,7 +497,7 @@ footer a{color:var(--muted)}
   <section class="view" id="view-data">
     <div class="panel">
       <h2>Archivio online</h2>
-      <p class="small muted" style="margin-top:0">Accedi una volta: collezione e deck si salvano online nel tuo account e si sincronizzano tra Home, Safari, iPad e PC. Sul telefono resta una copia locale, utilizzabile anche offline.</p>
+      
       <div id="cloudLoggedOut">
         <label class="flabel" for="cloudEmail">Email</label>
         <input type="email" id="cloudEmail" autocomplete="email" inputmode="email" placeholder="nome@esempio.it" />
@@ -517,25 +518,9 @@ footer a{color:var(--muted)}
       <div class="small muted" id="cloudStatus" style="margin-top:10px"></div>
     </div>
 
-    <div class="panel">
-      <h2>Dati sul telefono</h2>
-      <div id="storageInfo"></div>
-      <p class="small muted" style="margin:12px 0 0">Qui sotto c'è la copia locale su questo dispositivo. Con l\'archivio online attivo e sincronizzato, eliminare l'icona dalla Home non fa perdere collezione e deck: basta accedere di nuovo. Un backup ogni tanto resta comunque consigliato.</p>
-    </div>
 
     <div class="panel">
-      <h3>Installazione sulla Home</h3>
-      <div id="installInfo"></div>
-      <ol class="steps">
-        <li>Apri il link dell'app in <b>Safari</b> (non dentro altre app).</li>
-        <li>Tocca <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>.</li>
-        <li>Accedi all'archivio online in <b>Dati</b>: ritroverai gli stessi dati su ogni dispositivo.</li>
-      </ol>
-    </div>
-
-    <div class="panel">
-      <h3>Funzionamento offline</h3>
-      <p class="small muted" style="margin-top:0">L'app e il catalogo restano disponibili senza connessione. Qui puoi scaricare in anticipo anche le immagini delle carte: quelle già viste vengono comunque conservate automaticamente.</p>
+      <h3>Offline</h3>
       <div class="small muted" id="offlineStatus">Controllo spazio offline…</div>
       <div class="btnrow" style="margin-top:12px">
         <button class="btn primary" type="button" data-action="offline-mine">Immagini delle mie carte</button>
@@ -546,7 +531,6 @@ footer a{color:var(--muted)}
 
     <div class="panel">
       <h3>Backup</h3>
-      <p class="small muted" style="margin-top:0">Il backup contiene collezione e deck in un file JSON. Conservalo in File o iCloud: per ripristinarlo, importalo qui sotto.</p>
       <div class="btnrow">
         <button class="btn primary" id="btnBackup" type="button">Esporta backup</button>
         <button class="btn" id="btnCopyBackup" type="button">Copia backup</button>
@@ -561,15 +545,13 @@ footer a{color:var(--muted)}
     </div>
 
     <div class="panel">
-      <h3>Catalogo carte</h3>
-      <div id="catalogInfo"></div>
+      <h3>Catalogo</h3>
       <button class="btn block" id="btnUpdateCatalog" type="button" style="margin-top:12px">Aggiorna catalogo da Deckodex</button>
       <div class="small muted" id="catalogStatus" style="margin-top:10px"></div>
     </div>
 
     <div class="panel">
       <h3>Zona pericolosa</h3>
-      <p class="small muted" style="margin-top:0">Cancella collezione e deck salvati su questo telefono. Il catalogo resta.</p>
       <button class="btn danger block" id="btnReset" type="button">Cancella tutti i miei dati</button>
     </div>
   </section>
@@ -586,20 +568,13 @@ footer a{color:var(--muted)}
     <div id="simRoot"></div>
   </section>
 
-  <footer>
-    Catalogo e immagini carte: <a href="https://deckodex.com/developers" target="_blank" rel="noreferrer">Deckodex</a>. Nomi, testi e artwork appartengono ai rispettivi editori. App personale: con l'archivio online, collezione e deck sono salvati nel tuo account Supabase e protetti dal tuo login.
-  </footer>
 </main>
 
 <nav class="bottom" aria-label="Sezioni">
   <div class="row">
-    <button type="button" data-view="scan" class="active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
-      Scansiona
-    </button>
-    <button type="button" data-view="collection">
+    <button type="button" data-view="collection" data-nav-group="cards" class="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/></svg>
-      Collezione
+      Carte
     </button>
     <button type="button" data-view="decks">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
@@ -616,10 +591,6 @@ footer a{color:var(--muted)}
     <button type="button" data-view="sim">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>
       Simulatore
-    </button>
-    <button type="button" data-view="data">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
-      Dati
     </button>
   </div>
 </nav>
@@ -1297,19 +1268,19 @@ function renderDecks() {
       '<span class="legal ' + (a.legal ? "ok" : "bad") + '">' + (a.legal ? "Legale" : "Da sistemare") + "</span>" +
       (a.missingCopies ? '<span style="color:var(--warn)">Mancano ' + a.missingCopies + " copie</span>" : '<span style="color:var(--ok)">Hai tutte le carte</span>') +
       "</div></button>";
-  }).join("") : '<div class="panel"><div class="empty"><div class="big">Nessun deck</div>Crea il primo deck oppure importa una decklist in testo.</div></div>';
+  }).join("") : '<div class="panel"><div class="empty"><div class="big">Nessun deck</div></div></div>';
 
   wrap.innerHTML =
     '<div class="panel"><h2>Deck</h2>' +
-    '<p class="small muted" style="margin:0 0 12px">3 Legends, main 40–50, sideboard 0 o 7, massimo 3 copie e controllo RAM: l\'app verifica legalità e carte mancanti rispetto alla tua collezione.</p>' +
+
     '<div style="display:grid;grid-template-columns:1fr auto;gap:10px">' +
     '<input type="text" id="newDeckName" placeholder="Nome del nuovo deck" autocomplete="off" />' +
     '<button type="button" class="btn primary" data-action="create-deck">Crea</button></div>' +
-    '<label class="flabel">Importa decklist</label>' +
+    '<details class="compact-details"><summary>Importa decklist</summary>' +
     '<input type="text" id="importDeckName" placeholder="Nome deck importato" autocomplete="off" />' +
     '<textarea id="importDeckText" placeholder="Legends&#10;1x Adam Smasher: Ender of Legends&#10;&#10;Main&#10;3x Nome carta&#10;2 MS01-010&#10;&#10;Sideboard&#10;1x Nome carta" style="margin-top:10px"></textarea>' +
     '<button type="button" class="btn cyan block" data-action="import-deck" style="margin-top:10px">Importa decklist</button>' +
-    '<div class="small muted" id="importStatus" style="margin-top:8px"></div></div>' + listHtml;
+    '<div class="small muted" id="importStatus" style="margin-top:8px"></div></details></div>' + listHtml;
 }
 
 function deckEntryRow(deck, e) {
@@ -1377,8 +1348,7 @@ function handToolsHtml(deck, a) {
     '<div class="small muted" style="margin-top:10px">In mano ' + handTest.hand.length + ' carte · nel deck ' + handTest.library.length +
       (handTest.mulligans ? ' · mulligan ' + handTest.mulligans : "") + '</div>';
   }
-  return '<div class="panel"><h3>Test mano iniziale</h3>' +
-    '<p class="small muted" style="margin-top:0">Pesca mani di prova dal main deck e controlla le probabilità di vedere ogni carta nella mano iniziale.</p>' +
+  return '<div class="panel"><details class="compact-details" style="margin-top:0"><summary>Test mano</summary>' +
     '<label class="flabel" for="handSize">Carte in mano</label>' +
     '<select id="handSize">' + [5, 6, 7].map(function (n) {
       return '<option value="' + n + '"' + (handTest.size === n ? " selected" : "") + '>' + n + ' carte</option>';
@@ -1388,8 +1358,8 @@ function handToolsHtml(deck, a) {
       '<button type="button" class="btn" data-action="hand-mulligan">Mulligan</button>' +
       '<button type="button" class="btn cyan" data-action="hand-draw-one">Pesca 1</button>' +
     '</div>' + handHtml +
-    (probRows ? '<h3 style="margin-top:16px">Probabilità in mano iniziale (' + handTest.size + ' carte su ' + total + ')</h3>' + probRows : "") +
-    '</div>';
+    (probRows ? '<h3 style="margin-top:16px">Probabilità (' + handTest.size + '/' + total + ')</h3>' + probRows : "") +
+    '</details></div>';
 }
 
 /* ---------- Consulente meta + Chiedi a Muse ---------- */
@@ -1836,30 +1806,25 @@ function metaRowHtml(s, zone) {
     "</div></div>" + addBtn + "</div>";
 }
 function metaPanelHtml(deck, a) {
-  var head = '<div class="panel"><h3>Consulente meta</h3>';
+  var head = '<div class="panel"><details class="compact-details" style="margin-top:0"><summary>Consulente meta</summary>';
   if (metaState === "idle" || metaState === "loading") {
-    return head + '<p class="small muted" style="margin:0">Carico i dati meta pubblici…</p></div>';
+    return head + '<p class="small muted" style="margin:0">Caricamento…</p></details></div>';
   }
   if (metaState === "error" || !META) {
-    return head + '<p class="small muted" style="margin:0">Dati meta non disponibili (offline o file mancante). ' +
-      'Riprova quando sei online: lo snapshot viene salvato per l\'uso offline.</p>' +
-      '<button type="button" class="btn block" data-action="meta-retry" style="margin-top:10px">Riprova</button></div>';
+    return head + '<p class="small muted" style="margin:0">Dati meta non disponibili.</p>' +
+      '<button type="button" class="btn block" data-action="meta-retry" style="margin-top:10px">Riprova</button></details></div>';
   }
   var adv = metaAdvice(deck, a);
   var match = adv.match;
   var src = (META.sources || []).map(function (s) {
     return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + "</a>";
   }).join(" · ");
-  var foot = '<p class="small muted" style="margin:12px 0 0">Snapshot del ' + esc(fmtDate(META.generated)) +
-    " · " + (META.totalDecklists || 0).toLocaleString("it-IT") + " decklist pubbliche da " +
-    (META.totalTournaments || 0) + " tornei · Fonti: " + src +
-    ". Dati di tracker community, non ufficiali: le decklist dei grandi eventi più recenti potrebbero non essere ancora incluse.</p>";
+  var foot = '';
   if (!match || match.kind === "no-legends") {
-    return head + '<p class="small muted" style="margin:0">Aggiungi le Legends del deck: il consulente confronta il tuo mazzo con gli archetipi pubblici che giocano le stesse Legends.</p>' + foot + "</div>";
+    return head + '<p class="small muted" style="margin:0">Aggiungi le Legends.</p>' + foot + "</details></div>";
   }
   if (match.kind === "none") {
-    return head + '<p class="small muted" style="margin:0">Nessun archetipo simile nello snapshot per queste Legends/colori. ' +
-      'Lo snapshot copre i 9 archetipi più giocati: prova "Chiedi a Muse" qui sotto per un\'analisi ragionata.</p>' + foot + "</div>";
+    return head + '<p class="small muted" style="margin:0">Nessun archetipo simile.</p>' + foot + "</details></div>";
   }
   var kindLabel = match.kind === "exact"
     ? "Stesse 3 Legends"
@@ -1873,22 +1838,22 @@ function metaPanelHtml(deck, a) {
   }).join("");
   var suggHtml = adv.suggestions.length
     ? adv.suggestions.map(function (s) { return metaRowHtml(s, "main"); }).join("")
-    : '<div class="small" style="color:var(--ok);padding:4px 0">Hai già le carte più giocate di questo archetipo, nelle copie tipiche.</div>';
+    : '<div class="small" style="color:var(--ok);padding:4px 0">Nessuna aggiunta consigliata.</div>';
   var cutsHtml = adv.cuts.length
     ? adv.cuts.map(function (r) {
         return '<div class="kv"><span>' + esc(r.entry.card.name) + " ×" + r.entry.quantity + "</span><b>" +
           (r.listed ? metaPctLabel(r.pct) + " delle liste" : "non tra le carte elencate") + "</b></div>";
       }).join("")
-    : '<div class="small muted" style="padding:4px 0">Nessuna carta del main risulta rara in questo archetipo.</div>';
+    : '<div class="small muted" style="padding:4px 0">Nessun taglio.</div>';
   var sideHtml = adv.sideTypical.length
     ? adv.sideTypical.map(function (s) { return metaRowHtml(s, "side"); }).join("")
     : '<div class="small muted" style="padding:4px 0">Nessun dato sideboard per questo archetipo.</div>';
   return head +
-    '<p class="small muted" style="margin-top:0">' + kindLabel + " · campione " +
-      match.lists.toLocaleString("it-IT") + " liste pubbliche.</p>" + archHtml +
-    '<h3 style="margin-top:16px">Carte molto giocate che ti mancano (o hai in poche copie)</h3>' + suggHtml +
-    '<h3 style="margin-top:16px">Possibili tagli: rare in questo archetipo</h3>' + cutsHtml +
-    '<h3 style="margin-top:16px">Sideboard tipica</h3>' + sideHtml + foot + "</div>";
+    '<p class="small muted" style="margin-top:0">' + kindLabel + " · " +
+      match.lists.toLocaleString("it-IT") + " liste.</p>" + archHtml +
+    '<h3 style="margin-top:16px">Da aggiungere</h3>' + suggHtml +
+    '<h3 style="margin-top:16px">Possibili tagli</h3>' + cutsHtml +
+    '<h3 style="margin-top:16px">Sideboard tipica</h3>' + sideHtml + foot + "</details></div>";
 }
 function askClaudeText(deck) {
   var a = analyzeDeck(deck);
@@ -1942,8 +1907,7 @@ function askClaudePanelHtml() {
   var shareBtn = (navigator.share)
     ? '<button type="button" class="btn" data-action="ask-claude-share">Condividi…</button>' : "";
   return '<div class="panel"><h3>Chiedi a Muse</h3>' +
-    '<p class="small muted" style="margin-top:0">Prepara un messaggio completo con decklist, carte mancanti, statistiche e dati meta: copialo e incollalo nella chat con Muse per un\'analisi ragionata (tagli, aggiunte, sideboard, matchup).</p>' +
-    '<div class="btnrow"><button type="button" class="btn primary" data-action="ask-claude-copy">Copia messaggio per Muse</button>' +
+    '<div class="btnrow"><button type="button" class="btn primary" data-action="ask-claude-copy">Copia messaggio</button>' +
     shareBtn + "</div></div>";
 }
 
@@ -1956,10 +1920,10 @@ function renderDeckDetail(wrap, deck) {
     var have = a.ramByColor[c] || 0, need = a.maxReqByColor[c] || 0;
     return '<span class="ramchip' + (need > have ? " over" : "") + '"><span class="dot ' + c + '"></span>' +
       esc(colorLabel(c)) + " RAM " + have + (need ? ' <span class="small muted">(richiesta max ' + need + ")</span>" : "") + "</span>";
-  }).join("") + "</div>" : '<div class="small muted" style="margin-top:8px">Aggiungi le Legends per vedere la RAM disponibile per colore.</div>';
+  }).join("") + "</div>" : '';
 
   var issuesHtml = a.legal
-    ? '<div class="issue okbox">Deck legale: Legends, main, sideboard, copie e RAM sono a posto.</div>'
+    ? '<div class="issue okbox">Legale</div>'
     : a.issues.map(function (i) { return '<div class="issue">' + esc(i) + "</div>"; }).join("");
 
   var shoppingHtml = a.shopping.length
@@ -1971,7 +1935,7 @@ function renderDeckDetail(wrap, deck) {
           '<span class="badge-own">mancano ' + r.missing + "</span></div>";
       }).join("") +
       '<button type="button" class="btn block" data-action="copy-shopping" style="margin-top:12px">Copia lista da recuperare</button>'
-    : '<div class="small" style="color:var(--ok);padding:4px 0">Hai già tutte le copie che servono a questo deck.</div>';
+    : '<div class="small" style="color:var(--ok);padding:4px 0">Completo</div>';
 
   // Statistiche main deck
   var curve = [0,0,0,0,0,0,0,0,0,0];
@@ -1993,7 +1957,7 @@ function renderDeckDetail(wrap, deck) {
     '<button type="button" class="btn ghost sm" data-action="back-decks" style="margin-bottom:10px">← Tutti i deck</button>' +
     '<div class="panel">' +
       '<input type="text" id="deckName" value="' + esc(deck.name) + '" aria-label="Nome deck" style="font-family:\'Chakra Petch\',sans-serif;font-size:1.2rem;font-weight:700" />' +
-      '<textarea id="deckNotes" placeholder="Note sul deck (matchup, idee, carte da provare…)" style="margin-top:10px;min-height:64px">' + esc(deck.notes || "") + "</textarea>" +
+      '<details class="compact-details"><summary>Note</summary><textarea id="deckNotes" placeholder="Note" style="min-height:56px">' + esc(deck.notes || "") + "</textarea></details>" +
       '<div class="small" style="margin-top:12px;display:flex;gap:14px;flex-wrap:wrap">' +
         "<span>Legends <b>" + a.legendCount + "/3</b></span><span>Main <b>" + a.mainCount + "/40–50</b></span><span>Side <b>" + a.sideCount + "/7</b></span>" +
         '<span class="legal ' + (a.legal ? "ok" : "bad") + '">' + (a.legal ? "Legale" : "Da sistemare") + "</span></div>" +
@@ -2009,10 +1973,10 @@ function renderDeckDetail(wrap, deck) {
         }).join("") + "</div>" +
       '<input type="search" id="deckAddSearch" placeholder="Cerca carta da aggiungere…" autocomplete="off" value="' + esc(deckAddState.q) + '" style="margin-top:10px" />' +
       '<div id="deckAddResults"></div></div>' +
-    '<div class="panel"><h3>Da recuperare</h3>' + shoppingHtml + "</div>" +
-    '<div class="panel"><h3>Statistiche main deck</h3>' +
+    '<div class="panel"><details class="compact-details" style="margin-top:0"><summary>Da recuperare</summary>' + shoppingHtml + "</details></div>" +
+    '<div class="panel"><details class="compact-details" style="margin-top:0"><summary>Statistiche</summary>' +
       '<div class="small muted">Curva dei costi</div>' + curveHtml +
-      (breakdown ? '<div class="small muted" style="margin-top:10px">' + esc(breakdown) + "</div>" : "") + "</div>" +
+      (breakdown ? '<div class="small muted" style="margin-top:10px">' + esc(breakdown) + "</div>" : "") + "</details></div>" +
     handToolsHtml(deck, a) +
     metaPanelHtml(deck, a) +
     askClaudePanelHtml() +
@@ -2027,7 +1991,7 @@ function renderDeckAddResults(deck) {
   var el = document.getElementById("deckAddResults");
   if (!el) return;
   var q = deckAddState.q.trim();
-  if (!q) { el.innerHTML = '<div class="small muted" style="padding:10px 0 2px">Scrivi un nome o un codice: le Legends vanno tra le Legends, le altre nella zona scelta.</div>'; return; }
+  if (!q) { el.innerHTML = ''; return; }
   var results = searchCards(q, {}).slice(0, 12);
   var byPrint = ownedByPrint();
   el.innerHTML = results.length ? results.map(function (card) {
@@ -2385,19 +2349,8 @@ function initCloud() {
 /* ---------- Dati / backup / catalogo ---------- */
 function renderData() {
   var total = DB.owned.reduce(function (s, o) { return s + o.quantity; }, 0);
-  document.getElementById("storageInfo").innerHTML =
-    '<div class="kv"><span class="k">Copie in collezione</span><b>' + total + "</b></div>" +
-    '<div class="kv"><span class="k">Deck salvati</span><b>' + DB.decks.length + "</b></div>" +
-    '<div class="kv"><span class="k">Salvataggio sul telefono</span><b>' + (storageOK ? "Attivo" : "Non disponibile") + "</b></div>" +
-    '<div class="kv"><span class="k">Modalità</span><b>' + (isStandalone() ? "App dalla Home" : "Browser") + "</b></div>";
-  document.getElementById("installInfo").innerHTML = isStandalone()
-    ? '<div class="issue okbox" style="margin-top:0">Stai usando l\'app dalla schermata Home.</div>'
-    : '<div class="issue" style="margin-top:0">Non sei ancora nell\'app dalla Home. Con l\'archivio online gli stessi dati si ritrovano ovunque dopo l\'accesso; senza accesso, Home e Safari restano archivi locali separati.</div>';
-  document.getElementById("catalogInfo").innerHTML =
-    '<div class="kv"><span class="k">Carte nel catalogo</span><b>' + CATALOG.cards.length + "</b></div>" +
-    '<div class="kv"><span class="k">Set</span><b>' + (CATALOG.sets || []).map(function (s) { return esc(s.code); }).join(", ") + "</b></div>" +
-    '<div class="kv"><span class="k">Catalogo aggiornato</span><b>' + fmtDate(DB.catalogAt || BAKED_AT) + (DB.catalog ? "" : " (incluso nell'app)") + "</b></div>";
-  document.getElementById("installCard").classList.toggle("hidden", isStandalone());
+  var catalogStatus = document.getElementById("catalogStatus");
+  if (catalogStatus && !catalogStatus.textContent) catalogStatus.textContent = CATALOG.cards.length + " carte · aggiornato " + fmtDate(DB.catalogAt || BAKED_AT);
   renderCloud();
 }
 function backupObject() {
@@ -3159,7 +3112,8 @@ function vintedSellerText() {
 function showView(name) {
   if (name !== "scan" && window.__liveActive) stopLiveScanner(true);
   document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("active", v.id === "view-" + name); });
-  document.querySelectorAll("nav.bottom button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name); });
+  document.querySelectorAll("nav.bottom button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name || (b.dataset.navGroup === "cards" && (name === "collection" || name === "scan"))); });
+  document.querySelectorAll("[data-view-link]").forEach(function (b) { b.classList.toggle("active", b.dataset.viewLink === name); });
   window.scrollTo({ top: 0 });
   if (name === "decks") renderDecks();
   if (name === "data") { renderData(); updateOfflineStatus(); }
@@ -3173,6 +3127,8 @@ function renderAll() { renderStats(); renderRecent(); renderCollection(); render
 document.addEventListener("click", function (ev) {
   var navBtn = ev.target.closest("nav.bottom button[data-view]");
   if (navBtn) { showView(navBtn.dataset.view); return; }
+  var viewLink = ev.target.closest("[data-view-link]");
+  if (viewLink) { showView(viewLink.dataset.viewLink); return; }
   var el = ev.target.closest("[data-action]");
   if (!el) {
     if (ev.target.id === "sheetOverlay") closeSheet();
