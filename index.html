@@ -170,6 +170,27 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .colorbar{height:4px}
 .colorbar.red{background:var(--red)} .colorbar.blue{background:var(--blue)} .colorbar.green{background:var(--green)} .colorbar.yellow{background:var(--amber)}
 
+/* Collection compact header */
+#view-collection{padding-top:8px}
+.collection-panel{padding:10px 12px 12px}
+.coll-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.coll-head h2{margin:0;font-size:1rem;flex:1}
+.coll-head .btn{min-height:38px;padding:6px 12px;border-radius:10px;font-size:.88rem}
+#view-collection .filters{gap:7px}
+#view-collection #q{min-height:42px;padding:8px 12px}
+#view-collection .filter-row{gap:6px}
+#view-collection .filter-row select{min-height:40px;padding:6px 8px;font-size:.86rem}
+.coll-toggles{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coll-toggles .toggle{min-height:38px;padding:5px 11px 5px 6px;font-size:.86rem}
+.coll-toggles .toggle .knob{width:32px;height:20px}
+.coll-toggles .toggle .knob::after{width:14px;height:14px}
+.coll-toggles .toggle[aria-pressed="true"] .knob::after{left:15px}
+#collCount{font-size:.8rem;white-space:nowrap}
+#view-collection .grid{gap:8px;margin-top:9px}
+.coll-details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.coll-details summary{cursor:pointer;color:var(--muted);font-weight:700;min-height:40px;display:flex;align-items:center}
+@media(max-width:430px){.coll-head{gap:6px}.coll-head .btn{padding:6px 8px;font-size:.82rem}#collCount{display:none}}
+
 /* Lists / rows */
 .rowitem{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(35,47,77,.6)}
 .rowitem:last-child{border-bottom:0}
@@ -415,9 +436,11 @@ footer a{color:var(--muted)}
 
   <!-- COLLEZIONE -->
   <section class="view" id="view-collection">
-    <div class="panel">
-      <h2>Collezione</h2>
-      <div id="collStats"></div>
+    <div class="panel collection-panel">
+      <div class="coll-head">
+        <h2>Collezione</h2><span class="small muted" id="collCount"></span>
+        <button class="btn primary" type="button" data-action="copy-collection">Copia collezione</button>
+      </div>
       <div class="filters">
         <input type="search" id="q" placeholder="Cerca per nome o codice…" autocomplete="off" />
         <div class="filter-row">
@@ -425,15 +448,18 @@ footer a{color:var(--muted)}
           <select id="fColor" aria-label="Colore"><option value="">Colore: tutti</option></select>
           <select id="fSet" aria-label="Set"><option value="">Set: tutti</option></select>
         </div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="coll-toggles">
           <button class="toggle" id="ownedToggle" type="button" aria-pressed="false"><span class="knob"></span>Solo le mie</button>
           <button class="toggle" id="missingToggle" type="button" aria-pressed="false"><span class="knob"></span><span id="missingToggleLabel">Solo mancanti</span></button>
-          <span class="small muted" id="collCount"></span>
         </div>
       </div>
       <div class="grid" id="collGrid"></div>
       <div id="collEmpty"></div>
       <button class="btn block hidden" id="loadMore" type="button" style="margin-top:14px">Mostra altre carte</button>
+      <details class="coll-details">
+        <summary>Statistiche e doppioni</summary>
+        <div id="collStats"></div>
+      </details>
     </div>
   </section>
 
@@ -1016,40 +1042,54 @@ function cardMetaUsageHtml(card) {
     return '<label class="flabel">Utilizzo nei mazzi meta</label><div class="small muted">' +
       (typeof metaState !== "undefined" && metaState === "error" ? "Dati meta non disponibili offline." : "Carico i dati meta…") + '</div>';
   }
-  var totalLists = META.archetypes.reduce(function (sum, a) { return sum + (a.lists || 0); }, 0);
-  function zoneStats(zone) {
-    var included = 0, copies = 0, best = null;
-    META.archetypes.forEach(function (a) {
-      var e = (a[zone] || []).filter(function (x) { return x.n === card.n; })[0];
-      if (!e) return;
-      var listsWith = (a.lists || 0) * (e.pct || 0) / 100;
-      included += listsWith;
-      copies += listsWith * (e.avg || 0);
-      if (!best || e.pct > best.pct) best = { pct: e.pct, avg: e.avg, arch: a };
-    });
-    return { pct: totalLists ? included / totalLists * 100 : 0, avg: included ? copies / included : 0, best: best };
-  }
   function fmt(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
-  function archName(a) { return a.legends.map(function (l) { return l.name.split(":")[0]; }).join(" / "); }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   var rows = [];
   if (card.type === "Legend") {
+    var totalArchLists = META.archetypes.reduce(function (sum, a) { return sum + (a.lists || 0); }, 0);
     var legendLists = META.archetypes.filter(function (a) {
       return a.legends.some(function (l) { return l.n === card.n; });
     }).reduce(function (sum, a) { return sum + (a.lists || 0); }, 0);
-    rows.push('<div class="kv"><span>Legend in</span><b>' + fmt(totalLists ? legendLists / totalLists * 100 : 0) + '% liste meta</b></div>');
+    rows.push('<div class="kv"><span>Legend in</span><b>' + fmt(totalArchLists ? legendLists / totalArchLists * 100 : 0) +
+      '% liste dei 9 archetipi in app</b></div>');
+    return '<label class="flabel">Utilizzo nei mazzi meta</label>' + rows.join("") +
+      '<div class="small muted" style="margin-top:6px">Campione Legend: 9 archetipi meta in app, ' + num(totalArchLists) + ' liste.</div>';
+  }
+  var usage = META.cardUsage || null;
+  var entry = usage && usage.cards ? usage.cards[card.n] : null;
+  if (!usage || !entry) {
+    return '<label class="flabel">Utilizzo nei mazzi meta</label>' +
+      '<div class="small muted">Dato completo non disponibile per questa carta: non la presento come 0%. ' +
+      'Le liste main/side dei singoli archetipi in app sono troncate alle carte più frequenti, quindi l’assenza lì non significa che non venga giocata.</div>';
+  }
+  var totalLists = usage.totalLists || META.totalDecklists || 0;
+  if (entry.mainLists > 0) {
+    rows.push('<div class="kv"><span>Main</span><b>' + fmt(entry.mainPct) + '% liste · Ø ' + fmt(entry.mainAvg) +
+      ' copie</b></div>');
+    rows.push('<div class="small muted" style="padding:2px 0 6px">' + num(entry.mainLists) + ' liste con la carta in main' +
+      (entry.winningLists != null ? ' · ' + num(entry.winningLists) + ' liste vincenti' : '') + '</div>');
   } else {
-    ["main", "side"].forEach(function (zone) {
-      var st = zoneStats(zone);
-      rows.push('<div class="kv"><span>' + (zone === "main" ? "Main" : "Side") + '</span><b>' +
-        fmt(st.pct) + '% liste meta' + (st.pct > 0 ? ' · Ø ' + fmt(st.avg) + ' copie' : '') + '</b></div>');
-      if (st.best) rows.push('<div class="small muted" style="padding:2px 0 6px">Più usata in ' +
-        esc(archName(st.best.arch)) + ': ' + fmt(st.best.pct) + '% · Ø ' + fmt(st.best.avg || 0) + ' copie</div>');
-    });
+    rows.push('<div class="kv"><span>Main</span><b>non rilevata nelle ' + num(totalLists) + ' liste complete</b></div>');
+  }
+  if (entry.sideLists != null) {
+    if (entry.sideLists > 0) {
+      rows.push('<div class="kv"><span>Side</span><b>' + fmt(entry.sidePct) + '% liste</b></div>');
+      rows.push('<div class="small muted" style="padding:2px 0 6px">' + num(entry.sideLists) +
+        ' sideboard con la carta; copie medie side non pubblicate dalla fonte</div>');
+    } else {
+      rows.push('<div class="kv"><span>Side</span><b>non rilevata nelle ' + num(totalLists) + ' liste complete</b></div>');
+    }
+  } else if (entry.sideLowerBound9) {
+    rows.push('<div class="kv"><span>Side</span><b>almeno ' + num(entry.sideLowerBound9) + ' liste rilevate</b></div>');
+    rows.push('<div class="small muted" style="padding:2px 0 6px">Minimo nelle top-10 side dei 9 archetipi in app; totale globale completo non recuperato, non è uno zero.</div>');
+  } else {
+    rows.push('<div class="kv"><span>Side</span><b>dato completo non disponibile</b></div>');
   }
   return '<label class="flabel">Utilizzo nei mazzi meta</label>' + rows.join("") +
-    '<div class="small muted" style="margin-top:6px">Campione: 9 archetipi meta in app, ' +
-    String(totalLists).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' liste. Percentuali pesate sulle liste; copie medie tra le liste che la giocano.</div>';
+    '<div class="small muted" style="margin-top:6px">Fonte Fixer Stats, pagina carte: tutte le carte rilevate in liste pubbliche complete, ' +
+    num(totalLists) + ' liste. Main: % liste e copie medie tra chi la gioca. Side: % liste con la carta in sideboard.</div>';
 }
+
 function openDetail(cardNumber) {
   var card = cardByNumber[cardNumber];
   if (!card) return;
