@@ -427,6 +427,7 @@ footer a{color:var(--muted)}
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <button class="toggle" id="ownedToggle" type="button" aria-pressed="false"><span class="knob"></span>Solo le mie</button>
+          <button class="toggle" id="missingToggle" type="button" aria-pressed="false"><span class="knob"></span><span id="missingToggleLabel">Solo mancanti</span></button>
           <span class="small muted" id="collCount"></span>
         </div>
       </div>
@@ -707,6 +708,7 @@ function searchCards(q, filters) {
     if (filters.color && card.color !== filters.color) return false;
     if (filters.setCode && !(card.p || []).some(function (p) { return p.s === filters.setCode; })) return false;
     if (filters.ownedOnly && ownedQtyCard(card, byPrint) === 0) return false;
+    if (filters.missingOnly && ownedQtyCard(card, byPrint) > 0) return false;
     if (!needle) return true;
     if (normalize(card.name).indexOf(needle) >= 0) return true;
     if (normalize(card.n).indexOf(needle) >= 0) return true;
@@ -749,7 +751,7 @@ function renderRecent() {
 }
 
 /* ---------- Collezione ---------- */
-var collState = { limit: 60, ownedOnly: false };
+var collState = { limit: 60, ownedOnly: false, missingOnly: false };
 function fillFilterOptions() {
   var types = [], colors = [], sets = {};
   CATALOG.cards.forEach(function (c) {
@@ -898,11 +900,14 @@ function renderCollection() {
     type: document.getElementById("fType").value || null,
     color: document.getElementById("fColor").value || null,
     setCode: document.getElementById("fSet").value || null,
-    ownedOnly: collState.ownedOnly
+    ownedOnly: collState.ownedOnly,
+    missingOnly: collState.missingOnly
   };
   var results = searchCards(q, filters);
   var byPrint = ownedByPrint();
   var ownedTotal = results.reduce(function (s, c) { return s + ownedQtyCard(c, byPrint); }, 0);
+  var missingTotal = CATALOG.cards.filter(function (c) { return ownedQtyCard(c, byPrint) === 0; }).length;
+  document.getElementById("missingToggleLabel").textContent = "Solo mancanti (" + missingTotal + ")";
   document.getElementById("collCount").textContent =
     results.length + (results.length === 1 ? " carta" : " carte") + " · " + ownedTotal + (ownedTotal === 1 ? " copia tua" : " copie tue");
   var page = results.slice(0, collState.limit);
@@ -921,7 +926,7 @@ function renderCollection() {
   }).join("");
   document.getElementById("collEmpty").innerHTML = results.length ? "" :
     '<div class="empty"><div class="big">Nessuna carta trovata</div>' +
-    (filters.ownedOnly ? "Con «Solo le mie» attivo vedi solo le carte già in collezione." : "Prova con un altro nome o codice.") + "</div>";
+    (filters.missingOnly ? "Con «Solo mancanti» attivo vedi solo carte con quantità posseduta 0." : filters.ownedOnly ? "Con «Solo le mie» attivo vedi solo le carte già in collezione." : "Prova con un altro nome o codice.") + "</div>";
   document.getElementById("loadMore").classList.toggle("hidden", results.length <= collState.limit);
 }
 </script>
@@ -1004,6 +1009,47 @@ function renderAddSheet() {
     '<button type="button" class="btn ghost block" data-action="open-detail" data-card="' + esc(card.n) + '" style="margin-top:6px">Vedi dettagli e copie possedute</button>'
   );
 }
+
+function cardMetaUsageHtml(card) {
+  if (typeof META === "undefined" || !META || !META.archetypes) {
+    if (typeof loadMeta === "function") loadMeta();
+    return '<label class="flabel">Utilizzo nei mazzi meta</label><div class="small muted">' +
+      (typeof metaState !== "undefined" && metaState === "error" ? "Dati meta non disponibili offline." : "Carico i dati meta…") + '</div>';
+  }
+  var totalLists = META.archetypes.reduce(function (sum, a) { return sum + (a.lists || 0); }, 0);
+  function zoneStats(zone) {
+    var included = 0, copies = 0, best = null;
+    META.archetypes.forEach(function (a) {
+      var e = (a[zone] || []).filter(function (x) { return x.n === card.n; })[0];
+      if (!e) return;
+      var listsWith = (a.lists || 0) * (e.pct || 0) / 100;
+      included += listsWith;
+      copies += listsWith * (e.avg || 0);
+      if (!best || e.pct > best.pct) best = { pct: e.pct, avg: e.avg, arch: a };
+    });
+    return { pct: totalLists ? included / totalLists * 100 : 0, avg: included ? copies / included : 0, best: best };
+  }
+  function fmt(n) { return (Math.round(n * 10) / 10).toString().replace(".", ","); }
+  function archName(a) { return a.legends.map(function (l) { return l.name.split(":")[0]; }).join(" / "); }
+  var rows = [];
+  if (card.type === "Legend") {
+    var legendLists = META.archetypes.filter(function (a) {
+      return a.legends.some(function (l) { return l.n === card.n; });
+    }).reduce(function (sum, a) { return sum + (a.lists || 0); }, 0);
+    rows.push('<div class="kv"><span>Legend in</span><b>' + fmt(totalLists ? legendLists / totalLists * 100 : 0) + '% liste meta</b></div>');
+  } else {
+    ["main", "side"].forEach(function (zone) {
+      var st = zoneStats(zone);
+      rows.push('<div class="kv"><span>' + (zone === "main" ? "Main" : "Side") + '</span><b>' +
+        fmt(st.pct) + '% liste meta' + (st.pct > 0 ? ' · Ø ' + fmt(st.avg) + ' copie' : '') + '</b></div>');
+      if (st.best) rows.push('<div class="small muted" style="padding:2px 0 6px">Più usata in ' +
+        esc(archName(st.best.arch)) + ': ' + fmt(st.best.pct) + '% · Ø ' + fmt(st.best.avg || 0) + ' copie</div>');
+    });
+  }
+  return '<label class="flabel">Utilizzo nei mazzi meta</label>' + rows.join("") +
+    '<div class="small muted" style="margin-top:6px">Campione: 9 archetipi meta in app, ' +
+    String(totalLists).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' liste. Percentuali pesate sulle liste; copie medie tra le liste che la giocano.</div>';
+}
 function openDetail(cardNumber) {
   var card = cardByNumber[cardNumber];
   if (!card) return;
@@ -1047,6 +1093,7 @@ function renderDetail() {
     sheetHeadHtml(card, print, "") +
     (keywords.length ? '<div style="margin-top:12px;display:flex;gap:7px;flex-wrap:wrap">' + keywords.map(function (k) { return '<span class="chip">' + esc(k) + "</span>"; }).join("") + "</div>" : "") +
     (card.effect ? '<div class="effect">' + esc(card.effect) + "</div>" : "") +
+    cardMetaUsageHtml(card) +
     '<label class="flabel">Le tue copie</label>' + ownedHtml +
     '<label class="flabel">Variante / stampa da aggiungere</label>' + variantsHtml(card, sheetState.printId) +
     addFormHtml("Aggiungi copie") +
@@ -1291,10 +1338,12 @@ function loadMeta() {
       META = data; metaState = "ok";
       if (currentDeckId) renderDecks();
       renderMeta();
+      if (typeof sheetState !== "undefined" && sheetState && sheetState.mode === "detail") renderDetail();
     })
     .catch(function () {
       metaState = "error";
       if (currentDeckId) renderDecks();
+      if (typeof sheetState !== "undefined" && sheetState && sheetState.mode === "detail") renderDetail();
     });
 }
 function metaPctLabel(pct) {
@@ -1480,6 +1529,7 @@ function openCardZoom(cardNumber, qty, pct) {
          : '<div class="noimg"><span class="mono">' + esc(card.n) + "</span><span>immagine non inclusa</span></div>") +
     '<p class="small" style="margin:12px 0 0"><span class="mono">' + esc(card.n) + "</span> \u00b7 " + esc(cardMetaLine(card)) + "</p>" +
     '<p class="small muted" style="margin:6px 0 0">' + esc(inList.join(" \u00b7 ")) + "</p>" +
+    '<div style="text-align:left;margin-top:10px">' + cardMetaUsageHtml(card) + '</div>' +
     (keywords.length ? '<div style="margin-top:12px;display:flex;gap:7px;flex-wrap:wrap;justify-content:center">' +
       keywords.map(function (k) { return '<span class="chip">' + esc(k) + "</span>"; }).join("") + "</div>" : "") +
     (card.effect ? '<div class="effect">' + esc(card.effect) + "</div>" : "") +
@@ -3429,8 +3479,18 @@ function init() {
   });
   document.getElementById("ownedToggle").addEventListener("click", function () {
     collState.ownedOnly = !collState.ownedOnly;
+    if (collState.ownedOnly) collState.missingOnly = false;
     collState.limit = 60;
     this.setAttribute("aria-pressed", String(collState.ownedOnly));
+    document.getElementById("missingToggle").setAttribute("aria-pressed", String(collState.missingOnly));
+    renderCollection();
+  });
+  document.getElementById("missingToggle").addEventListener("click", function () {
+    collState.missingOnly = !collState.missingOnly;
+    if (collState.missingOnly) collState.ownedOnly = false;
+    collState.limit = 60;
+    this.setAttribute("aria-pressed", String(collState.missingOnly));
+    document.getElementById("ownedToggle").setAttribute("aria-pressed", String(collState.ownedOnly));
     renderCollection();
   });
   document.getElementById("loadMore").addEventListener("click", function () {
