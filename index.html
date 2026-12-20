@@ -1329,6 +1329,15 @@ function renderMeta() {
       c.day2Round9.byLegends.map(function (x) { return x.label + " " + x.count + " (" + String(x.pct).replace(".", ",") + "%)"; }).join(" · ") +
       '.</p>' + c.notes.map(function (n) { return '<p class="small muted" style="margin:4px 0">' + esc(n) + "</p>"; }).join("") + "</div>";
   }
+  if (META.externalMeta) {
+    var em = META.externalMeta, tc = em.tcgContender, sm = em.simulator;
+    html += '<div class="panel"><h3>Controllo incrociato: TCG Contender + simulatore</h3>' +
+      '<p class="small"><a href="' + esc(tc.url) + '" target="_blank" rel="noreferrer">' + esc(tc.name) + '</a> · aggiornato ' + esc(fmtDate(tc.updated)) + '<br><span class="muted">' + esc(tc.sample) + '. ' + esc(tc.method) + '</span><br>' +
+      tc.tiers.map(function (t) { return '<b>' + esc(t.code) + '</b> Tier ' + t.tier + ' · score ' + String(t.score).replace(".", ",") + ' · share ' + String(t.share).replace(".", ",") + '%'; }).join(' · ') + '</p>' +
+      '<p class="small"><a href="' + esc(sm.url) + '" target="_blank" rel="noreferrer">' + esc(sm.name) + '</a> · pubblicato ' + esc(fmtDate(sm.updated)) + '<br><span class="muted">' + esc(sm.sample) + '. ' + esc(sm.method) + '</span><br>' +
+      sm.highlights.map(esc).join('<br>') + '</p>' +
+      '<p class="small muted">' + esc(em.reading) + '</p></div>';
+  }
   html += archs.map(function (x, rank) {
     var a = x.a;
     var core = (a.main || []).slice().sort(function (p, q) { return (q.pct || 0) - (p.pct || 0); }).slice(0, 6);
