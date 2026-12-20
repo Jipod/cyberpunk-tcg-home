@@ -283,7 +283,8 @@ footer a{color:var(--muted)}
 .meta-list-row:last-child{border-bottom:0}
 .meta-list-row:active{background:rgba(0,229,255,.08)}
 .meta-code{font-weight:900;letter-spacing:.04em;font-size:1rem}
-.meta-code .c-b{color:#38bdf8}.meta-code .c-g{color:#3ddc84}.meta-code .c-r{color:#ff5c7a}.meta-code .c-y{color:#fcee0a}
+.c-b{color:#38bdf8}.c-g{color:#3ddc84}.c-r{color:#ff5c7a}.c-y{color:#fcee0a}
+.meta-legend-name{font-weight:750}
 .meta-legends-short{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;font-size:.92rem}
 .meta-num{text-align:right;white-space:nowrap;font-size:.86rem;color:var(--muted)}
 .meta-num b{display:block;color:var(--text);font-size:.98rem;line-height:1.1}
@@ -1335,6 +1336,12 @@ function metaColorsHtml(arch) {
     return '<span class="c-' + c.toLowerCase() + '">' + c + "</span>";
   }).join("") + "</span>";
 }
+function metaLegendNamesHtml(arch) {
+  return arch.legends.map(function (l) {
+    return '<span class="meta-legend-name c-' + String(l.color || "")[0].toLowerCase() + '">' +
+      esc(metaLegendShort(l)) + "</span>";
+  }).join(" / ");
+}
 function metaLegendShort(l) {
   var name = String(l.name || "");
   if (/Jackie Welles: Mama/.test(name)) return "Jackie M";
@@ -1367,7 +1374,7 @@ function renderMeta() {
     return '<button type="button" class="meta-list-row" data-action="meta-open" data-idx="' + x.i +
       '" aria-label="Apri ' + esc(metaColors(a)) + ' ' + esc(a.legends.map(metaLegendShort).join(" / ")) + '">' +
       metaColorsHtml(a) +
-      '<span class="meta-legends-short">' + esc(a.legends.map(metaLegendShort).join(" / ")) + '</span>' +
+      '<span class="meta-legends-short">' + metaLegendNamesHtml(a) + '</span>' +
       '<span class="meta-num">Punti<b>' + metaNum(metaScore(a)) + '</b></span>' +
       '<span class="meta-num">Win rate<b>' + metaNum(a.winRate) + '%</b></span>' +
       "</button>";
@@ -1443,7 +1450,8 @@ function metaListRowsHtml(entries, missing, isLegend) {
     return '<div class="meta-row" data-action="meta-zoom" data-card="' + esc(e.n) + '" data-qty="' + e.qty + '"' +
       ' data-missing="' + miss + '" role="button" aria-label="Ingrandisci ' + esc(card ? card.name : e.n) + '">' +
       metaThumbHtml(card, e.n, isLegend) +
-      '<span class="qty">×' + e.qty + '</span><span class="grow"><b class="meta-card-name">' +
+      '<span class="qty">×' + e.qty + '</span><span class="grow"><b class="meta-card-name' +
+      (isLegend && card && card.color ? " c-" + String(card.color)[0].toLowerCase() : "") + '">' +
       esc(card ? card.name : e.n) + '</b></span>' +
       '<span class="meta-miss ' + (miss ? "missing" : "complete") + '">' +
       (miss ? "Manca " + miss : "Completa") + "</span></div>";
@@ -1540,7 +1548,7 @@ function openMetaDetail(idx) {
   sheetState = { mode: "meta", archIdx: idx };
   openSheet(
     '<div class="sheet-head meta-detail-head"><div class="grow"><h2>' + metaColorsHtml(arch) + " — " +
-    esc(arch.legends.map(metaLegendShort).join(" / ")) + "</h2>" +
+    metaLegendNamesHtml(arch) + "</h2>" +
     '<div class="meta-detail-stats">Punti ' + metaNum(metaScore(arch)) + ' · Win rate ' +
     metaNum(arch.winRate) + '%</div></div>' +
     '<button type="button" class="xbtn" data-action="close-sheet" aria-label="Chiudi dettaglio">✕</button></div>' +
