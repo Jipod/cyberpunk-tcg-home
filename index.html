@@ -1982,7 +1982,8 @@ function renderDeckDetail(wrap, deck) {
     askClaudePanelHtml() +
     '<div class="panel"><h3>Decklist</h3>' +
       '<div class="btnrow"><button type="button" class="btn primary" data-action="copy-decklist">Copia decklist</button>' +
-      '<button type="button" class="btn" data-action="download-decklist">Scarica .txt</button></div>' +
+      '<button type="button" class="btn" data-action="download-decklist">Scarica .txt</button>' +
+      '<button type="button" class="btn" data-action="copy-sim-decklist">Copia per simulatore</button></div>' +
       '<div class="btnrow" style="margin-top:10px"><button type="button" class="btn" data-action="duplicate-deck">Duplica deck</button>' +
       '<button type="button" class="btn danger" data-action="delete-deck">Elimina deck</button></div></div>';
   renderDeckAddResults(deck);
@@ -2013,6 +2014,15 @@ function decklistText(deck) {
   var out = deck.name + "\n\nLegends (" + a.legendCount + ")\n" + lines(a.legends) +
     "\n\nMain (" + a.mainCount + ")\n" + lines(a.main);
   if (a.sideCount) out += "\n\nSideboard (" + a.sideCount + ")\n" + lines(a.side);
+  return out + "\n";
+}
+function simDecklistText(deck) {
+  var a = analyzeDeck(deck);
+  function lines(entries) {
+    return entries.map(function (e) { return e.quantity + "x " + e.card.n; }).join("\n");
+  }
+  var out = "// Legends\n" + lines(a.legends) + "\n\n// Main Deck\n" + lines(a.main);
+  if (a.sideCount) out += "\n\n// Sideboard\n" + lines(a.side);
   return out + "\n";
 }
 function parseDecklist(text) {
@@ -3351,6 +3361,7 @@ document.addEventListener("click", function (ev) {
     void card3;
   }
   else if (action === "copy-decklist" && deck) copyText(decklistText(deck), "Decklist copiata.");
+  else if (action === "copy-sim-decklist" && deck) copyText(simDecklistText(deck), "Deck copiato per il simulatore.");
   else if (action === "meta-retry") { metaState = "idle"; loadMeta(); renderDecks(); }
   else if (action === "meta-add" && deck) {
     var mc = cardByNumber[el.dataset.card];
