@@ -1016,7 +1016,116 @@
    "variants": [
     {
      "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
+     "title": "Rappresentativa — JaykeCR #32 Chicago (reale 40+7)",
+     "criterion": "Lista reale 40+7 di JaykeCR, #32 Day 2 EOR Chicago Main Event (11-13 dic 2026, 9-2-0), dal database ufficiale Tournament Decks: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/6d42bf69-9be2-44eb-a8dc-2c4b27cea220 Scelta come rappresentativa al posto della media statistica da 44 carte: Augmented Negotiators e MaxTac Suppression Team main, Detonate main, niente Dexter DeShawn/Sketchy Ripper/6th Street Recruits.",
+     "main": [
+      {
+       "n": "MS01-053",
+       "qty": 3,
+       "pct": 88.7
+      },
+      {
+       "n": "MS01-043",
+       "qty": 2,
+       "pct": 19.9
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3,
+       "pct": 91
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2,
+       "pct": 50.8
+      },
+      {
+       "n": "MS01-052",
+       "qty": 2,
+       "pct": 8.1
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3,
+       "pct": 97
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2,
+       "pct": 95
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3,
+       "pct": 100
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3,
+       "pct": 99
+      },
+      {
+       "n": "MS01-023",
+       "qty": 1,
+       "pct": 43.9
+      },
+      {
+       "n": "MS01-026",
+       "qty": 2,
+       "pct": 99
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3,
+       "pct": 99
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2,
+       "pct": 68.6
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3,
+       "pct": 20.3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3,
+       "pct": 7.8
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3,
+       "pct": 99
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-051",
+       "qty": 1,
+       "pct": 23.1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1,
+       "pct": 50.8
+      },
+      {
+       "n": "MS01-016",
+       "qty": 3,
+       "pct": 74.5
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2,
+       "pct": 49.5
+      }
+     ]
+    },
+    {
+     "kind": "alternative",
+     "title": "Media statistica (44 carte) — ricostruita",
      "criterion": "Carte più incluse nelle 1145 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
      "main": [
       {
