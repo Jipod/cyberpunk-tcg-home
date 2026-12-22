@@ -521,7 +521,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa statistica",
-     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore.",
+     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-133",
@@ -595,22 +595,22 @@
       },
       {
        "n": "MS01-091",
-       "qty": 2,
+       "qty": 1,
        "pct": 64.5
       },
       {
        "n": "MS01-094",
-       "qty": 2,
+       "qty": 1,
        "pct": 50.0
       },
       {
        "n": "MS01-123",
-       "qty": 2,
+       "qty": 1,
        "pct": 47.6
       },
       {
        "n": "MS01-100",
-       "qty": 2,
+       "qty": 1,
        "pct": 45.5
       }
      ],
@@ -1125,8 +1125,8 @@
     },
     {
      "kind": "alternative",
-     "title": "Media statistica (44 carte) — ricostruita",
-     "criterion": "Carte più incluse nelle 1145 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "title": "Media statistica tagliata a 40 — ricostruita",
+     "criterion": "Carte più incluse nelle 1145 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-025",
@@ -1200,22 +1200,22 @@
       },
       {
        "n": "SD01-002",
-       "qty": 2,
+       "qty": 1,
        "pct": 62.4
       },
       {
        "n": "MS01-006",
-       "qty": 2,
+       "qty": 1,
        "pct": 47.5
       },
       {
        "n": "MS01-023",
-       "qty": 2,
+       "qty": 1,
        "pct": 43.9
       },
       {
        "n": "MS01-050",
-       "qty": 2,
+       "qty": 1,
        "pct": 42.1
       }
      ],
@@ -1245,7 +1245,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-025",
@@ -1319,22 +1319,22 @@
       },
       {
        "n": "SD01-002",
-       "qty": 2,
+       "qty": 1,
        "pct": 62.4
       },
       {
        "n": "MS01-031",
-       "qty": 2,
+       "qty": 1,
        "pct": 39.0
       },
       {
        "n": "MS01-051",
-       "qty": 2,
+       "qty": 1,
        "pct": 30.2
       },
       {
        "n": "MS01-016",
-       "qty": 2,
+       "qty": 1,
        "pct": 26.8
       }
      ],
@@ -1373,7 +1373,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
@@ -2007,7 +2007,7 @@
     {
      "kind": "guide",
      "title": "Versione guida Chippin Cards — ricostruita dai core dichiarati",
-     "criterion": "Ricostruita dalla guida video Master GGR (Chippin Cards, 11/12/2026): core e numeri dichiarati dall'autore (Reaper/Memory Relapse/Corpo Security/Squadron/AV/Sandevistan x3, Wild/Take Control/Synapse x2, Corporate Surveillance x1, Riot Shield x0), completata con carte core meta. Non è una delle due decklist linkate dall'autore, non accessibili in forma verificabile; non è una lista ufficiale.",
+     "criterion": "Ricostruita dalla guida video Master GGR (Chippin Cards, 11/12/2026): core e numeri dichiarati dall'autore (Reaper/Memory Relapse/Corpo Security/Squadron/AV/Sandevistan x3, Wild/Take Control/Synapse x2, Corporate Surveillance x1, Riot Shield x0), completata con carte core meta. Non è una delle due decklist linkate dall'autore, non accessibili in forma verificabile; non è una lista ufficiale. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-100",
@@ -2055,7 +2055,7 @@
       },
       {
        "n": "MS01-026",
-       "qty": 2
+       "qty": 1
       },
       {
        "n": "MS01-086",
@@ -2071,14 +2071,6 @@
       },
       {
        "n": "MS01-097",
-       "qty": 1
-      },
-      {
-       "n": "MS01-035",
-       "qty": 2
-      },
-      {
-       "n": "MS01-101",
        "qty": 1
       }
      ],
@@ -2362,7 +2354,7 @@
     {
      "kind": "representative",
      "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 609 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "criterion": "Carte più incluse nelle 609 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-086",
@@ -2436,22 +2428,17 @@
       },
       {
        "n": "MS01-031",
-       "qty": 2,
+       "qty": 1,
        "pct": 69.6
       },
       {
        "n": "MS01-006",
-       "qty": 2,
+       "qty": 1,
        "pct": 55.3
       },
       {
-       "n": "SD02-003",
-       "qty": 1,
-       "pct": 41.4
-      },
-      {
        "n": "MS01-080",
-       "qty": 2,
+       "qty": 1,
        "pct": 36.5
       }
      ],
@@ -2486,7 +2473,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-086",
@@ -2559,23 +2546,18 @@
        "pct": 72.2
       },
       {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 69.6
-      },
-      {
        "n": "MS01-023",
-       "qty": 2,
+       "qty": 1,
        "pct": 31.4
       },
       {
        "n": "MS01-027",
-       "qty": 2,
+       "qty": 1,
        "pct": 16.9
       },
       {
        "n": "MS01-078",
-       "qty": 2,
+       "qty": 1,
        "pct": 12.2
       }
      ],
@@ -2614,7 +2596,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
@@ -2985,7 +2967,7 @@
     {
      "kind": "representative",
      "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 595 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "criterion": "Carte più incluse nelle 595 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-059",
@@ -3059,22 +3041,22 @@
       },
       {
        "n": "MS01-031",
-       "qty": 2,
+       "qty": 1,
        "pct": 55.6
       },
       {
        "n": "MS01-052",
-       "qty": 2,
+       "qty": 1,
        "pct": 53.1
       },
       {
        "n": "SD01-002",
-       "qty": 2,
+       "qty": 1,
        "pct": 51.9
       },
       {
        "n": "MS01-016",
-       "qty": 2,
+       "qty": 1,
        "pct": 36.0
       }
      ],
@@ -3109,7 +3091,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-059",
@@ -3183,22 +3165,22 @@
       },
       {
        "n": "MS01-031",
-       "qty": 2,
+       "qty": 1,
        "pct": 55.6
       },
       {
        "n": "MS01-043",
-       "qty": 2,
+       "qty": 1,
        "pct": 31.3
       },
       {
        "n": "MS01-006",
-       "qty": 2,
+       "qty": 1,
        "pct": 25.7
       },
       {
        "n": "MS01-047",
-       "qty": 2,
+       "qty": 1,
        "pct": 24.4
       }
      ],
@@ -3232,7 +3214,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
@@ -3582,7 +3564,7 @@
     {
      "kind": "representative",
      "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 453 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "criterion": "Carte più incluse nelle 453 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-025",
@@ -3646,22 +3628,22 @@
       },
       {
        "n": "MS01-006",
-       "qty": 2,
+       "qty": 1,
        "pct": 85.7
       },
       {
        "n": "MS01-091",
-       "qty": 2,
+       "qty": 1,
        "pct": 64.0
       },
       {
        "n": "MS01-031",
-       "qty": 2,
+       "qty": 1,
        "pct": 48.8
       },
       {
        "n": "MS01-094",
-       "qty": 2,
+       "qty": 1,
        "pct": 45.9
       }
      ],
@@ -3696,7 +3678,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-025",
@@ -3760,22 +3742,22 @@
       },
       {
        "n": "MS01-006",
-       "qty": 2,
+       "qty": 1,
        "pct": 85.7
       },
       {
        "n": "MS01-079",
-       "qty": 2,
+       "qty": 1,
        "pct": 45.7
       },
       {
        "n": "MS01-011",
-       "qty": 2,
+       "qty": 1,
        "pct": 16.8
       },
       {
        "n": "MS01-080",
-       "qty": 2,
+       "qty": 1,
        "pct": 16.1
       }
      ],
@@ -3809,7 +3791,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
@@ -4470,7 +4452,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa statistica",
-     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore.",
+     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-066",
@@ -4549,22 +4531,22 @@
       },
       {
        "n": "MS01-043",
-       "qty": 2,
+       "qty": 1,
        "pct": 13.7
       },
       {
        "n": "MS01-052",
-       "qty": 2,
+       "qty": 1,
        "pct": 13.7
       },
       {
        "n": "MS01-048",
-       "qty": 2,
+       "qty": 1,
        "pct": 13.1
       },
       {
        "n": "MS01-062",
-       "qty": 2,
+       "qty": 1,
        "pct": 12.4
       }
      ],
@@ -5027,7 +5009,7 @@
     {
      "kind": "representative",
      "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 144 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "criterion": "Carte più incluse nelle 144 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-068",
@@ -5101,23 +5083,18 @@
       },
       {
        "n": "MS01-132",
-       "qty": 3,
+       "qty": 2,
        "pct": 53.5
       },
       {
        "n": "MS01-062",
-       "qty": 2,
+       "qty": 1,
        "pct": 44.4
       },
       {
        "n": "MS01-136",
-       "qty": 2,
-       "pct": 43.1
-      },
-      {
-       "n": "MS01-048",
        "qty": 1,
-       "pct": 42.4
+       "pct": 43.1
       }
      ],
      "side": [
@@ -5146,7 +5123,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-068",
@@ -5220,22 +5197,22 @@
       },
       {
        "n": "MS01-132",
-       "qty": 2,
+       "qty": 1,
        "pct": 53.5
       },
       {
        "n": "MS01-048",
-       "qty": 2,
+       "qty": 1,
        "pct": 42.4
       },
       {
        "n": "MS01-131",
-       "qty": 2,
+       "qty": 1,
        "pct": 40.3
       },
       {
        "n": "MS01-122",
-       "qty": 2,
+       "qty": 1,
        "pct": 40.3
       }
      ],
@@ -5269,7 +5246,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
@@ -5635,7 +5612,7 @@
     {
      "kind": "representative",
      "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 108 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore.",
+     "criterion": "Carte più incluse nelle 108 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-066",
@@ -5709,22 +5686,22 @@
       },
       {
        "n": "MS01-046",
-       "qty": 2,
+       "qty": 1,
        "pct": 56.5
       },
       {
        "n": "MS01-043",
-       "qty": 3,
+       "qty": 2,
        "pct": 48.1
       },
       {
        "n": "MS01-048",
-       "qty": 2,
+       "qty": 1,
        "pct": 48.1
       },
       {
        "n": "MS01-054",
-       "qty": 2,
+       "qty": 1,
        "pct": 32.4
       }
      ],
@@ -5759,7 +5736,7 @@
     {
      "kind": "alternative",
      "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti.",
+     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
      "main": [
       {
        "n": "MS01-066",
@@ -5837,23 +5814,18 @@
        "pct": 56.5
       },
       {
-       "n": "MS01-048",
-       "qty": 1,
-       "pct": 48.1
-      },
-      {
        "n": "MS01-056",
-       "qty": 2,
+       "qty": 1,
        "pct": 20.4
       },
       {
        "n": "MS01-067",
-       "qty": 2,
+       "qty": 1,
        "pct": 18.5
       },
       {
        "n": "MS01-042",
-       "qty": 2,
+       "qty": 1,
        "pct": 16.7
       }
      ],
@@ -5887,7 +5859,7 @@
     },
     {
      "kind": "alternative",
-     "title": "Alternativa lineare (40 carte)",
+     "title": "Alternativa lineare",
      "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
      "main": [
       {
