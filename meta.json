@@ -1,21 +1,21 @@
 {
- "generated": "2026-12-20",
- "note": "Snapshot aggiornato 20/12/2026 integrando TCG Contender (16/12) e weekly meta del simulatore fan-made cyberpunk-tcg-sim.online (6–12/12), senza sommare campioni sovrapposti. Base liste/share/win rate archetipi: Fixer Stats 14/12/2026 (8.729 liste, 508 tornei, include Chicago); liste reali Chicago dal database ufficiale Tournament Decks e account ufficiale. TCG Contender/simulatore sono controllo incrociato online/community: utili per trend e tier, meno affidabili dei tornei sanzionati per la forza competitiva. Preset: BBG/YYB finalisti ufficiali Chicago 40+7; GGR Cer0 #7 reale 40+7 con alternative reali #9/#10 e ricostruzione Chippin dichiarata; altri preset ricostruiti dalle statistiche, non liste di un giocatore.",
+ "generated": "2026-12-22",
+ "note": "Snapshot aggiornato 22/12/2026: base liste/share/win rate Fixer Stats letto 22/12/2026 (8.764 liste, 515 tornei, 583 archetipi, include Chicago; +35 liste e +7 tornei dallo snapshot 20/12, nessun nuovo grande evento). Tier TCG Contender aggiornati 17/12/2026 (50 mazzi ranked) e weekly meta simulatore fan-made 13–19/12 pubblicato 20/12, senza sommare campioni sovrapposti. Liste reali Chicago dal database ufficiale Tournament Decks e account ufficiale. TCG Contender/simulatore sono controllo incrociato online/community: utili per trend e tier, meno affidabili dei tornei sanzionati. Preset: BBG/YYB finalisti ufficiali Chicago 40+7; GGR Cer0 #7 reale 40+7 con alternative reali #9/#10 e ricostruzione Chippin dichiarata; altri preset ricostruiti dalle statistiche, non liste di un giocatore. Dettaglio carte/side e utilizzo carta restano snapshot 14–20/12 dichiarati nelle fonti.",
  "sources": [
   {
    "name": "TCG Contender — Cyberpunk Standard Meta",
    "url": "https://tcgcontender.com/cyberpunk/meta/standard",
-   "detail": "Aggiornato 16/12/2026: 1.535 decklist ultimi 30 giorni, 2.076 totali, 54 mazzi. Tier 1: GGR 68,0 (21%), BBG 65,0 (17%), RYY 63,0 (21%), GRR 61,0 (11%), GGY 59,0 (9,8%), BYY/YYB 56,0 (5,8%), RRY 52,0 (2,6%). Score 50% fattori + 30% risultati + 20% matchup; risultati da eventi community online su simulatore fan-run, non sanzionati."
+   "detail": "Aggiornato 17/12/2026, controllo 22/12: 50 mazzi Standard ranked. Tier 1: GGR 69,0 (21%), RYY 64,0 (21%), BBG 64,0 (17%), GRR 61,0 (11%), GGY 60,0 (9,8%). Tier 2: BYY/YYB 58,0 (5,8%), RRY 53,0 (2,6%). Risultati da eventi community online su simulatore fan-run, non sanzionati."
   },
   {
    "name": "cyberpunk-tcg-sim.online — Weekly Meta (fan-made)",
-   "url": "https://cyberpunk-tcg-sim.online/meta/weekly-meta-2026-w50",
-   "detail": "Snapshot 6–12/12/2026 pubblicato 13/12: 53.070 partite Standard, 4.080 giocatori. BBG più giocato 12,2%; GGR share 8,4% e win rate pesato 56,7%; GRR Adam/Padre/V 2,7% e 54,8%. Include casual/private/tournament/Ranked; non è fonte ufficiale."
+   "url": "https://cyberpunk-tcg-sim.online/meta/weekly-meta-2026-w51",
+   "detail": "Snapshot 13–19/12/2026 pubblicato 20/12: 48.438 partite Standard, 3.687 giocatori. BBG più giocato 13,3%; Goro/Jackie/Muamar +5,7 pp a 6,7% con 57,2% pesato; RYY Adam/River/Viktor −2,3 pp a 4,8%. Include casual/private/tournament/Ranked; non è fonte ufficiale."
   },
   {
    "name": "Fixer Stats",
    "url": "https://fixerstats.com/",
-   "detail": "8.729 decklist pubbliche, 508 tornei, 583 archetipi (letto 14/12/2026, include Chicago). Base di liste/share/win rate/vittorie qui sotto: 9 archetipi con dettaglio carte, 5.272 liste (60,4%). Per BBG e Adam/River/Viktor il dettaglio carte resta 13/12, totali aggiornati."
+   "detail": "8.764 decklist pubbliche, 515 tornei, 583 archetipi (letto 22/12/2026, include Chicago; ultimi eventi piccoli 19–20/12). Base di liste/share/win rate/vittorie dei 9 archetipi in app; dettaglio carte/side resta snapshot 13–14/12."
   },
   {
    "name": "Ufficiale Cyberpunk TCG (Instagram/Facebook)",
@@ -58,8 +58,8 @@
    "detail": "Utilizzo carta globale letto 20/12/2026: 126 carte rilevate in liste pubbliche complete su 8.729 liste; main completo, side esatto dove pagina carta recuperata, altrimenti dichiarato non disponibile/minimo."
   }
  ],
- "totalDecklists": 8729,
- "totalTournaments": 508,
+ "totalDecklists": 8764,
+ "totalTournaments": 515,
  "archetypes": [
   {
    "legends": [
@@ -79,7 +79,7 @@
      "color": "blue"
     }
    ],
-   "lists": 1286,
+   "lists": 1290,
    "wins": 67,
    "winRate": 53.6,
    "share": 14.7,
@@ -776,7 +776,7 @@
      "color": "yellow"
     }
    ],
-   "lists": 1145,
+   "lists": 1150,
    "wins": 68,
    "winRate": 53.1,
    "share": 13.1,
@@ -1401,7 +1401,7 @@
      "color": "red"
     }
    ],
-   "lists": 779,
+   "lists": 780,
    "wins": 47,
    "winRate": 56.4,
    "share": 8.9,
@@ -2012,7 +2012,7 @@
      "color": "red"
     }
    ],
-   "lists": 609,
+   "lists": 612,
    "wins": 28,
    "winRate": 52.4,
    "share": 7.0,
@@ -3260,7 +3260,7 @@
      "color": "red"
     }
    ],
-   "lists": 453,
+   "lists": 455,
    "wins": 30,
    "winRate": 54.7,
    "share": 5.2,
@@ -3916,9 +3916,9 @@
      "color": "blue"
     }
    ],
-   "lists": 153,
+   "lists": 155,
    "wins": 6,
-   "winRate": 53.1,
+   "winRate": 53.2,
    "share": 1.8,
    "url": "https://fixerstats.com/archetypes/muamar-reyes+river-ward+v-corporate-exile/",
    "main": [
@@ -4621,10 +4621,10 @@
      "color": "blue"
     }
    ],
-   "lists": 144,
+   "lists": 147,
    "wins": 5,
-   "winRate": 51.6,
-   "share": 1.6,
+   "winRate": 51.3,
+   "share": 1.7,
    "url": "https://fixerstats.com/archetypes/river-ward+rogue-amendiares+v-corporate-exile/",
    "main": [
     {
@@ -5969,27 +5969,27 @@
   "tcgContender": {
    "name": "TCG Contender — Standard",
    "url": "https://tcgcontender.com/cyberpunk/meta/standard",
-   "updated": "2026-12-16",
-   "sample": "1.535 decklist ultimi 30 giorni, 2.076 totali, risultato più recente 13/12/2026; 54 mazzi ranked",
+   "updated": "2026-12-17",
+   "sample": "50 mazzi Standard ranked, aggiornato 17/12/2026 (controllo 22/12: nessuna edizione più recente)",
    "method": "Score = fattori 50% + risultati torneo 30% + matchup 20%. Risultati constructed finora da eventi community online su simulatore fan-run, non tornei sanzionati.",
    "tiers": [
     {
      "code": "GGR",
      "tier": 1,
-     "score": 68.0,
+     "score": 69.0,
+     "share": 21.0
+    },
+    {
+     "code": "RYY",
+     "tier": 1,
+     "score": 64.0,
      "share": 21.0
     },
     {
      "code": "BBG",
      "tier": 1,
-     "score": 65.0,
+     "score": 64.0,
      "share": 17.0
-    },
-    {
-     "code": "RYY",
-     "tier": 1,
-     "score": 63.0,
-     "share": 21.0
     },
     {
      "code": "GRR",
@@ -6000,37 +6000,38 @@
     {
      "code": "GGY",
      "tier": 1,
-     "score": 59.0,
+     "score": 60.0,
      "share": 9.8
     },
     {
      "code": "BYY (YYB)",
-     "tier": 1,
-     "score": 56.0,
+     "tier": 2,
+     "score": 58.0,
      "share": 5.8
     },
     {
      "code": "RRY",
-     "tier": 1,
-     "score": 52.0,
+     "tier": 2,
+     "score": 53.0,
      "share": 2.6
     }
    ]
   },
   "simulator": {
-   "name": "cyberpunk-tcg-sim.online — Weekly meta 6–12 dic",
-   "url": "https://cyberpunk-tcg-sim.online/meta/weekly-meta-2026-w50",
-   "updated": "2026-12-13",
-   "sample": "53.070 partite Standard finite, 4.080 giocatori, 1.132 trii Legends; casual/private/tournament/Ranked (18% Ranked), bot e partite <1 min escluse",
+   "name": "cyberpunk-tcg-sim.online — Weekly meta 13–19 dic",
+   "url": "https://cyberpunk-tcg-sim.online/meta/weekly-meta-2026-w51",
+   "updated": "2026-12-20",
+   "sample": "48.438 partite Standard finite 13–19/12/2026, 3.687 giocatori, 1.054 trii Legends; casual/private/tournament/Ranked (18% Ranked), bot e partite <1 min escluse",
    "method": "Share per partita; win rate pesato con 200 partite virtuali al 50%. Lista = più comune se almeno 5 giocatori, altrimenti carte condivise (ricostruzione dichiarata).",
    "highlights": [
-    "BBG Alt/Hanako/Jackie più giocato: 12,2% dei mazzi",
-    "GGR Jackie Mama/Padre/V: share 8,4% (#2, +1,4 pp), win rate pesato 56,7%",
-    "GRR Adam/Padre/V: share 2,7% (#8, −0,9 pp), win rate pesato 54,8%",
-    "Colori: GBB 15,7% (52,4% WR), RYY 15,3% (48,6%), RGG 15,0% (53,4%), RRG 10,9% (53,2%), YYB 10,5% (49,0%), GGY 5,2% (51,6%)"
+    "BBG Alt/Hanako/Jackie più giocato: 13,3% dei mazzi",
+    "Riser: Goro Takemura Hands Unclean/Jackie Mama/Muamar Reyes +5,7 pp a 6,7% (#11→#3), win rate pesato 57,2%",
+    "Faller: RYY Adam/River/Viktor −2,3 pp a 4,8% (#3→#5), win rate pesato 51,1%",
+    "Colori: GBB 16,0% (52,9% WR), YYB 14,2% (49,7%), YGG 12,0% (53,8%), RGG 11,8% (51,5%), RYY 11,1% (47,6%), RRG 7,6% (50,4%)",
+    "Carta della settimana: Dexter DeShawn: One Last Chance +10,6 pp, ora nel 33% dei mazzi Standard"
    ]
   },
-  "reading": "Convergenza: GGR è Tier 1 su TCG Contender, miglior win rate Fixer Stats tra i grandi archetipi e in crescita con 56,7% pesato nel simulatore. BBG resta il più presente. Divergenza da non sommare: TCG Contender e simulatore misurano gioco online/community, Fixer Stats tornei pubblici e ufficiali Chicago sono l’ancora competitiva; campioni e finestre si sovrappongono in parte."
+  "reading": "Tier 1 Contender ora a cinque: GGR (69), RYY e BBG (64), GRR (61), GGY (60); BYY/YYB (58) e RRY (53) scendono in Tier 2. Fixer Stats conferma BBG più presente (14,7%) e GGR miglior win rate tra i grandi archetipi (56,4%); nessun nuovo grande torneo dopo Chicago. Nel simulatore BBG resta il più giocato (13,3%) e sale Goro/Jackie/Muamar (GGY), mentre RYY cala. Divergenza da non sommare: Contender e simulatore misurano gioco online/community, Fixer Stats tornei pubblici e ufficiali Chicago sono l'ancora competitiva."
  },
  "cardUsage": {
   "source": "Fixer Stats — pagina carte https://fixerstats.com/cards/ e pagine singola carta",
