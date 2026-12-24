@@ -2393,27 +2393,50 @@ function copyText(text, okMsg) {
     navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
   } else fallback();
 }
-function collectionCopyText() {
-  var byCard = {}, unknown = {}, total = 0;
+function collectionCardNumber(cardId) {
+  var id = String(cardId || "");
+  var parts = id.split("_");
+  if (parts.length > 1) {
+    var suffix = parts.slice(1).join("_");
+    var starter = suffix.match(/^sd\d+-(\d+)$/i);
+    if (starter) return String(parseInt(starter[1], 10));
+    return suffix.toUpperCase();
+  }
+  var base = id.split("-").slice(1).join("-");
+  return /^\d+$/.test(base) ? String(parseInt(base, 10)) : base.toUpperCase();
+}
+function collectionCsvText() {
+  var rows = {}, order = [];
   DB.owned.forEach(function (o) {
     var qty = Math.max(0, Math.round(Number(o.quantity) || 0));
     if (!qty) return;
-    total += qty;
     var hit = printById[o.cardId];
-    if (hit) byCard[hit.card.n] = (byCard[hit.card.n] || 0) + qty;
-    else unknown[o.cardId] = (unknown[o.cardId] || 0) + qty;
+    var setName = hit ? (hit.print.sn || hit.print.s || "") : String(o.cardId || "").split("-")[0];
+    var number = collectionCardNumber(o.cardId);
+    var name = hit ? hit.card.name : "Carta non nel catalogo";
+    var key = JSON.stringify([setName, number, name]);
+    if (!rows[key]) {
+      rows[key] = { quantity: 0, setName: setName, number: number, name: name };
+      order.push(key);
+    }
+    rows[key].quantity += qty;
   });
-  var rows = Object.keys(byCard).sort().map(function (n) {
-    return { qty: byCard[n], name: cardByNumber[n] ? cardByNumber[n].name : n, number: n };
-  }).concat(Object.keys(unknown).sort().map(function (id) {
-    return { qty: unknown[id], name: "Carta non nel catalogo", number: id };
-  }));
-  rows.sort(function (a, b) { return a.number.localeCompare(b.number) || a.name.localeCompare(b.name); });
-  return "Collezione Cyberpunk TCG — " + total + " copie, " + rows.length + " carte uniche\n" +
-    rows.map(function (r) { return r.qty + "x " + r.name + " [" + r.number + "]"; }).join("\n");
+  function cell(v) {
+    var s = String(v == null ? "" : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  var lines = ["Quantity,Set,Card number,Name"];
+  order.forEach(function (key) {
+    var r = rows[key];
+    lines.push([r.quantity, r.setName, r.number, r.name].map(cell).join(","));
+  });
+  return lines.join("\n");
+}
+function collectionCopyText() {
+  return collectionCsvText();
 }
 function copyCollection() {
-  copyText(collectionCopyText(), "Collezione copiata: incollala dove vuoi come backup.");
+  copyText(collectionCopyText(), "Collezione copiata in formato CSV.");
 }
 function sanitizeImported(data) {
   if (!data || typeof data !== "object") return null;
@@ -3563,14 +3586,7 @@ function init() {
     });
   });
   document.getElementById("btnCsv").addEventListener("click", function () {
-    var lines = ["codice_stampa,carta,set,rarita,alt_art,finitura,condizione,quantita"];
-    DB.owned.forEach(function (o) {
-      var hit = printById[o.cardId];
-      if (!hit) return;
-      function cell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-      lines.push([o.cardId, hit.card.name, hit.print.sn || hit.print.s, hit.print.r || "", hit.print.a ? "si" : "no", o.finish, o.condition, o.quantity].map(cell).join(","));
-    });
-    downloadText("collezione-cyberpunk-tcg.csv", lines.join("\n"), "text/csv;charset=utf-8");
+    downloadText("collezione-cyberpunk-tcg.csv", collectionCsvText(), "text/csv;charset=utf-8");
     toast("CSV della collezione esportato.");
   });
   document.getElementById("btnUpdateCatalog").addEventListener("click", updateCatalog);
