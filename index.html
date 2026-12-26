@@ -2135,20 +2135,50 @@ function simDecklistText(deck) {
   return out + "\n";
 }
 function parseDecklist(text) {
-  var zone = "main", entries = [], unmatched = [];
-  String(text || "").split(/\r?\n/).forEach(function (rawLine) {
+  var zone = "main", entries = [], unmatched = [], deckName = "";
+  var lines = String(text || "").split(/\r?\n/);
+  function headerZone(rawLine) {
+    var s = rawLine.trim().replace(/^\/\/+\s*/, "").replace(/^#+\s*/, "").trim();
+    var m = s.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]*?)(?:\s*\(\d+\))?\s*:?\s*$/);
+    if (!m) return null;
+    var h = normalize(m[1]);
+    if (h === "legend" || h === "legends") return "legend";
+    if (h === "side" || h === "sideboard" || h === "side board") return "side";
+    if (h === "main" || h === "main deck" || h === "maindeck" || h === "deck" || h === "mazzo") return "main";
+    if (["unit", "units", "unita", "program", "programs", "programma", "programmi",
+         "gear", "gears", "altre", "other", "others"].indexOf(h) >= 0) return "category";
+    return null;
+  }
+  // Titolo semplice in prima riga (formato export): solo se dopo c'è una sezione nota.
+  var firstIdx = lines.findIndex(function (l) { return l.trim(); });
+  var titleIdx = -1;
+  if (firstIdx >= 0) {
+    var first = lines[firstIdx].trim();
+    var hasSection = lines.slice(firstIdx + 1).some(function (l) { return headerZone(l); });
+    if (hasSection && !headerZone(first) && !/^\d/.test(first) && !/^\/\//.test(first)) {
+      deckName = first.replace(/^#+\s*/, "").trim();
+      titleIdx = firstIdx;
+    }
+  }
+  lines.forEach(function (rawLine, idx) {
+    if (idx === titleIdx) return;
     var line = rawLine.trim();
     if (!line) return;
-    var lower = line.toLowerCase();
-    if (/^legends?\b/.test(lower) && !/^\d/.test(line)) { zone = "legend"; return; }
-    if (/^side(board)?\b/.test(lower) && !/^\d/.test(line)) { zone = "side"; return; }
-    if (/^(main|deck|mazzo)\b/.test(lower) && !/^\d/.test(line)) { zone = "main"; return; }
-    if (/^(unità|unita|units?|programmi|programs?|gear|altre|other)\b/.test(lower) && !/^\d/.test(line)) {
+    var hz = headerZone(line);
+    if (hz === "category") {
+      // Sottocategoria: non cambia main/side; dopo le Legend apre il main.
       if (zone === "legend") zone = "main";
       return;
     }
+    if (hz) { zone = hz; return; }
+    if (/^(\/\/|#)/.test(line) || /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]*\(\d+\)\s*:?$/.test(line)) {
+      // Sezione sconosciuta: le sue carte non finiscono nel main, vengono segnalate.
+      zone = "unknown";
+      unmatched.push(line + " (sezione non riconosciuta)");
+      return;
+    }
     var qty = 1, namePart = line, m;
-    if ((m = line.match(/^(\d+)\s*[x×]?\s+(.+)$/))) { qty = parseInt(m[1], 10); namePart = m[2]; }
+    if ((m = line.match(/^(\d+)\s*[x×]?\s*(.+)$/))) { qty = parseInt(m[1], 10); namePart = m[2]; }
     else if ((m = line.match(/^(.+?)\s*[x×]\s*(\d+)$/))) { namePart = m[1]; qty = parseInt(m[2], 10); }
     namePart = namePart.replace(/\s*\([A-Za-z0-9-]+\)\s*$/, "").trim();
     var card = null;
@@ -2166,13 +2196,15 @@ function parseDecklist(text) {
         if (partial.length === 1) card = partial[0];
       }
     }
-    if (!card) { unmatched.push(line); return; }
-    var z = card.type === "Legend" ? "legend" : (zone === "legend" ? "main" : zone);
+    if (!card || zone === "unknown") { unmatched.push(line); return; }
+    var z = zone;
+    if (z === "legend" && card.type !== "Legend") z = "main";
+    else if (z === "main" && card.type === "Legend") z = "legend";
     var existing = entries.filter(function (e) { return e.cardNumber === card.n && e.zone === z; })[0];
     if (existing) existing.quantity += qty;
     else entries.push({ cardNumber: card.n, zone: z, quantity: qty });
   });
-  return { entries: entries, unmatched: unmatched };
+  return { name: deckName, entries: entries, unmatched: unmatched };
 }
 </script>
 <script>
@@ -3461,11 +3493,14 @@ document.addEventListener("click", function (ev) {
     var parsed = parseDecklist(text);
     var statusEl = document.getElementById("importStatus");
     if (!parsed.entries.length) { statusEl.textContent = "Nessuna carta riconosciuta nella decklist. Controlla il formato: una carta per riga, es. «3x Nome carta»."; return; }
-    var iname = document.getElementById("importDeckName").value.trim() || "Deck importato";
+    var iname = document.getElementById("importDeckName").value.trim() || parsed.name || "Deck importato";
     var id2 = { id: uid(), name: iname, notes: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), cards: parsed.entries };
     DB.decks.push(id2); saveDB(); currentDeckId = id2.id; deckAddState = { zone: "main", q: "" };
     renderStats(); renderDecks();
-    toast("Deck importato: " + parsed.entries.reduce(function (s, e) { return s + e.quantity; }, 0) + " carte" +
+    var zoneQty = function (z) { return parsed.entries.filter(function (e) { return e.zone === z; })
+      .reduce(function (s, e) { return s + e.quantity; }, 0); };
+    toast("Deck importato: Legend " + zoneQty("legend") + " · Main " + zoneQty("main") +
+      " · Sideboard " + zoneQty("side") +
       (parsed.unmatched.length ? ". Non riconosciute: " + parsed.unmatched.join("; ") : "."));
   }
   else if (action === "open-deck") { currentDeckId = el.dataset.id; deckAddState = { zone: "main", q: "" }; renderDecks(); window.scrollTo({ top: 0 }); }

@@ -5037,29 +5037,71 @@ function savedDeckCounts(deck) {
     .map(function (e) { return e.cardNumber; });
   var legendsOk = legendCodes.length === 3 && new Set(legendCodes).size === 3 &&
     legendCodes.every(function (n) { return CARDS[n] && CARDS[n].type === "Legend"; });
-  counts.valid = legendsOk && counts.main === 40 && counts.side === 7 && !unknown && !badQty && !overCopies;
+  counts.valid = legendsOk && counts.main === 40 && counts.side >= 0 && counts.side <= 7 && !unknown && !badQty && !overCopies;
   counts.legendsOk = legendsOk;
   return counts;
 }
 function parseDecklist(text) {
-  var legends = [], main = [], zone = "main";
-  text.split("\n").forEach(function (line) {
-    var t = line.trim();
+  var legends = [], main = [], side = [], unmatched = [], deckName = "", zone = "main";
+  var lines = String(text || "").split(/\r?\n/);
+  function norm(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function headerZone(rawLine) {
+    var s = rawLine.trim().replace(/^\/\/+\s*/, "").replace(/^#+\s*/, "").trim();
+    var m = s.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]*?)(?:\s*\(\d+\))?\s*:?\s*$/);
+    if (!m) return null;
+    var h = norm(m[1]);
+    if (h === "legend" || h === "legends") return "legend";
+    if (h === "side" || h === "sideboard" || h === "side board") return "side";
+    if (h === "main" || h === "main deck" || h === "maindeck" || h === "deck" || h === "mazzo") return "main";
+    if (["unit", "units", "unita", "program", "programs", "programma", "programmi",
+         "gear", "gears", "altre", "other", "others"].indexOf(h) >= 0) return "category";
+    return null;
+  }
+  var firstIdx = lines.findIndex(function (l) { return l.trim(); });
+  var titleIdx = -1;
+  if (firstIdx >= 0) {
+    var first = lines[firstIdx].trim();
+    var hasSection = lines.slice(firstIdx + 1).some(function (l) { return headerZone(l); });
+    if (hasSection && !headerZone(first) && !/^\d/.test(first) && !/^\/\//.test(first)) {
+      deckName = first.replace(/^#+\s*/, "").trim();
+      titleIdx = firstIdx;
+    }
+  }
+  function pushEntry(list, n, qty) {
+    var e = list.filter(function (x) { return x.n === n; })[0];
+    if (e) e.qty += qty; else list.push({ n: n, qty: qty });
+  }
+  lines.forEach(function (rawLine, idx) {
+    if (idx === titleIdx) return;
+    var t = rawLine.trim();
     if (!t) return;
-    if (/^legends/i.test(t)) { zone = "legend"; return; }
-    if (/^main/i.test(t)) { zone = "main"; return; }
-    if (/^side/i.test(t)) { zone = "side"; return; }
-    var m = t.match(/^(\d+)\s*x?\s+(.+?)(?:\s*\(([A-Z0-9-]+)\))?$/i);
-    if (!m) return;
-    var qty = +m[1], name = m[2].trim(), code = m[3];
-    var card = code && CARDS[code] ? CARDS[code] :
+    var hz = headerZone(t);
+    if (hz === "category") { if (zone === "legend") zone = "main"; return; }
+    if (hz) { zone = hz; return; }
+    if (/^(\/\/|#)/.test(t) || /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]*\(\d+\)\s*:?$/.test(t)) {
+      zone = "unknown";
+      unmatched.push(t + " (sezione non riconosciuta)");
+      return;
+    }
+    var qty = 1, namePart = t, m;
+    if ((m = t.match(/^(\d+)\s*[x×]?\s*(.+)$/))) { qty = parseInt(m[1], 10); namePart = m[2]; }
+    else if ((m = t.match(/^(.+?)\s*[x×]\s*(\d+)$/))) { namePart = m[1]; qty = parseInt(m[2], 10); }
+    namePart = namePart.replace(/\s*\([A-Za-z0-9-]+\)\s*$/, "").trim();
+    var codeMatch = t.toUpperCase().match(/\b([A-Z]{2,}\d*-\d{3}[A-Z]?)\b/);
+    var card = codeMatch && CARDS[codeMatch[1]] ? CARDS[codeMatch[1]] :
       Object.keys(CARDS).map(function (k) { return CARDS[k]; })
-        .filter(function (c) { return c.name.toLowerCase() === name.toLowerCase(); })[0];
-    if (!card) return;
-    if (zone === "legend" || card.type === "Legend") legends.push(card.n);
-    else if (zone === "main") main.push({ n: card.n, qty: qty });
+        .filter(function (c) { return norm(c.name) === norm(namePart); })[0];
+    if (!card || zone === "unknown") { unmatched.push(t); return; }
+    if (zone === "side") pushEntry(side, card.n, qty);
+    else if (zone === "legend" && card.type === "Legend") { if (legends.indexOf(card.n) < 0) legends.push(card.n); }
+    else if (zone === "main" && card.type === "Legend") { if (legends.indexOf(card.n) < 0) legends.push(card.n); }
+    else pushEntry(main, card.n, qty);
   });
-  return { name: "Mazzo importato", legends: legends.slice(0, 3), main: main, reconstructed: false };
+  return { name: deckName || "Mazzo importato", legends: legends.slice(0, 3),
+           main: main, side: side, unmatched: unmatched, reconstructed: false };
 }
 
 /* ---------- Interfaccia ---------- */
@@ -6902,7 +6944,7 @@ function simDeckGroups() {
     var value = "saved:" + encodeURIComponent(deck.id != null ? String(deck.id) : String(di));
     var option = { value: value, kind: "saved", label: deck.name || "Deck senza nome",
       badge: "Mio deck", valid: counts.valid,
-      detail: counts.valid ? "40+7" :
+      detail: counts.valid ? (counts.side ? "40+" + counts.side : "40 · senza sideboard") :
         "Incompleto · Legend " + counts.legend + "/3 · Main " + counts.main + "/40 · Side " + counts.side + "/7" };
     if (!counts.legendsOk) {
       if (!incomplete) {
@@ -8155,14 +8197,14 @@ function handleAction(act, el) {
       return spec && spec.legends.length === 3 && deckEntryTotal(spec.main) === 40 &&
         (!exactSide || deckEntryTotal(spec.side) === 7);
     }
-    if (!validSpec(you, !importUsed)) {
+    if (!validSpec(you, false)) {
       alert(importUsed
         ? "Decklist incollata non valida: servono 3 Legends e 40 carte main."
-        : "Il tuo mazzo non è valido: servono 3 Legends, 40 carte main e 7 sideboard.");
+        : "Il tuo mazzo non è valido: servono 3 Legends e 40 carte main (sideboard facoltativa nel simulatore).");
       return;
     }
-    if (!validSpec(bot, true)) {
-      alert("Mazzo del bot non valido: servono 3 Legends, 40 carte main e 7 sideboard.");
+    if (!validSpec(bot, false)) {
+      alert("Mazzo del bot non valido: servono 3 Legends e 40 carte main (sideboard facoltativa nel simulatore).");
       return;
     }
     var firstVal = document.getElementById("simFirst").value;
