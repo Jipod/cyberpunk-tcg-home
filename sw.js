@@ -1,15 +1,17 @@
-const CACHE = "cyberpunk-tcg-v66";
+const CACHE = "cyberpunk-tcg-v67";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./prices.json", "./sim-engine.js", "./sim.js", "./training.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  /* Un aggiornamento resta in attesa e si attiva solo
+     quando l'app viene chiusa e riaperta, senza interrompere l'uso. */
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
 });
 
 self.addEventListener("activate", (event) => {
+  /* Non prendere controllo di pagine già aperte. */
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
   );
 });
 

@@ -210,6 +210,16 @@ label.flabel{display:block;font-size:.8rem;color:var(--muted);text-transform:upp
 .issue.okbox{background:rgba(46,230,107,.08);border-color:rgba(46,230,107,.4);color:#b8f5cd}
 .zone-h{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 4px}
 .zone-h h3{margin:0;text-transform:uppercase;font-size:1rem}
+.deck-cat-summary{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 2px}
+.deck-cat-summary span{border:1px solid var(--line);background:#0a0f1e;border-radius:99px;padding:4px 9px;font-size:.8rem;font-weight:750;color:var(--muted);white-space:nowrap}
+.deck-cat-summary b{color:var(--text)}
+.zone-h.deck-cat-h{margin:16px 0 2px;padding-top:10px;border-top:1px solid rgba(35,47,77,.65)}
+.zone-h.deck-cat-h:first-of-type{border-top:0}
+.deck-subcat-h{margin:10px 0 2px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.meta-cat-summary{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.meta-cat-summary span{border:1px solid var(--line);background:#0a0f1e;border-radius:99px;padding:3px 8px;font-size:.76rem;font-weight:750;color:var(--muted);white-space:nowrap}
+.meta-cat-summary b{color:var(--text)}
+.meta-slide h5.deck-subcat-h{margin:9px 0 1px}
 .ramrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ramchip{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#0a0f1e;display:flex;align-items:center;gap:8px;font-weight:600}
 .ramchip.over{border-color:rgba(255,59,87,.7);color:#ffc4cd}
@@ -1265,6 +1275,8 @@ function renderDecks() {
       (legendNames ? '<div class="small muted" style="margin-top:2px">' + esc(legendNames) + "</div>" : "") +
       '<div class="small" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">' +
       "<span>Legends <b>" + a.legendCount + "/3</b></span><span>Main <b>" + a.mainCount + "/40–50</b></span><span>Side <b>" + a.sideCount + "/7</b></span>" +
+      deckCategoryCounts(a).filter(function (g) { return g.key !== "Legend" && (g.key !== "Other" || g.count); })
+        .map(function (g) { return "<span>" + esc(g.label) + " <b>(" + g.count + ")</b></span>"; }).join("") +
       '<span class="legal ' + (a.legal ? "ok" : "bad") + '">' + (a.legal ? "Legale" : "Da sistemare") + "</span>" +
       (a.missingCopies ? '<span style="color:var(--warn)">Mancano ' + a.missingCopies + " copie</span>" : '<span style="color:var(--ok)">Hai tutte le carte</span>') +
       "</div></button>";
@@ -1297,10 +1309,69 @@ function deckEntryRow(deck, e) {
     '<span class="val">' + e.quantity + "</span>" +
     '<button type="button" data-action="deck-inc" data-card="' + esc(e.card.n) + '" data-zone="' + e.zone + '" aria-label="Aggiungi">+</button></span></div>';
 }
-function zoneSection(deck, title, entries, countLabel) {
-  return '<div class="zone-h"><h3>' + esc(title) + '</h3><span class="small muted">' + esc(countLabel) + "</span></div>" +
-    (entries.length ? entries.map(function (e) { return deckEntryRow(deck, e); }).join("")
-      : '<div class="small muted" style="padding:4px 0 8px">Vuota.</div>');
+/* Categorie decklist: ordine fisso Legend, Unità, Programmi, Gear.
+   I conteggi sono copie totali, non carte uniche. Sideboard separata. */
+var DECK_CATEGORIES = [
+  { key: "Legend", label: "Legend" },
+  { key: "Unit", label: "Unità" },
+  { key: "Program", label: "Programmi" },
+  { key: "Gear", label: "Gear" },
+  { key: "Other", label: "Altre" }
+];
+function cardCategoryKey(card) {
+  var t = card && card.type;
+  return (t === "Legend" || t === "Unit" || t === "Program" || t === "Gear") ? t : "Other";
+}
+function categoryLabel(key) {
+  for (var i = 0; i < DECK_CATEGORIES.length; i++)
+    if (DECK_CATEGORIES[i].key === key) return DECK_CATEGORIES[i].label;
+  return "Altre";
+}
+function groupByCategory(items, getCard, getQty) {
+  var groups = {};
+  DECK_CATEGORIES.forEach(function (c) { groups[c.key] = { key: c.key, label: c.label, items: [], count: 0 }; });
+  (items || []).forEach(function (item) {
+    var g = groups[cardCategoryKey(getCard(item))];
+    g.items.push(item);
+    g.count += getQty(item) || 0;
+  });
+  return DECK_CATEGORIES.map(function (c) { return groups[c.key]; });
+}
+function categorySummaryHtml(groups, sideCount, cls) {
+  var chips = groups.filter(function (g) { return g.key !== "Other" || g.count > 0; })
+    .map(function (g) { return "<span>" + esc(g.label) + " <b>(" + g.count + ")</b></span>"; });
+  if (sideCount != null) chips.push("<span>Sideboard <b>(" + sideCount + ")</b></span>");
+  return '<div class="' + (cls || "deck-cat-summary") + '">' + chips.join("") + "</div>";
+}
+function deckCategoryCounts(a) {
+  var mainGroups = groupByCategory(a.main, function (e) { return e.card; }, function (e) { return e.quantity; });
+  return [{ key: "Legend", label: "Legend", items: a.legends, count: a.legendCount }]
+    .concat(mainGroups.filter(function (g) { return g.key !== "Legend"; }));
+}
+function deckCategorizedHtml(deck, a) {
+  var groups = deckCategoryCounts(a);
+  var html = categorySummaryHtml(groups, a.sideCount);
+  groups.forEach(function (g) {
+    if (g.key === "Other" && !g.count) return;
+    html += '<div class="zone-h deck-cat-h" data-deck-category="' + g.key + '" data-count="' + g.count +
+      '"><h3>' + esc(g.label) + " (" + g.count + ")</h3></div>" +
+      (g.items.length ? g.items.map(function (e) { return deckEntryRow(deck, e); }).join("")
+        : '<div class="small muted" style="padding:4px 0 8px">Vuota.</div>');
+  });
+  html += '<div class="zone-h deck-cat-h" data-deck-category="Sideboard" data-count="' + a.sideCount +
+    '"><h3>Sideboard (' + a.sideCount + ")</h3></div>";
+  if (!a.side.length) {
+    html += '<div class="small muted" style="padding:4px 0 8px">Vuota.</div>';
+  } else {
+    groupByCategory(a.side, function (e) { return e.card; }, function (e) { return e.quantity; })
+      .forEach(function (g) {
+        if (!g.count) return;
+        html += '<h4 class="deck-subcat-h" data-side-category="' + g.key + '" data-count="' + g.count + '">' +
+          esc(g.label) + " (" + g.count + ")</h4>" +
+          g.items.map(function (e) { return deckEntryRow(deck, e); }).join("");
+      });
+  }
+  return html;
 }
 
 /* ---------- Test mano iniziale ---------- */
@@ -1508,14 +1579,13 @@ function metaThumbHtml(card, number, isLegend) {
   return '<img class="' + cls + '" src="' + esc(img) + '" alt="" decoding="async" ' +
     'onerror="this.outerHTML=\'<span class=&quot;' + cls + ' meta-thumb-fallback&quot; aria-hidden=&quot;true&quot;>' + label + '</span>\'" />';
 }
-function metaListRowsHtml(entries, missing, isLegend) {
-  var indexed = entries.map(function (e, i) { return { e: e, i: i }; });
-  indexed.sort(function (x, y) {
+function metaRowsFromIndexed(indexed, missing, isLegend) {
+  var sorted = indexed.slice().sort(function (x, y) {
     var cx = cardByNumber[x.e.n] || {}, cy = cardByNumber[y.e.n] || {};
     return (cx.cost == null ? 99 : cx.cost) - (cy.cost == null ? 99 : cy.cost) ||
       String(cx.name || x.e.n).localeCompare(String(cy.name || y.e.n));
   });
-  return indexed.map(function (x) {
+  return sorted.map(function (x) {
     var e = x.e, card = cardByNumber[e.n];
     var miss = missing ? (missing[x.i] || 0) : 0;
     return '<div class="meta-row" data-action="meta-zoom" data-card="' + esc(e.n) + '" data-qty="' + e.qty + '"' +
@@ -1527,6 +1597,36 @@ function metaListRowsHtml(entries, missing, isLegend) {
       '<span class="meta-miss ' + (miss ? "missing" : "complete") + '">' +
       (miss ? "Manca " + miss : "Completa") + "</span></div>";
   }).join("");
+}
+function metaListRowsHtml(entries, missing, isLegend) {
+  return metaRowsFromIndexed(entries.map(function (e, i) { return { e: e, i: i }; }), missing, isLegend);
+}
+function metaCategorizedHtml(legendEntries, variant, miss) {
+  var mainIndexed = (variant.main || []).map(function (e, i) { return { e: e, i: i }; });
+  var mainGroups = groupByCategory(mainIndexed,
+    function (x) { return cardByNumber[x.e.n]; }, function (x) { return x.e.qty; });
+  var groups = [{ key: "Legend", label: "Legend", count: legendEntries.length }]
+    .concat(mainGroups.filter(function (g) { return g.key !== "Legend"; }));
+  var sideTotal = (variant.side || []).reduce(function (t, e) { return t + e.qty; }, 0);
+  var html = categorySummaryHtml(groups, sideTotal, "meta-cat-summary");
+  html += '<h4 data-deck-category="Legend" data-count="' + legendEntries.length + '">Legend (' +
+    legendEntries.length + ")</h4>" + metaListRowsHtml(legendEntries, miss.zones[0], true);
+  mainGroups.forEach(function (g) {
+    if (g.key === "Legend" || !g.count) return;
+    html += '<h4 data-deck-category="' + g.key + '" data-count="' + g.count + '">' +
+      esc(g.label) + " (" + g.count + ")</h4>" + metaRowsFromIndexed(g.items, miss.zones[1], false);
+  });
+  if (sideTotal) {
+    html += '<h4 data-deck-category="Sideboard" data-count="' + sideTotal + '">Sideboard (' + sideTotal + ")</h4>";
+    var sideIndexed = (variant.side || []).map(function (e, i) { return { e: e, i: i }; });
+    groupByCategory(sideIndexed, function (x) { return cardByNumber[x.e.n]; },
+      function (x) { return x.e.qty; }).forEach(function (g) {
+        if (!g.count) return;
+        html += '<h5 class="deck-subcat-h" data-side-category="' + g.key + '" data-count="' + g.count + '">' +
+          esc(g.label) + " (" + g.count + ")</h5>" + metaRowsFromIndexed(g.items, miss.zones[2], false);
+      });
+  }
+  return html;
 }
 /* Zoom carta a pop-up per sezione Meta e Consulente meta.
    Stesso schema dello zoom del simulatore: X grande fissa, tocco ovunque
@@ -1642,9 +1742,7 @@ function openMetaDetail(idx) {
       ' · ' + mainTotal + (sideTotal ? "+" + sideTotal : "") +
       ' · <span class="meta-missing-total">Mancano ' + miss.totalMissing + ' copie</span></h3>' +
       '<p class="meta-why"><b>Perché questa:</b> ' + esc(metaVariantReason(arch, v)) + '</p>' +
-      "<h4>Legend</h4>" + metaListRowsHtml(legendEntries, miss.zones[0], true) +
-      "<h4>Main (" + mainTotal + ")</h4>" + metaListRowsHtml(v.main, miss.zones[1]) +
-      (sideTotal ? "<h4>Side (" + sideTotal + ")</h4>" + metaListRowsHtml(v.side, miss.zones[2]) : "") +
+      metaCategorizedHtml(legendEntries, v, miss) +
       '<div class="meta-actions">' +
       '<button type="button" class="btn primary" data-action="meta-sim" data-idx="' + idx + '" data-variant="' + vi + '">Simulatore</button>' +
       '<button type="button" class="btn cyan" data-action="meta-deck" data-idx="' + idx + '" data-variant="' + vi + '">Crea deck</button>' +
@@ -1965,9 +2063,7 @@ function renderDeckDetail(wrap, deck) {
         "<span>Legends <b>" + a.legendCount + "/3</b></span><span>Main <b>" + a.mainCount + "/40–50</b></span><span>Side <b>" + a.sideCount + "/7</b></span>" +
         '<span class="legal ' + (a.legal ? "ok" : "bad") + '">' + (a.legal ? "Legale" : "Da sistemare") + "</span></div>" +
       ramHtml + issuesHtml +
-      zoneSection(deck, "Legends", a.legends, a.legendCount + "/3") +
-      zoneSection(deck, "Main deck", a.main, a.mainCount + "/40–50") +
-      zoneSection(deck, "Sideboard", a.side, a.sideCount + "/7") +
+      deckCategorizedHtml(deck, a) +
     "</div>" +
     '<div class="panel"><h3>Aggiungi carte</h3>' +
       '<div class="seg" role="group" aria-label="Zona">' +
@@ -2014,9 +2110,19 @@ function decklistText(deck) {
   function lines(entries) {
     return entries.map(function (e) { return e.quantity + "x " + e.card.name + " (" + e.card.n + ")"; }).join("\n");
   }
-  var out = deck.name + "\n\nLegends (" + a.legendCount + ")\n" + lines(a.legends) +
-    "\n\nMain (" + a.mainCount + ")\n" + lines(a.main);
-  if (a.sideCount) out += "\n\nSideboard (" + a.sideCount + ")\n" + lines(a.side);
+  var out = deck.name + "\n\nLegend (" + a.legendCount + ")\n" + lines(a.legends) +
+    "\n\nMain (" + a.mainCount + ")";
+  deckCategoryCounts(a).forEach(function (g) {
+    if (g.key === "Legend" || (g.key === "Other" && !g.count)) return;
+    out += "\n\n" + g.label + " (" + g.count + ")" + (g.items.length ? "\n" + lines(g.items) : "");
+  });
+  if (a.sideCount) {
+    out += "\n\nSideboard (" + a.sideCount + ")";
+    groupByCategory(a.side, function (e) { return e.card; }, function (e) { return e.quantity; })
+      .forEach(function (g) {
+        if (g.count) out += "\n\n" + g.label + " (" + g.count + ")\n" + lines(g.items);
+      });
+  }
   return out + "\n";
 }
 function simDecklistText(deck) {
@@ -2037,6 +2143,10 @@ function parseDecklist(text) {
     if (/^legends?\b/.test(lower) && !/^\d/.test(line)) { zone = "legend"; return; }
     if (/^side(board)?\b/.test(lower) && !/^\d/.test(line)) { zone = "side"; return; }
     if (/^(main|deck|mazzo)\b/.test(lower) && !/^\d/.test(line)) { zone = "main"; return; }
+    if (/^(unità|unita|units?|programmi|programs?|gear|altre|other)\b/.test(lower) && !/^\d/.test(line)) {
+      if (zone === "legend") zone = "main";
+      return;
+    }
     var qty = 1, namePart = line, m;
     if ((m = line.match(/^(\d+)\s*[x×]?\s+(.+)$/))) { qty = parseInt(m[1], 10); namePart = m[2]; }
     else if ((m = line.match(/^(.+?)\s*[x×]\s*(\d+)$/))) { namePart = m[1]; qty = parseInt(m[2], 10); }
@@ -3145,7 +3255,17 @@ function vintedSellerText() {
 }
 
 /* ---------- Navigazione e azioni ---------- */
+var VALID_VIEWS = ["collection", "scan", "decks", "meta", "market", "sim", "data"];
+var LAST_VIEW_KEY = "cyberpunk-tcg-last-view";
+function savedView() {
+  try {
+    var v = localStorage.getItem(LAST_VIEW_KEY);
+    return VALID_VIEWS.indexOf(v) >= 0 ? v : "collection";
+  } catch (e) { return "collection"; }
+}
 function showView(name) {
+  if (VALID_VIEWS.indexOf(name) < 0) name = "collection";
+  try { localStorage.setItem(LAST_VIEW_KEY, name); } catch (e) {}
   if (name !== "scan" && window.__liveActive) stopLiveScanner(true);
   document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("active", v.id === "view-" + name); });
   document.querySelectorAll("nav.bottom button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name || (b.dataset.navGroup === "cards" && (name === "collection" || name === "scan"))); });
@@ -3501,21 +3621,34 @@ function init() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 
   if ("serviceWorker" in navigator) {
-    var hadController = !!navigator.serviceWorker.controller;
-    var swReloaded = false;
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (!hadController || swReloaded) return;
-      swReloaded = true;
-      window.location.reload();
-    });
+    var updateToastShown = false;
+    var notifyUpdateReady = function () {
+      if (updateToastShown || !navigator.serviceWorker.controller) return;
+      updateToastShown = true;
+      toast("Aggiornamento pronto: sarà attivo alla prossima apertura.");
+    };
+    /* Mai ricaricare durante l'uso: index/meta sono network-first e la nuova
+       versione del service worker resta in attesa fino alla prossima apertura. */
+    /* Nessun listener che ricarichi su controllerchange: il toast parte solo
+       quando un aggiornamento risulta in attesa durante questa sessione. */
     navigator.serviceWorker.register("sw.js").then(function (reg) {
-      if (reg && reg.update) reg.update().catch(function () {});
+      if (!reg) return;
+      if (reg.waiting) notifyUpdateReady();
+      reg.addEventListener("updatefound", function () {
+        var installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener("statechange", function () {
+          if (installing.state === "installed") notifyUpdateReady();
+        });
+      });
+      if (reg.update) reg.update().catch(function () {});
     }).catch(function () {});
   }
   fillFilterOptions();
   renderAll();
   loadMeta();
   loadPrices();
+  showView(savedView());
   updateCartBadge();
   updateOfflineStatus();
   initCloud();
