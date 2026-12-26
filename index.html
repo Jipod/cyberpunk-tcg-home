@@ -1435,6 +1435,7 @@ function renderMeta() {
   archs.sort(function (x, y) { return key(y) - key(x); });
   var sorts = [["score", "Consigliati"], ["winrate", "Win rate"], ["share", "Presenza"], ["wins", "Vittorie tornei"]];
   var html = '<div class="panel meta-compact"><div class="meta-compact-head"><h2>Meta — migliori mazzi</h2>' +
+    '<p class="muted" style="margin:0">Snapshot ' + esc(String(META.generated || "").split("-").reverse().join("/")) + ' · 3 liste reali + conglomerato</p>' +
     '<div class="meta-sort" role="group" aria-label="Ordina mazzi meta">' + sorts.map(function (o) {
       return '<button type="button" class="btn' + (metaSort === o[0] ? " primary" : "") +
         '" data-action="meta-sort" data-value="' + o[0] + '">' + o[1] + "</button>";
@@ -1597,6 +1598,7 @@ document.addEventListener("keydown", function (ev) {
 });
 
 function metaVariantLabel(v, vi) {
+  if (v.label) return (vi === 0 ? "★ " : "") + v.label;
   var title = String(v.title || "");
   var place = title.match(/#(\d+)/i) || title.match(/Chicago\s+(\d+)°/i);
   if (place) return (vi === 0 ? "★ " : "") + "#" + place[1] + " Chicago";
@@ -1604,6 +1606,7 @@ function metaVariantLabel(v, vi) {
   return vi === 0 ? "★ Rappresentativa" : "Alternativa " + vi;
 }
 function metaVariantReason(arch, v) {
+  if (v.why) return v.why;
   var title = String(v.title || ""), criterion = String(v.criterion || "");
   var place = title.match(/#(\d+)/i) || title.match(/Chicago\s+(\d+)°/i);
   if (v.kind === "official" || v.kind === "real") {

@@ -1,11 +1,11 @@
 {
- "generated": "2026-12-22",
- "note": "Snapshot aggiornato 22/12/2026: base liste/share/win rate Fixer Stats letto 22/12/2026 (8.764 liste, 515 tornei, 583 archetipi, include Chicago; +35 liste e +7 tornei dallo snapshot 20/12, nessun nuovo grande evento). Tier TCG Contender aggiornati 17/12/2026 (50 mazzi ranked) e weekly meta simulatore fan-made 13–19/12 pubblicato 20/12, senza sommare campioni sovrapposti. Liste reali Chicago dal database ufficiale Tournament Decks e account ufficiale. TCG Contender/simulatore sono controllo incrociato online/community: utili per trend e tier, meno affidabili dei tornei sanzionati. Preset: BBG/YYB finalisti ufficiali Chicago 40+7; GGR Cer0 #7 reale 40+7 con alternative reali #9/#10 e ricostruzione Chippin dichiarata; altri preset ricostruiti dalle statistiche, non liste di un giocatore. Dettaglio carte/side e utilizzo carta restano snapshot 14–20/12 dichiarati nelle fonti.",
+ "generated": "2026-12-26",
+ "note": "Snapshot aggiornato 26/12/2026: per ognuno dei 9 archetipi, 3 migliori liste reali complete 40+7 pesate per dimensione/livello torneo, piazzamento e record, più 1 conglomerato costruito da Muse da carte più giocate/copie medie (dichiarato, non lista di un giocatore). Ultimo torneo con liste complete su Fixer Stats: 20/12/2026; nessun nuovo grande evento dopo Chicago. Base share/win rate Fixer Stats letta 22/12/2026 (8.764 liste, 515 tornei, 583 archetipi). Tier TCG Contender edizione 17/12/2026 controllata 26/12: Tier 1 GGR 69, RYY 64, BBG 63, GRR 61, GGY 59. Meta polacco TCGX.pl 26/12/2026 (85 liste Top 8, 16 tornei, campione piccolo) riportato separato. Fonti, date e campioni separati, mai sommati; online/community non è prova sanzionata.",
  "sources": [
   {
    "name": "TCG Contender — Cyberpunk Standard Meta",
    "url": "https://tcgcontender.com/cyberpunk/meta/standard",
-   "detail": "Aggiornato 17/12/2026, controllo 22/12: 50 mazzi Standard ranked. Tier 1: GGR 69,0 (21%), RYY 64,0 (21%), BBG 64,0 (17%), GRR 61,0 (11%), GGY 60,0 (9,8%). Tier 2: BYY/YYB 58,0 (5,8%), RRY 53,0 (2,6%). Risultati da eventi community online su simulatore fan-run, non sanzionati."
+   "detail": "Aggiornato 17/12/2026, controllo 26/12: 50 mazzi Standard ranked. Tier 1: GGR 69,0 (21%), RYY 64,0 (21%), BBG 63,0 (17%), GRR 61,0 (11%), GGY 59,0 (9,8%). Tier 2: BYY/YYB 58,0 (5,8%), RRY 53,0 (2,6%). Community online, non sanzionato."
   },
   {
    "name": "cyberpunk-tcg-sim.online — Weekly Meta (fan-made)",
@@ -13,9 +13,19 @@
    "detail": "Snapshot 13–19/12/2026 pubblicato 20/12: 48.438 partite Standard, 3.687 giocatori. BBG più giocato 13,3%; Goro/Jackie/Muamar +5,7 pp a 6,7% con 57,2% pesato; RYY Adam/River/Viktor −2,3 pp a 4,8%. Include casual/private/tournament/Ranked; non è fonte ufficiale."
   },
   {
+   "name": "TCGX.pl — meta Polonia",
+   "url": "https://tcgx.pl/en/cp/meta/poland",
+   "detail": "Aggiornato 26/12/2026 08:08: 85 liste Top 8, 16 tornei, 25 archetipi (campione piccolo, solo Top 8). Adam/River/Viktor 17,6% (15 liste, WR 52,8%), BBG 15,3% (13, 55,8%), Adam/Saburo/V 12,9% (11, 48,3%), GGR 12,9% (11, 53,2%), Adam/Padre/V 7,1% (6, 52,5%)."
+  },
+  {
+   "name": "Night City Tracker / Choom.gg — liste reali",
+   "url": "https://nightcitytracker.com/",
+   "detail": "Liste reali 40+7 verificate carta per carta il 26/12/2026 sulle pagine lista (dati Melee), incrociate con database ufficiale Tournament Decks e Fixer Stats dove disponibili. Chicago Main: 1.716 giocatori (NCT) vs 1.715 iscritti/1.712 liste (Fixer)."
+  },
+  {
    "name": "Fixer Stats",
    "url": "https://fixerstats.com/",
-   "detail": "8.764 decklist pubbliche, 515 tornei, 583 archetipi (letto 22/12/2026, include Chicago; ultimi eventi piccoli 19–20/12). Base di liste/share/win rate/vittorie dei 9 archetipi in app; dettaglio carte/side resta snapshot 13–14/12."
+   "detail": "8.764 decklist pubbliche, 515 tornei, 583 archetipi (letto 22/12/2026, include Chicago; ultimo torneo con liste complete 20/12/2026, nessun nuovo grande evento dopo Chicago). Base share/win rate e inclusioni per conglomerati."
   },
   {
    "name": "Ufficiale Cyberpunk TCG (Instagram/Facebook)",
@@ -400,359 +410,415 @@
    },
    "variants": [
     {
-     "kind": "official",
-     "title": "Più rappresentativa — lista ufficiale Chicago 1°",
-     "criterion": "Lista reale di Ryan Miles (EOR Chicago 11-13 dic 2026), pubblicata dall'account ufficiale Cyberpunk TCG il 14/12/2026.",
+     "kind": "real",
+     "label": "1° risultato · #1 Chicago Main",
+     "title": "1° miglior risultato — Ryan Miles, #1 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Ryan Miles, #1 a Chicago Main (1716 giocatori, 13-1-1).",
+     "criterion": "Lista reale 40+7 di Ryan Miles, #1 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 13-1-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66986/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Ryan Miles",
+     "placement": 1,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "13-1-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66986/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-139",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-133",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-137",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-135",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 98
-      },
-      {
        "n": "MS01-115",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-131",
-       "qty": 1,
-       "pct": 96
-      },
-      {
-       "n": "MS01-138",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-118",
-       "qty": 3,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-132",
-       "qty": 3,
-       "pct": 79.3
-      },
-      {
-       "n": "MS01-103",
-       "qty": 2,
-       "pct": 76.6
+       "qty": 3
       },
       {
        "n": "MS01-091",
-       "qty": 2,
-       "pct": 64.5
+       "qty": 2
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-118",
+       "qty": 3
       },
       {
        "n": "MS01-094",
-       "qty": 1,
-       "pct": 50.0
+       "qty": 1
       },
       {
        "n": "MS01-129",
-       "qty": 1,
-       "pct": null
+       "qty": 1
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-139",
+       "qty": 3
+      },
+      {
+       "n": "MS01-103",
+       "qty": 2
+      },
+      {
+       "n": "MS01-137",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 1
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-135",
+       "qty": 3
+      },
+      {
+       "n": "MS01-133",
+       "qty": 3
+      },
+      {
+       "n": "MS01-138",
+       "qty": 3
       }
      ],
      "side": [
       {
        "n": "MS01-094",
-       "qty": 1,
-       "pct": 56.8
-      },
-      {
-       "n": "MS01-100",
-       "qty": 1,
-       "pct": 45.5
-      },
-      {
-       "n": "MS01-091",
-       "qty": 1,
-       "pct": 39.2
-      },
-      {
-       "n": "MS01-122",
-       "qty": 1,
-       "pct": 21.9
+       "qty": 1
       },
       {
        "n": "MS01-111",
-       "qty": 2,
-       "pct": null
+       "qty": 2
       },
       {
-       "n": "MS01-104",
-       "qty": 1,
-       "pct": null
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa statistica",
-     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
-     "main": [
-      {
-       "n": "MS01-133",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-139",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-135",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-137",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-115",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-131",
-       "qty": 2,
-       "pct": 96
-      },
-      {
-       "n": "MS01-138",
-       "qty": 2,
-       "pct": 95
-      },
-      {
-       "n": "MS01-118",
-       "qty": 2,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-132",
-       "qty": 2,
-       "pct": 79.3
-      },
-      {
-       "n": "MS01-117",
-       "qty": 2,
-       "pct": 79.1
-      },
-      {
-       "n": "MS01-103",
-       "qty": 2,
-       "pct": 76.6
+       "n": "MS01-122",
+       "qty": 1
       },
       {
        "n": "MS01-091",
-       "qty": 1,
-       "pct": 64.5
-      },
-      {
-       "n": "MS01-094",
-       "qty": 1,
-       "pct": 50.0
-      },
-      {
-       "n": "MS01-123",
-       "qty": 1,
-       "pct": 47.6
+       "qty": 1
       },
       {
        "n": "MS01-100",
-       "qty": 1,
-       "pct": 45.5
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-094",
-       "qty": 1,
-       "pct": 56.8
+       "qty": 1
       },
       {
-       "n": "MS01-120",
-       "qty": 1,
-       "pct": 56.0
-      },
-      {
-       "n": "MS01-123",
-       "qty": 1,
-       "pct": 40.2
-      },
-      {
-       "n": "MS01-091",
-       "qty": 1,
-       "pct": 39.2
-      },
-      {
-       "n": "MS01-122",
-       "qty": 2,
-       "pct": 21.9
-      },
-      {
-       "n": "MS01-103",
-       "qty": 1,
-       "pct": 19.9
+       "n": "MS01-104",
+       "qty": 1
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa tech dalla lista ufficiale",
-     "criterion": "Ricostruita: parte dalla lista ufficiale e scambia gli slot flessibili con carte tech a inclusione media (10–80%) nelle liste pubbliche.",
+     "kind": "real",
+     "label": "2° risultato · #3 Chicago Main",
+     "title": "2° miglior risultato — Jan Moy, #3 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Jan Moy, #3 a Chicago Main (1716 giocatori, 12-1-0).",
+     "criterion": "Lista reale 40+7 di Jan Moy, #3 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 12-1-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66528/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Jan Moy",
+     "placement": 3,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "12-1-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66528/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-139",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-133",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-137",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-135",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 98
-      },
-      {
        "n": "MS01-115",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
+      },
+      {
+       "n": "MS01-091",
+       "qty": 2
       },
       {
        "n": "MS01-086",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-131",
-       "qty": 1,
-       "pct": 96
-      },
-      {
-       "n": "MS01-138",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-118",
-       "qty": 3,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-132",
-       "qty": 3,
-       "pct": 79.3
+       "qty": 3
       },
       {
        "n": "MS01-117",
-       "qty": 2,
-       "pct": 79.1
+       "qty": 1
+      },
+      {
+       "n": "MS01-118",
+       "qty": 3
       },
       {
        "n": "MS01-094",
-       "qty": 2,
-       "pct": 50.0
+       "qty": 2
       },
       {
-       "n": "MS01-123",
-       "qty": 2,
-       "pct": 47.6
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-139",
+       "qty": 3
+      },
+      {
+       "n": "MS01-103",
+       "qty": 1
+      },
+      {
+       "n": "MS01-137",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-135",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 1
+      },
+      {
+       "n": "MS01-133",
+       "qty": 3
+      },
+      {
+       "n": "MS01-138",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-091",
-       "qty": 1,
-       "pct": 39.2
-      },
-      {
-       "n": "MS01-122",
-       "qty": 2,
-       "pct": 21.9
+       "n": "MS01-128",
+       "qty": 1
       },
       {
        "n": "MS01-103",
-       "qty": 2,
-       "pct": 19.9
+       "qty": 1
       },
       {
+       "n": "MS01-131",
+       "qty": 1
+      },
+      {
+       "n": "MS01-111",
+       "qty": 1
+      },
+      {
+       "n": "MS01-091",
+       "qty": 1
+      },
+      {
+       "n": "MS01-100",
+       "qty": 1
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "3° risultato · #6 Chicago Main",
+     "title": "3° miglior risultato — Tyguy, #6 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Tyguy, #6 a Chicago Main (1716 giocatori, 10-1-2).",
+     "criterion": "Lista reale 40+7 di Tyguy, #6 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 10-1-2). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67130/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Tyguy",
+     "placement": 6,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "10-1-2",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67130/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-115",
+       "qty": 3
+      },
+      {
+       "n": "MS01-091",
+       "qty": 2
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-118",
+       "qty": 3
+      },
+      {
+       "n": "MS01-094",
+       "qty": 2
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-139",
+       "qty": 3
+      },
+      {
+       "n": "MS01-103",
+       "qty": 2
+      },
+      {
+       "n": "MS01-137",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 1
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-135",
+       "qty": 3
+      },
+      {
+       "n": "MS01-133",
+       "qty": 3
+      },
+      {
+       "n": "MS01-138",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
        "n": "MS01-128",
-       "qty": 1,
-       "pct": 17.1
+       "qty": 1
+      },
+      {
+       "n": "MS01-131",
+       "qty": 1
+      },
+      {
+       "n": "MS01-111",
+       "qty": 2
+      },
+      {
+       "n": "MS01-091",
+       "qty": 1
       },
       {
        "n": "MS01-117",
-       "qty": 1,
-       "pct": 13.6
+       "qty": 1
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (1290 liste archetipo) incrociate con le 3 liste reali sopra. Core blu completo a 3 copie (tutti 95-100% di inclusione e 9/9 copie nelle 3 liste reali): rimozione/bottom-deck, pesca e Pepe. Flex ridotti a Valentino/Riot/Take Control x2 e 1 Chrome Reverie per non appesantire la curva; niente Placide main (lento, 47,6%) ma 1 in side. Side con Delamain visto nelle liste top, Kusanagi/Placide anti-board e Mox per la race.",
+     "main": [
+      {
+       "n": "MS01-133",
+       "qty": 3
+      },
+      {
+       "n": "MS01-139",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-135",
+       "qty": 3
+      },
+      {
+       "n": "MS01-137",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-115",
+       "qty": 3
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-118",
+       "qty": 3
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-138",
+       "qty": 3
+      },
+      {
+       "n": "MS01-091",
+       "qty": 2
+      },
+      {
+       "n": "MS01-094",
+       "qty": 2
+      },
+      {
+       "n": "MS01-103",
+       "qty": 2
+      },
+      {
+       "n": "MS01-131",
+       "qty": 1
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-094",
+       "qty": 1
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
+      },
+      {
+       "n": "MS01-123",
+       "qty": 1
+      },
+      {
+       "n": "MS01-091",
+       "qty": 1
+      },
+      {
+       "n": "MS01-122",
+       "qty": 2
+      },
+      {
+       "n": "MS01-111",
+       "qty": 1
       }
      ]
     }
@@ -1015,478 +1081,411 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Rappresentativa — JaykeCR #32 Chicago (reale 40+7)",
-     "criterion": "Lista reale 40+7 di JaykeCR, #32 Day 2 EOR Chicago Main Event (11-13 dic 2026, 9-2-0), dal database ufficiale Tournament Decks: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/6d42bf69-9be2-44eb-a8dc-2c4b27cea220 Scelta come rappresentativa al posto della media statistica da 44 carte: Augmented Negotiators e MaxTac Suppression Team main, Detonate main, niente Dexter DeShawn/Sketchy Ripper/6th Street Recruits.",
+     "kind": "real",
+     "label": "1° risultato · #32 Chicago Main",
+     "title": "1° miglior risultato — JaykeCR, #32 Chicago Main (1716 giocatori)",
+     "why": "lista reale di JaykeCR, #32 a Chicago Main (1716 giocatori, 9-2-0).",
+     "criterion": "Lista reale 40+7 di JaykeCR, #32 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 9-2-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66164/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "JaykeCR",
+     "placement": 32,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "9-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66164/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
        "n": "MS01-053",
-       "qty": 3,
-       "pct": 88.7
+       "qty": 3
       },
       {
        "n": "MS01-043",
-       "qty": 2,
-       "pct": 19.9
+       "qty": 2
       },
       {
        "n": "MS01-014",
-       "qty": 3,
-       "pct": 91
+       "qty": 3
       },
       {
        "n": "MS01-050",
-       "qty": 2,
-       "pct": 50.8
+       "qty": 2
       },
       {
        "n": "MS01-052",
-       "qty": 2,
-       "pct": 8.1
+       "qty": 2
       },
       {
        "n": "MS01-011",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
        "n": "MS01-062",
-       "qty": 2,
-       "pct": 95
+       "qty": 2
       },
       {
        "n": "MS01-025",
-       "qty": 3,
-       "pct": 100
+       "qty": 3
       },
       {
        "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
+       "qty": 3
       },
       {
        "n": "MS01-023",
-       "qty": 1,
-       "pct": 43.9
+       "qty": 1
       },
       {
        "n": "MS01-026",
-       "qty": 2,
-       "pct": 99
+       "qty": 2
       },
       {
        "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
+       "qty": 3
       },
       {
        "n": "MS01-031",
-       "qty": 2,
-       "pct": 68.6
+       "qty": 2
       },
       {
        "n": "MS01-069",
-       "qty": 3,
-       "pct": 20.3
+       "qty": 3
       },
       {
        "n": "MS01-068",
-       "qty": 3,
-       "pct": 7.8
+       "qty": 3
       },
       {
        "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
+       "qty": 3
       }
      ],
      "side": [
       {
        "n": "MS01-051",
-       "qty": 1,
-       "pct": 23.1
+       "qty": 1
       },
       {
        "n": "MS01-050",
-       "qty": 1,
-       "pct": 50.8
+       "qty": 1
       },
       {
        "n": "MS01-016",
-       "qty": 3,
-       "pct": 74.5
+       "qty": 3
       },
       {
        "n": "MS01-047",
-       "qty": 2,
-       "pct": 49.5
+       "qty": 2
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Media statistica tagliata a 40 — ricostruita",
-     "criterion": "Carte più incluse nelle 1145 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "2° risultato · #34 Chicago Main",
+     "title": "2° miglior risultato — X0TCG, #34 Chicago Main (1716 giocatori)",
+     "why": "lista reale di X0TCG, #34 a Chicago Main (1716 giocatori, 9-2-0).",
+     "criterion": "Lista reale 40+7 di X0TCG, #34 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 9-2-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66992/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "X0TCG",
+     "placement": 34,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "9-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66992/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 91
-      },
-      {
        "n": "MS01-053",
-       "qty": 2,
-       "pct": 88.7
-      },
-      {
-       "n": "MS01-060",
-       "qty": 1,
-       "pct": 82.3
-      },
-      {
-       "n": "MS01-052",
-       "qty": 2,
-       "pct": 67.2
-      },
-      {
-       "n": "MS01-054",
-       "qty": 2,
-       "pct": 66.6
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 63.1
+       "qty": 2
       },
       {
        "n": "SD01-002",
-       "qty": 1,
-       "pct": 62.4
+       "qty": 2
       },
       {
        "n": "MS01-006",
-       "qty": 1,
-       "pct": 47.5
+       "qty": 1
+      },
+      {
+       "n": "MS01-014",
+       "qty": 2
+      },
+      {
+       "n": "MS01-051",
+       "qty": 1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-016",
+       "qty": 1
+      },
+      {
+       "n": "MS01-047",
+       "qty": 1
+      },
+      {
+       "n": "MS01-011",
+       "qty": 2
+      },
+      {
+       "n": "MS01-062",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
       },
       {
        "n": "MS01-023",
-       "qty": 1,
-       "pct": 43.9
+       "qty": 2
       },
       {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 42.1
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-016",
-       "qty": 2,
-       "pct": 74.5
-      },
-      {
        "n": "MS01-031",
-       "qty": 2,
-       "pct": 68.6
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 50.8
-      },
-      {
-       "n": "MS01-047",
-       "qty": 2,
-       "pct": 49.5
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
-     "main": [
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 91
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 88.7
-      },
-      {
-       "n": "MS01-060",
-       "qty": 1,
-       "pct": 82.3
-      },
-      {
-       "n": "MS01-052",
-       "qty": 2,
-       "pct": 67.2
-      },
-      {
-       "n": "MS01-054",
-       "qty": 2,
-       "pct": 66.6
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 63.1
-      },
-      {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 62.4
-      },
-      {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 39.0
-      },
-      {
-       "n": "MS01-051",
-       "qty": 1,
-       "pct": 30.2
-      },
-      {
-       "n": "MS01-016",
-       "qty": 1,
-       "pct": 26.8
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-047",
-       "qty": 2,
-       "pct": 49.5
-      },
-      {
-       "n": "MS01-051",
-       "qty": 1,
-       "pct": 23.1
-      },
-      {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 20.3
-      },
-      {
-       "n": "MS01-052",
-       "qty": 1,
-       "pct": 8.1
-      },
-      {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 7.7
-      },
-      {
-       "n": "MS01-034",
-       "qty": 1,
-       "pct": 7.7
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
-     "main": [
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 91
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 88.7
-      },
-      {
-       "n": "MS01-060",
-       "qty": 1,
-       "pct": 82.3
-      },
-      {
-       "n": "MS01-052",
-       "qty": 2,
-       "pct": 67.2
-      },
-      {
-       "n": "MS01-054",
-       "qty": 2,
-       "pct": 66.6
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 63.1
-      },
-      {
-       "n": "SD01-002",
-       "qty": 2,
-       "pct": 62.4
+       "qty": 1
       },
       {
        "n": "MS01-006",
-       "qty": 2,
-       "pct": 47.5
+       "qty": 1
+      },
+      {
+       "n": "MS01-051",
+       "qty": 1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
+       "n": "MS01-016",
+       "qty": 2
+      },
+      {
+       "n": "MS01-047",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "3° risultato · #45 Chicago Main",
+     "title": "3° miglior risultato — DiabeticDaddy, #45 Chicago Main (1716 giocatori)",
+     "why": "lista reale di DiabeticDaddy, #45 a Chicago Main (1716 giocatori, 7-0-4).",
+     "criterion": "Lista reale 40+7 di DiabeticDaddy, #45 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 7-0-4). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67014/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "DiabeticDaddy",
+     "placement": 45,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "7-0-4",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67014/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-053",
+       "qty": 3
+      },
+      {
+       "n": "MS01-054",
+       "qty": 3
+      },
+      {
+       "n": "MS01-006",
+       "qty": 1
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-052",
+       "qty": 3
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-068",
+       "qty": 2
+      },
+      {
+       "n": "MS01-006",
+       "qty": 1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-016",
+       "qty": 2
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (1150 liste archetipo) incrociate con le 3 liste reali sopra. Motore Gear completo e corpi economici (Bombus/Meredith) per equipaggiare presto; Detonate x2 main come nelle liste Chicago migliori, Safety/Live x2 per non saturare di Program costosi. Flex: Rockerboy/MaxTac x2, Radioport e Gorilla x1. Side Royce/Detonate/Ripperdoc secondo inclusioni side più alte.",
+     "main": [
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-053",
+       "qty": 3
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-069",
+       "qty": 2
+      },
+      {
+       "n": "MS01-068",
+       "qty": 2
+      },
+      {
+       "n": "MS01-052",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-023",
+       "qty": 1
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
+      },
+      {
+       "n": "MS01-054",
+       "qty": 2
       }
      ],
      "side": [
       {
        "n": "MS01-016",
-       "qty": 2,
-       "pct": 74.5
+       "qty": 2
       },
       {
        "n": "MS01-031",
-       "qty": 1,
-       "pct": 68.6
+       "qty": 1
       },
       {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 20.3
+       "n": "MS01-050",
+       "qty": 1
       },
       {
-       "n": "MS01-052",
-       "qty": 1,
-       "pct": 8.1
+       "n": "MS01-047",
+       "qty": 2
       },
       {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 7.7
-      },
-      {
-       "n": "MS01-034",
-       "qty": 1,
-       "pct": 7.7
+       "n": "MS01-051",
+       "qty": 1
       }
      ]
     }
@@ -1747,15 +1746,24 @@
    "variants": [
     {
      "kind": "real",
-     "title": "Più rappresentativa — lista reale Top 16 Chicago #7 (Cer0)",
-     "criterion": "Lista reale 40+7 di Cer0, #7 all'EOR Chicago (11-13 dic 2026), confermata il 16/12/2026 nel database ufficiale Tournament Decks su cyberpunktcg.com: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/23645e52-015d-438d-855f-5c879b407688 (recap WeirdCo 15/12/2026). Coincide con la lista integrata via Choom.gg/Melee, nessuna differenza.",
+     "label": "1° risultato · #7 Chicago Main",
+     "title": "1° miglior risultato — Cer0, #7 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Cer0, #7 a Chicago Main (1716 giocatori, 10-2-1).",
+     "criterion": "Lista reale 40+7 di Cer0, #7 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 10-2-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66647/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Cer0",
+     "placement": 7,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "10-2-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66647/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-102",
-       "qty": 3
+       "n": "MS01-076",
+       "qty": 2
       },
       {
-       "n": "MS01-095",
+       "n": "MS01-082",
        "qty": 3
       },
       {
@@ -1763,31 +1771,11 @@
        "qty": 3
       },
       {
-       "n": "MS01-076",
-       "qty": 2
-      },
-      {
-       "n": "MS01-080",
-       "qty": 3
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3
-      },
-      {
-       "n": "MS01-082",
-       "qty": 3
-      },
-      {
-       "n": "MS01-093",
-       "qty": 3
-      },
-      {
        "n": "MS01-086",
        "qty": 3
       },
       {
-       "n": "MS01-105",
+       "n": "MS01-080",
        "qty": 3
       },
       {
@@ -1795,7 +1783,7 @@
        "qty": 2
       },
       {
-       "n": "MS01-100",
+       "n": "MS01-025",
        "qty": 3
       },
       {
@@ -1803,19 +1791,35 @@
        "qty": 1
       },
       {
-       "n": "MS01-098",
+       "n": "MS01-095",
+       "qty": 3
+      },
+      {
+       "n": "MS01-093",
        "qty": 3
       },
       {
        "n": "MS01-101",
        "qty": 2
+      },
+      {
+       "n": "MS01-102",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 3
+      },
+      {
+       "n": "MS01-105",
+       "qty": 3
+      },
+      {
+       "n": "MS01-098",
+       "qty": 3
       }
      ],
      "side": [
-      {
-       "n": "MS01-087",
-       "qty": 2
-      },
       {
        "n": "MS01-031",
        "qty": 2
@@ -1825,6 +1829,10 @@
        "qty": 1
       },
       {
+       "n": "MS01-087",
+       "qty": 2
+      },
+      {
        "n": "MS01-016",
        "qty": 2
       }
@@ -1832,19 +1840,44 @@
     },
     {
      "kind": "real",
-     "title": "Alternativa reale — Top 16 Chicago #9 (OrionxHybrid)",
-     "criterion": "Lista reale 40+7 di OrionxHybrid, #9 all'EOR Chicago (11-13 dic 2026), confermata il 16/12/2026 nel database ufficiale Tournament Decks su cyberpunktcg.com: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/48080a77-ccdc-4d8e-9703-233f19c48152 (recap WeirdCo 15/12/2026). Coincide con la lista integrata via Choom.gg/Melee, nessuna differenza.",
+     "label": "2° risultato · #9 Chicago Main",
+     "title": "2° miglior risultato — OrionxHybrid, #9 Chicago Main (1716 giocatori)",
+     "why": "lista reale di OrionxHybrid, #9 a Chicago Main (1716 giocatori, 10-1-1).",
+     "criterion": "Lista reale 40+7 di OrionxHybrid, #9 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 10-1-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67648/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "OrionxHybrid",
+     "placement": 9,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "10-1-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67648/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-102",
+       "n": "MS01-076",
        "qty": 2
       },
       {
-       "n": "MS01-101",
+       "n": "MS01-082",
        "qty": 3
       },
       {
-       "n": "MS01-095",
+       "n": "MS01-014",
+       "qty": 2
+      },
+      {
+       "n": "MS01-086",
+       "qty": 2
+      },
+      {
+       "n": "MS01-080",
+       "qty": 3
+      },
+      {
+       "n": "MS01-011",
+       "qty": 2
+      },
+      {
+       "n": "MS01-025",
        "qty": 3
       },
       {
@@ -1852,23 +1885,11 @@
        "qty": 2
       },
       {
-       "n": "MS01-014",
+       "n": "MS01-026",
        "qty": 2
       },
       {
-       "n": "MS01-076",
-       "qty": 2
-      },
-      {
-       "n": "MS01-080",
-       "qty": 3
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3
-      },
-      {
-       "n": "MS01-082",
+       "n": "MS01-095",
        "qty": 3
       },
       {
@@ -1876,15 +1897,11 @@
        "qty": 3
       },
       {
-       "n": "MS01-086",
-       "qty": 2
+       "n": "MS01-101",
+       "qty": 3
       },
       {
-       "n": "MS01-105",
-       "qty": 2
-      },
-      {
-       "n": "MS01-011",
+       "n": "MS01-102",
        "qty": 2
       },
       {
@@ -1892,21 +1909,21 @@
        "qty": 3
       },
       {
-       "n": "MS01-098",
-       "qty": 3
+       "n": "MS01-105",
+       "qty": 2
       },
       {
-       "n": "MS01-026",
-       "qty": 2
+       "n": "MS01-098",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-087",
+       "n": "MS01-031",
        "qty": 2
       },
       {
-       "n": "MS01-031",
+       "n": "MS01-087",
        "qty": 2
       },
       {
@@ -1917,35 +1934,20 @@
     },
     {
      "kind": "real",
-     "title": "Alternativa reale — Top 16 Chicago #10 (Rellek330)",
-     "criterion": "Lista reale 40+7 di Rellek330, #10 all'EOR Chicago (11-13 dic 2026), confermata il 16/12/2026 nel database ufficiale Tournament Decks su cyberpunktcg.com: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/6e7f9b34-47f2-4f00-990f-abc7d2bc1c10 (recap WeirdCo 15/12/2026). Coincide con la lista integrata via Choom.gg/Melee, nessuna differenza.",
+     "label": "3° risultato · #10 Chicago Main",
+     "title": "3° miglior risultato — Rellek330, #10 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Rellek330, #10 a Chicago Main (1716 giocatori, 9-2-1).",
+     "criterion": "Lista reale 40+7 di Rellek330, #10 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 9-2-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66342/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Rellek330",
+     "placement": 10,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "9-2-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66342/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-102",
-       "qty": 2
-      },
-      {
-       "n": "MS01-095",
-       "qty": 3
-      },
-      {
        "n": "MS01-076",
-       "qty": 3
-      },
-      {
-       "n": "MS01-014",
-       "qty": 2
-      },
-      {
-       "n": "MS01-103",
-       "qty": 1
-      },
-      {
-       "n": "MS01-080",
-       "qty": 3
-      },
-      {
-       "n": "MS01-025",
        "qty": 3
       },
       {
@@ -1953,27 +1955,23 @@
        "qty": 3
       },
       {
-       "n": "MS01-093",
-       "qty": 3
+       "n": "MS01-014",
+       "qty": 2
       },
       {
        "n": "MS01-086",
        "qty": 2
       },
       {
-       "n": "MS01-105",
-       "qty": 2
+       "n": "MS01-080",
+       "qty": 3
       },
       {
        "n": "MS01-011",
        "qty": 3
       },
       {
-       "n": "MS01-100",
-       "qty": 3
-      },
-      {
-       "n": "MS01-098",
+       "n": "MS01-025",
        "qty": 3
       },
       {
@@ -1981,13 +1979,19 @@
        "qty": 2
       },
       {
+       "n": "MS01-095",
+       "qty": 3
+      },
+      {
+       "n": "MS01-093",
+       "qty": 3
+      },
+      {
        "n": "MS01-101",
        "qty": 2
-      }
-     ],
-     "side": [
+      },
       {
-       "n": "MS01-087",
+       "n": "MS01-102",
        "qty": 2
       },
       {
@@ -1995,7 +1999,29 @@
        "qty": 1
       },
       {
+       "n": "MS01-100",
+       "qty": 3
+      },
+      {
+       "n": "MS01-105",
+       "qty": 2
+      },
+      {
+       "n": "MS01-098",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
        "n": "MS01-097",
+       "qty": 2
+      },
+      {
+       "n": "MS01-103",
+       "qty": 1
+      },
+      {
+       "n": "MS01-087",
        "qty": 2
       },
       {
@@ -2005,16 +2031,14 @@
      ]
     },
     {
-     "kind": "guide",
-     "title": "Versione guida Chippin Cards — ricostruita dai core dichiarati",
-     "criterion": "Ricostruita dalla guida video Master GGR (Chippin Cards, 11/12/2026): core e numeri dichiarati dall'autore (Reaper/Memory Relapse/Corpo Security/Squadron/AV/Sandevistan x3, Wild/Take Control/Synapse x2, Corporate Surveillance x1, Riot Shield x0), completata con carte core meta. Non è una delle due decklist linkate dall'autore, non accessibili in forma verificabile; non è una lista ufficiale. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (780 liste archetipo) incrociate con le 3 liste reali sopra. Core GGR intatto a 3 copie (Squadron/AV/Mantis/Sandevistan/Overwatch/Memory/Reaper, 99-100%); Meredith/Johnny x3 come chiusura, Pepe/Corpo/Peace/Synapse/Wild/Satori x2 per curva e sellabili, 1 Riot Shield flex. Side secca Royce x3, Nomad x2, Detonate x2: le tre scelte side dominanti.",
      "main": [
       {
-       "n": "MS01-100",
-       "qty": 3
-      },
-      {
-       "n": "MS01-025",
+       "n": "MS01-082",
        "qty": 3
       },
       {
@@ -2022,7 +2046,7 @@
        "qty": 3
       },
       {
-       "n": "MS01-093",
+       "n": "MS01-025",
        "qty": 3
       },
       {
@@ -2030,11 +2054,11 @@
        "qty": 3
       },
       {
-       "n": "MS01-011",
+       "n": "MS01-093",
        "qty": 3
       },
       {
-       "n": "MS01-082",
+       "n": "MS01-100",
        "qty": 3
       },
       {
@@ -2042,23 +2066,23 @@
        "qty": 3
       },
       {
+       "n": "MS01-076",
+       "qty": 2
+      },
+      {
        "n": "MS01-014",
        "qty": 3
       },
       {
-       "n": "MS01-105",
+       "n": "MS01-086",
        "qty": 2
       },
       {
-       "n": "MS01-076",
+       "n": "MS01-011",
        "qty": 3
       },
       {
-       "n": "MS01-026",
-       "qty": 1
-      },
-      {
-       "n": "MS01-086",
+       "n": "MS01-101",
        "qty": 2
       },
       {
@@ -2066,18 +2090,22 @@
        "qty": 2
       },
       {
-       "n": "MS01-103",
+       "n": "MS01-105",
        "qty": 2
       },
       {
-       "n": "MS01-097",
+       "n": "MS01-026",
+       "qty": 2
+      },
+      {
+       "n": "MS01-094",
        "qty": 1
       }
      ],
      "side": [
       {
        "n": "MS01-016",
-       "qty": 2
+       "qty": 3
       },
       {
        "n": "MS01-087",
@@ -2086,10 +2114,6 @@
       {
        "n": "MS01-031",
        "qty": 2
-      },
-      {
-       "n": "MS01-103",
-       "qty": 1
       }
      ]
     }
@@ -2352,364 +2376,379 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 609 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "1° risultato · #33 Chicago Main",
+     "title": "1° miglior risultato — Bryan Garza, #33 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Bryan Garza, #33 a Chicago Main (1716 giocatori, 9-2-0).",
+     "criterion": "Lista reale 40+7 di Bryan Garza, #33 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 9-2-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66765/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Bryan Garza",
+     "placement": 33,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "9-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66765/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-029",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-007",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-014",
-       "qty": 2,
-       "pct": 96
-      },
-      {
-       "n": "MS01-033",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-102",
-       "qty": 2,
-       "pct": 88.8
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 81.8
-      },
-      {
-       "n": "MS01-079",
-       "qty": 2,
-       "pct": 75.2
-      },
-      {
-       "n": "MS01-101",
-       "qty": 2,
-       "pct": 73.6
-      },
-      {
-       "n": "MS01-094",
-       "qty": 2,
-       "pct": 72.2
-      },
-      {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 69.6
+       "n": "MS01-013",
+       "qty": 2
       },
       {
        "n": "MS01-006",
-       "qty": 1,
-       "pct": 55.3
+       "qty": 3
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-007",
+       "qty": 3
+      },
+      {
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-094",
+       "qty": 1
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-033",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-029",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 2
+      },
+      {
+       "n": "MS01-030",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-102",
+       "qty": 2
+      },
+      {
+       "n": "MS01-094",
+       "qty": 1
+      },
+      {
+       "n": "MS01-103",
+       "qty": 2
+      },
+      {
+       "n": "MS01-016",
+       "qty": 2
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "2° risultato · #100 Chicago Main",
+     "title": "2° miglior risultato — NXS_ArthurDDL, #100 Chicago Main (1716 giocatori)",
+     "why": "lista reale di NXS_ArthurDDL, #100 a Chicago Main (1716 giocatori, 8-2-0).",
+     "criterion": "Lista reale 40+7 di NXS_ArthurDDL, #100 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 8-2-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66150/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "NXS_ArthurDDL",
+     "placement": 100,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "8-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66150/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-006",
+       "qty": 1
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
+      },
+      {
+       "n": "MS01-014",
+       "qty": 2
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
       },
       {
        "n": "MS01-080",
-       "qty": 1,
-       "pct": 36.5
+       "qty": 2
+      },
+      {
+       "n": "MS01-007",
+       "qty": 3
+      },
+      {
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-094",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 3
+      },
+      {
+       "n": "MS01-033",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 2
+      },
+      {
+       "n": "MS01-102",
+       "qty": 3
+      },
+      {
+       "n": "MS01-029",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 3
+      },
+      {
+       "n": "MS01-030",
+       "qty": 3
       }
      ],
      "side": [
       {
+       "n": "MS01-076",
+       "qty": 3
+      },
+      {
+       "n": "MS01-024",
+       "qty": 1
+      },
+      {
        "n": "MS01-016",
-       "qty": 2,
-       "pct": 71.4
-      },
-      {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 47.5
-      },
-      {
-       "n": "MS01-083",
-       "qty": 2,
-       "pct": 37.9
-      },
-      {
-       "n": "MS01-094",
-       "qty": 1,
-       "pct": 36.0
-      },
-      {
-       "n": "MS01-032",
-       "qty": 1,
-       "pct": 28.1
+       "qty": 3
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "3° risultato · #123 Chicago Main",
+     "title": "3° miglior risultato — Bittlestumpf, #123 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Bittlestumpf, #123 a Chicago Main (1716 giocatori, 7-3-1).",
+     "criterion": "Lista reale 40+7 di Bittlestumpf, #123 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 7-3-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67646/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "Bittlestumpf",
+     "placement": 123,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "7-3-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67646/deck?lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-029",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-007",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-014",
-       "qty": 2,
-       "pct": 96
-      },
-      {
-       "n": "MS01-033",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-102",
-       "qty": 2,
-       "pct": 88.8
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 81.8
+       "n": "MS01-078",
+       "qty": 1
       },
       {
        "n": "MS01-079",
-       "qty": 2,
-       "pct": 75.2
+       "qty": 1
       },
       {
-       "n": "MS01-101",
-       "qty": 2,
-       "pct": 73.6
+       "n": "MS01-014",
+       "qty": 2
       },
       {
-       "n": "MS01-094",
-       "qty": 2,
-       "pct": 72.2
+       "n": "MS01-086",
+       "qty": 3
       },
       {
-       "n": "MS01-023",
-       "qty": 1,
-       "pct": 31.4
+       "n": "MS01-020",
+       "qty": 2
+      },
+      {
+       "n": "MS01-007",
+       "qty": 3
+      },
+      {
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
       },
       {
        "n": "MS01-027",
-       "qty": 1,
-       "pct": 16.9
+       "qty": 3
       },
       {
-       "n": "MS01-078",
-       "qty": 1,
-       "pct": 12.2
+       "n": "MS01-031",
+       "qty": 1
+      },
+      {
+       "n": "MS01-033",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 3
+      },
+      {
+       "n": "MS01-102",
+       "qty": 2
+      },
+      {
+       "n": "MS01-029",
+       "qty": 3
+      },
+      {
+       "n": "MS01-032",
+       "qty": 2
+      },
+      {
+       "n": "MS01-100",
+       "qty": 2
+      },
+      {
+       "n": "MS01-030",
+       "qty": 3
       }
      ],
      "side": [
       {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
        "n": "MS01-094",
-       "qty": 1,
-       "pct": 36.0
-      },
-      {
-       "n": "MS01-032",
-       "qty": 2,
-       "pct": 28.1
-      },
-      {
-       "n": "MS01-089",
-       "qty": 1,
-       "pct": 19.0
+       "qty": 2
       },
       {
        "n": "MS01-079",
-       "qty": 1,
-       "pct": 18.9
+       "qty": 1
       },
       {
-       "n": "MS01-021",
-       "qty": 1,
-       "pct": 17.1
-      },
-      {
-       "n": "SD02-003",
-       "qty": 1,
-       "pct": 13.5
+       "n": "MS01-016",
+       "qty": 2
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (612 liste archetipo) incrociate con le 3 liste reali sopra. Base tall RRG: Pepe/Yorinobu/Animals/Meredith x3, rimozioni e Industrial/Peace x3 per coppie Gig e Carnage scontata. Memory/Detonate/Synapse/6th/Satori x2, flex Riot e 1 Zealots (presente nel meta ma non asse del mazzo). Side Royce x3 anti-piccoli, Riot x2 anti-Go Solo, Nadia x2 recupero Gig.",
      "main": [
       {
        "n": "MS01-086",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 100
-      },
-      {
-       "n": "MS01-029",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
        "n": "MS01-007",
-       "qty": 3,
-       "pct": 96
+       "qty": 3
       },
       {
-       "n": "MS01-014",
-       "qty": 2,
-       "pct": 96
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
       },
       {
        "n": "MS01-033",
-       "qty": 3,
-       "pct": 94
+       "qty": 3
       },
       {
-       "n": "MS01-102",
-       "qty": 2,
-       "pct": 88.8
+       "n": "MS01-029",
+       "qty": 3
       },
       {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 81.8
-      },
-      {
-       "n": "MS01-079",
-       "qty": 2,
-       "pct": 75.2
+       "n": "MS01-030",
+       "qty": 3
       },
       {
        "n": "MS01-101",
-       "qty": 2,
-       "pct": 73.6
+       "qty": 3
       },
       {
-       "n": "MS01-094",
-       "qty": 2,
-       "pct": 72.2
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 3
       },
       {
        "n": "MS01-031",
-       "qty": 2,
-       "pct": 69.6
+       "qty": 2
+      },
+      {
+       "n": "MS01-102",
+       "qty": 2
       },
       {
        "n": "MS01-006",
-       "qty": 1,
-       "pct": 55.3
+       "qty": 2
+      },
+      {
+       "n": "MS01-026",
+       "qty": 2
+      },
+      {
+       "n": "MS01-094",
+       "qty": 1
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
       }
      ],
      "side": [
       {
        "n": "MS01-016",
-       "qty": 1,
-       "pct": 71.4
+       "qty": 3
       },
       {
-       "n": "MS01-089",
-       "qty": 1,
-       "pct": 19.0
+       "n": "MS01-094",
+       "qty": 2
       },
       {
-       "n": "MS01-079",
-       "qty": 1,
-       "pct": 18.9
-      },
-      {
-       "n": "MS01-021",
-       "qty": 1,
-       "pct": 17.1
-      },
-      {
-       "n": "SD02-003",
-       "qty": 1,
-       "pct": 13.5
-      },
-      {
-       "n": "MS01-091",
-       "qty": 2,
-       "pct": 13.0
+       "n": "MS01-083",
+       "qty": 2
       }
      ]
     }
@@ -2965,369 +3004,415 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 595 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "1° risultato · #69 Chicago Main",
+     "title": "1° miglior risultato — UnusedToast, #69 Chicago Main (1716 giocatori)",
+     "why": "lista reale di UnusedToast, #69 a Chicago Main (1716 giocatori, 8-3-0).",
+     "criterion": "Lista reale 40+7 di UnusedToast, #69 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 8-3-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67483/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "UnusedToast",
+     "placement": 69,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "8-3-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67483/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-062",
-       "qty": 2,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 89.6
-      },
-      {
        "n": "MS01-053",
-       "qty": 2,
-       "pct": 87.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 84.2
+       "qty": 2
       },
       {
        "n": "MS01-054",
-       "qty": 2,
-       "pct": 59.2
+       "qty": 3
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
       },
       {
        "n": "MS01-050",
-       "qty": 2,
-       "pct": 57.0
-      },
-      {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 55.6
-      },
-      {
-       "n": "MS01-052",
-       "qty": 1,
-       "pct": 53.1
-      },
-      {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 51.9
+       "qty": 1
       },
       {
        "n": "MS01-016",
-       "qty": 1,
-       "pct": 36.0
+       "qty": 2
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-069",
+       "qty": 2
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-016",
-       "qty": 1,
-       "pct": 78.8
-      },
-      {
-       "n": "MS01-047",
-       "qty": 2,
-       "pct": 67.2
-      },
-      {
        "n": "MS01-031",
-       "qty": 1,
-       "pct": 65.0
+       "qty": 1
+      },
+      {
+       "n": "SD01-002",
+       "qty": 1
       },
       {
        "n": "MS01-050",
-       "qty": 1,
-       "pct": 39.8
+       "qty": 2
       },
       {
-       "n": "MS01-051",
-       "qty": 2,
-       "pct": 30.4
+       "n": "MS01-016",
+       "qty": 1
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "2° risultato · #80 Chicago Main",
+     "title": "2° miglior risultato — judgenine, #80 Chicago Main (1716 giocatori)",
+     "why": "lista reale di judgenine, #80 a Chicago Main (1716 giocatori, 8-3-0).",
+     "criterion": "Lista reale 40+7 di judgenine, #80 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 8-3-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66391/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "judgenine",
+     "placement": 80,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "8-3-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66391/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
+       "n": "MS01-053",
+       "qty": 1
       },
       {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
+       "n": "SD01-002",
+       "qty": 2
       },
       {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 97
+       "n": "MS01-013",
+       "qty": 2
       },
       {
        "n": "MS01-014",
-       "qty": 3,
-       "pct": 96
+       "qty": 2
       },
       {
-       "n": "MS01-062",
-       "qty": 2,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 89.6
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 87.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 84.2
-      },
-      {
-       "n": "MS01-054",
-       "qty": 2,
-       "pct": 59.2
+       "n": "MS01-051",
+       "qty": 1
       },
       {
        "n": "MS01-050",
-       "qty": 2,
-       "pct": 57.0
+       "qty": 2
       },
       {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 55.6
-      },
-      {
-       "n": "MS01-043",
-       "qty": 1,
-       "pct": 31.3
-      },
-      {
-       "n": "MS01-006",
-       "qty": 1,
-       "pct": 25.7
+       "n": "MS01-016",
+       "qty": 1
       },
       {
        "n": "MS01-047",
-       "qty": 1,
-       "pct": 24.4
+       "qty": 1
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 2
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 1
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 39.8
+       "n": "MS01-031",
+       "qty": 2
       },
       {
        "n": "MS01-051",
-       "qty": 2,
-       "pct": 30.4
+       "qty": 1
       },
       {
-       "n": "MS01-052",
-       "qty": 2,
-       "pct": 16.3
+       "n": "MS01-016",
+       "qty": 2
       },
       {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 15.1
-      },
-      {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 14.3
+       "n": "MS01-047",
+       "qty": 2
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
+     "kind": "real",
+     "label": "3° risultato · #8 Goro Open Chicago",
+     "title": "3° miglior risultato — handsomeharvey, #8 Goro Open Chicago (247 giocatori)",
+     "why": "lista reale di handsomeharvey, #8 a Goro Open Chicago (247 giocatori, 4-0-1).",
+     "criterion": "Lista reale 40+7 di handsomeharvey, #8 EOR Chicago - Goro Takemura Open (1/4) (2026-12-11, 247 giocatori, record 4-0-1). Fonte: https://choom.gg/eor/eor-chicago-goro-takemura-open-1-4-dea66b/decklists/26ef0dcd-33c5-4783-a84b-1604edd0c48f",
+     "player": "handsomeharvey",
+     "placement": 8,
+     "event": "EOR Chicago - Goro Takemura Open (1/4)",
+     "date": "2026-12-11",
+     "players": 247,
+     "record": "4-0-1",
+     "source_url": "https://choom.gg/eor/eor-chicago-goro-takemura-open-1-4-dea66b/decklists/26ef0dcd-33c5-4783-a84b-1604edd0c48f",
      "main": [
       {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-011",
-       "qty": 3,
-       "pct": 98
+       "n": "MS01-069",
+       "qty": 2
       },
       {
        "n": "MS01-068",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-062",
-       "qty": 2,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 89.6
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 87.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 84.2
-      },
-      {
-       "n": "MS01-054",
-       "qty": 2,
-       "pct": 59.2
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 57.0
-      },
-      {
-       "n": "MS01-031",
-       "qty": 2,
-       "pct": 55.6
+       "qty": 3
       },
       {
        "n": "MS01-052",
-       "qty": 2,
-       "pct": 53.1
+       "qty": 2
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-016",
+       "qty": 2
+      },
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-053",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-062",
+       "qty": 1
+      },
+      {
+       "n": "MS01-069",
+       "qty": 1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-031",
+       "qty": 1
+      },
+      {
+       "n": "MS01-016",
+       "qty": 1
+      },
+      {
+       "n": "MS01-052",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (595 liste archetipo) incrociate con le 3 liste reali sopra. Come RYY ma senza Viktor: Gear core e Johnny x3, Safety/Bombus/Mandibular/Detonate/Dexter x2 per corpi e protezione, 1 Royce main come nelle liste reali. Flex Gorilla/Sketchy/MaxTac x1 per curva. Side Royce/Ripperdoc/Detonate/MaxTac/Malfini dalle inclusioni side.",
+     "main": [
+      {
+       "n": "MS01-011",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-069",
+       "qty": 2
+      },
+      {
+       "n": "MS01-053",
+       "qty": 2
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-016",
+       "qty": 1
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
+      },
+      {
+       "n": "MS01-054",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
       }
      ],
      "side": [
       {
        "n": "MS01-016",
-       "qty": 2,
-       "pct": 78.8
+       "qty": 2
       },
       {
-       "n": "MS01-052",
-       "qty": 1,
-       "pct": 16.3
+       "n": "MS01-031",
+       "qty": 1
       },
       {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 15.1
+       "n": "MS01-050",
+       "qty": 1
       },
       {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 14.3
+       "n": "MS01-047",
+       "qty": 2
       },
       {
-       "n": "MS01-034",
-       "qty": 1,
-       "pct": 7.9
-      },
-      {
-       "n": "MS01-060",
-       "qty": 1,
-       "pct": 6.6
+       "n": "MS01-051",
+       "qty": 1
       }
      ]
     }
@@ -3562,428 +3647,383 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 453 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "1° risultato · #20 Chicago Main",
+     "title": "1° miglior risultato — ohN, #20 Chicago Main (1716 giocatori)",
+     "why": "lista reale di ohN, #20 a Chicago Main (1716 giocatori, 9-2-0).",
+     "criterion": "Lista reale 40+7 di ohN, #20 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 9-2-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67682/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "ohN",
+     "placement": 20,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "9-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67682/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-029",
-       "qty": 3,
-       "pct": 98
+       "n": "MS01-079",
+       "qty": 3
       },
       {
        "n": "MS01-014",
-       "qty": 3,
-       "pct": 98
+       "qty": 3
       },
       {
        "n": "MS01-086",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 98
+       "qty": 3
       },
       {
        "n": "MS01-007",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 97
+       "n": "MS01-022",
+       "qty": 3
       },
       {
-       "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
+       "n": "MS01-025",
+       "qty": 3
       },
       {
-       "n": "MS01-033",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-102",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-006",
-       "qty": 1,
-       "pct": 85.7
-      },
-      {
-       "n": "MS01-091",
-       "qty": 1,
-       "pct": 64.0
+       "n": "MS01-094",
+       "qty": 1
       },
       {
        "n": "MS01-031",
-       "qty": 1,
-       "pct": 48.8
-      },
-      {
-       "n": "MS01-094",
-       "qty": 1,
-       "pct": 45.9
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-094",
-       "qty": 1,
-       "pct": 67.8
-      },
-      {
-       "n": "MS01-083",
-       "qty": 2,
-       "pct": 58.5
-      },
-      {
-       "n": "MS01-031",
-       "qty": 1,
-       "pct": 55.4
-      },
-      {
-       "n": "MS01-016",
-       "qty": 2,
-       "pct": 41.9
-      },
-      {
-       "n": "MS01-079",
-       "qty": 1,
-       "pct": 31.6
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
-     "main": [
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-029",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-007",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
        "n": "MS01-033",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-102",
-       "qty": 3,
-       "pct": 95
+       "qty": 3
       },
       {
        "n": "MS01-101",
-       "qty": 3,
-       "pct": 92
+       "qty": 3
       },
       {
-       "n": "MS01-006",
-       "qty": 1,
-       "pct": 85.7
-      },
-      {
-       "n": "MS01-079",
-       "qty": 1,
-       "pct": 45.7
-      },
-      {
-       "n": "MS01-011",
-       "qty": 1,
-       "pct": 16.8
-      },
-      {
-       "n": "MS01-080",
-       "qty": 1,
-       "pct": 16.1
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-016",
-       "qty": 2,
-       "pct": 41.9
-      },
-      {
-       "n": "MS01-079",
-       "qty": 1,
-       "pct": 31.6
-      },
-      {
-       "n": "MS01-091",
-       "qty": 2,
-       "pct": 12.1
-      },
-      {
-       "n": "MS01-032",
-       "qty": 1,
-       "pct": 12.1
-      },
-      {
-       "n": "MS01-089",
-       "qty": 1,
-       "pct": 7.1
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
-     "main": [
-      {
-       "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
+       "n": "MS01-102",
+       "qty": 3
       },
       {
        "n": "MS01-029",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-014",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-086",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-022",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-007",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-030",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
        "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
-       "n": "MS01-033",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-026",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-102",
-       "qty": 3,
-       "pct": 95
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-006",
-       "qty": 2,
-       "pct": 85.7
-      },
-      {
-       "n": "MS01-091",
-       "qty": 2,
-       "pct": 64.0
+       "n": "MS01-030",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-094",
-       "qty": 2,
-       "pct": 67.8
+       "n": "MS01-006",
+       "qty": 3
       },
       {
-       "n": "MS01-091",
-       "qty": 1,
-       "pct": 12.1
+       "n": "MS01-016",
+       "qty": 3
       },
       {
-       "n": "MS01-032",
-       "qty": 1,
-       "pct": 12.1
-      },
-      {
-       "n": "MS01-089",
-       "qty": 1,
-       "pct": 7.1
-      },
-      {
-       "n": "MS01-103",
-       "qty": 2,
-       "pct": 5.1
+       "n": "MS01-088",
+       "qty": 1
       }
      ]
     },
     {
      "kind": "real",
-     "title": "Lista reale — #20 Chicago (ohN)",
-     "criterion": "Lista reale 40+7 di ohN, #20 all'EOR Chicago Main Event (11-13 dic 2026), dal database ufficiale Tournament Decks su cyberpunktcg.com: https://cyberpunktcg.com/decks/tournaments/0ba4389b-4990-4d9c-832f-42d7ccf80411/0c9f9d73-72e0-4004-9d64-ef19d5c9732e Tech fuori media: niente Satori (95% delle liste) e niente Valentino Street Racer (64%), invece 3x Detonate e 3x Maelstrom Zealots main, 6th Street Recruits solo in sideboard.",
+     "label": "2° risultato · #56 Chicago Main",
+     "title": "2° miglior risultato — Christian Dummer, #56 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Christian Dummer, #56 a Chicago Main (1716 giocatori, 8-2-1).",
+     "criterion": "Lista reale 40+7 di Christian Dummer, #56 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 8-2-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67169/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "Christian Dummer",
+     "placement": 56,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "8-2-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67169/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
      "main": [
       {
+       "n": "MS01-006",
+       "qty": 2
+      },
+      {
        "n": "MS01-079",
-       "qty": 3,
-       "pct": 45.7
+       "qty": 2
       },
       {
        "n": "MS01-014",
-       "qty": 3,
-       "pct": 98
+       "qty": 2
       },
       {
        "n": "MS01-086",
-       "qty": 3,
-       "pct": 98
+       "qty": 3
+      },
+      {
+       "n": "MS01-080",
+       "qty": 1
       },
       {
        "n": "MS01-007",
-       "qty": 3,
-       "pct": 97
+       "qty": 2
       },
       {
        "n": "MS01-022",
-       "qty": 3,
-       "pct": 98
+       "qty": 3
+      },
+      {
+       "n": "MS01-089",
+       "qty": 1
       },
       {
        "n": "MS01-025",
-       "qty": 3,
-       "pct": 99
+       "qty": 3
       },
       {
        "n": "MS01-094",
-       "qty": 1,
-       "pct": 45.9
+       "qty": 3
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
       },
       {
        "n": "MS01-031",
-       "qty": 3,
-       "pct": 48.8
+       "qty": 3
       },
       {
        "n": "MS01-033",
-       "qty": 3,
-       "pct": 96
-      },
-      {
-       "n": "MS01-101",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-102",
-       "qty": 3,
-       "pct": 95
+       "qty": 3
       },
       {
        "n": "MS01-029",
-       "qty": 3,
-       "pct": 98
+       "qty": 3
       },
       {
        "n": "MS01-100",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       },
       {
        "n": "MS01-030",
-       "qty": 3,
-       "pct": 97
+       "qty": 3
       }
      ],
      "side": [
       {
        "n": "MS01-006",
-       "qty": 3,
-       "pct": 85.7
+       "qty": 1
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
+      },
+      {
+       "n": "MS01-014",
+       "qty": 1
       },
       {
        "n": "MS01-016",
-       "qty": 3,
-       "pct": 41.9
+       "qty": 2
       },
       {
-       "n": "MS01-088",
-       "qty": 1,
-       "pct": null
+       "n": "MS01-083",
+       "qty": 2
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "3° risultato · #59 Chicago Main",
+     "title": "3° miglior risultato — davidpngu, #59 Chicago Main (1716 giocatori)",
+     "why": "lista reale di davidpngu, #59 a Chicago Main (1716 giocatori, 8-3-0).",
+     "criterion": "Lista reale 40+7 di davidpngu, #59 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12–13, 1716 giocatori, record 8-3-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66315/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "player": "davidpngu",
+     "placement": 59,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12–13",
+     "players": 1716,
+     "record": "8-3-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66315/deck?lf_tournamentId=10281&lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-006",
+       "qty": 2
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-007",
+       "qty": 3
+      },
+      {
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-089",
+       "qty": 1
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-094",
+       "qty": 2
+      },
+      {
+       "n": "MS01-026",
+       "qty": 3
+      },
+      {
+       "n": "MS01-031",
+       "qty": 2
+      },
+      {
+       "n": "MS01-033",
+       "qty": 2
+      },
+      {
+       "n": "MS01-102",
+       "qty": 3
+      },
+      {
+       "n": "MS01-029",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 3
+      },
+      {
+       "n": "MS01-030",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-091",
+       "qty": 1
+      },
+      {
+       "n": "MS01-006",
+       "qty": 1
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
+      },
+      {
+       "n": "MS01-016",
+       "qty": 2
+      },
+      {
+       "n": "MS01-083",
+       "qty": 2
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (455 liste archetipo) incrociate con le 3 liste reali sopra. Dieci core a 3 copie (inclusioni 96-99% e quasi 9/9 nelle liste reali), Detonate x3 main come ohN contro Gear. Peace/Synapse/Satori/6th x2, flex Zealots/Riot x1. Side Royce x3, Nadia x2, terza 6th per race e recupero.",
+     "main": [
+      {
+       "n": "MS01-086",
+       "qty": 3
+      },
+      {
+       "n": "MS01-022",
+       "qty": 3
+      },
+      {
+       "n": "MS01-025",
+       "qty": 3
+      },
+      {
+       "n": "MS01-029",
+       "qty": 3
+      },
+      {
+       "n": "MS01-100",
+       "qty": 3
+      },
+      {
+       "n": "MS01-030",
+       "qty": 3
+      },
+      {
+       "n": "MS01-014",
+       "qty": 3
+      },
+      {
+       "n": "MS01-007",
+       "qty": 3
+      },
+      {
+       "n": "MS01-031",
+       "qty": 3
+      },
+      {
+       "n": "MS01-033",
+       "qty": 3
+      },
+      {
+       "n": "MS01-101",
+       "qty": 2
+      },
+      {
+       "n": "MS01-102",
+       "qty": 2
+      },
+      {
+       "n": "MS01-026",
+       "qty": 2
+      },
+      {
+       "n": "MS01-006",
+       "qty": 2
+      },
+      {
+       "n": "MS01-079",
+       "qty": 1
+      },
+      {
+       "n": "MS01-094",
+       "qty": 1
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-016",
+       "qty": 3
+      },
+      {
+       "n": "MS01-083",
+       "qty": 2
+      },
+      {
+       "n": "MS01-006",
+       "qty": 1
+      },
+      {
+       "n": "MS01-091",
+       "qty": 1
       }
      ]
     }
@@ -4341,354 +4381,391 @@
    },
    "variants": [
     {
-     "kind": "official",
-     "title": "Più rappresentativa — lista ufficiale Chicago 2°",
-     "criterion": "Lista reale di Maksymilian Mlodnicki (EOR Chicago 11-13 dic 2026), pubblicata dall'account ufficiale Cyberpunk TCG il 14/12/2026.",
+     "kind": "real",
+     "label": "1° risultato · #2 Chicago Main",
+     "title": "1° miglior risultato — Maksymilian Mlodnicki (YBE_arlecc), #2 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Maksymilian Mlodnicki (YBE_arlecc), #2 a Chicago Main (1716 giocatori, 12-2-1).",
+     "criterion": "Lista reale 40+7 di Maksymilian Mlodnicki (YBE_arlecc), #2 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 12-2-1). Fonte: https://www.instagram.com/p/Dg8DGYrjA1g/",
+     "player": "Maksymilian Mlodnicki (YBE_arlecc)",
+     "placement": 2,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "12-2-1",
+     "source_url": "https://www.instagram.com/p/Dg8DGYrjA1g/",
      "main": [
       {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-123",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-117",
-       "qty": 2,
-       "pct": 94
-      },
-      {
-       "n": "MS01-124",
-       "qty": 2,
-       "pct": 92
-      },
-      {
-       "n": "MS01-132",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-131",
-       "qty": 3,
-       "pct": 89.5
-      },
-      {
        "n": "SD01-002",
-       "qty": 3,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 88.2
+       "qty": 3
       },
       {
        "n": "MS01-122",
-       "qty": 2,
-       "pct": 76.5
+       "qty": 2
       },
       {
-       "n": "MS01-065",
-       "qty": 3,
-       "pct": 75.2
+       "n": "MS01-124",
+       "qty": 2
+      },
+      {
+       "n": "MS01-117",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
+       "n": "MS01-123",
+       "qty": 3
       },
       {
        "n": "MS01-059",
-       "qty": 3,
-       "pct": null
+       "qty": 3
       },
       {
        "n": "MS01-064",
-       "qty": 3,
-       "pct": null
+       "qty": 3
+      },
+      {
+       "n": "MS01-065",
+       "qty": 3
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 3
       },
       {
        "n": "MS01-068",
-       "qty": 3,
-       "pct": null
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-044",
-       "qty": 3,
-       "pct": 82.4
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 72.5
-      },
-      {
-       "n": "MS01-120",
-       "qty": 1,
-       "pct": 72.5
+       "n": "MS01-115",
+       "qty": 1
       },
       {
        "n": "MS01-124",
-       "qty": 1,
-       "pct": 9.8
+       "qty": 1
       },
       {
-       "n": "MS01-115",
-       "qty": 1,
-       "pct": null
+       "n": "MS01-044",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa statistica",
-     "criterion": "Ricostruita dai dati di inclusione Fixer Stats: come gioca in media l'archetipo nelle liste pubbliche, non una lista reale di un giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "2° risultato · #16 Chicago Main",
+     "title": "2° miglior risultato — YouKnowWho, #16 Chicago Main (1716 giocatori)",
+     "why": "lista reale di YouKnowWho, #16 a Chicago Main (1716 giocatori, 9-2-1).",
+     "criterion": "Lista reale 40+7 di YouKnowWho, #16 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 9-2-1). Fonte: https://choom.gg/eor/eor-chicago-major-leagues-badge-main-event-entry-2854c9/decklists/4c1ec4bf-e2c3-4516-8ade-e29e3b8e90d5",
+     "player": "YouKnowWho",
+     "placement": 16,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "9-2-1",
+     "source_url": "https://choom.gg/eor/eor-chicago-major-leagues-badge-main-event-entry-2854c9/decklists/4c1ec4bf-e2c3-4516-8ade-e29e3b8e90d5",
      "main": [
       {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 98
+       "n": "MS01-065",
+       "qty": 3
       },
       {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-123",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-117",
-       "qty": 2,
-       "pct": 94
-      },
-      {
-       "n": "MS01-132",
-       "qty": 3,
-       "pct": 92
+       "n": "MS01-068",
+       "qty": 3
       },
       {
        "n": "MS01-124",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-131",
-       "qty": 3,
-       "pct": 89.5
-      },
-      {
-       "n": "SD01-002",
-       "qty": 2,
-       "pct": 88.2
+       "qty": 3
       },
       {
        "n": "MS01-050",
-       "qty": 1,
-       "pct": 88.2
+       "qty": 1
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
       },
       {
        "n": "MS01-122",
-       "qty": 3,
-       "pct": 76.5
+       "qty": 2
       },
       {
-       "n": "MS01-065",
-       "qty": 2,
-       "pct": 75.2
+       "n": "MS01-059",
+       "qty": 3
       },
       {
-       "n": "MS01-129",
-       "qty": 1,
-       "pct": 59.5
+       "n": "MS01-132",
+       "qty": 3
       },
       {
-       "n": "MS01-128",
-       "qty": 2,
-       "pct": 31.4
+       "n": "MS01-117",
+       "qty": 1
       },
       {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 20.9
-      },
-      {
-       "n": "MS01-043",
-       "qty": 1,
-       "pct": 13.7
-      },
-      {
-       "n": "MS01-052",
-       "qty": 1,
-       "pct": 13.7
+       "n": "MS01-064",
+       "qty": 3
       },
       {
        "n": "MS01-048",
-       "qty": 1,
-       "pct": 13.1
+       "qty": 1
       },
       {
-       "n": "MS01-062",
-       "qty": 1,
-       "pct": 12.4
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-123",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 3
       }
      ],
      "side": [
       {
        "n": "MS01-044",
-       "qty": 2,
-       "pct": 82.4
-      },
-      {
-       "n": "MS01-120",
-       "qty": 1,
-       "pct": 72.5
+       "qty": 3
       },
       {
        "n": "MS01-050",
-       "qty": 1,
-       "pct": 72.5
+       "qty": 1
       },
       {
        "n": "MS01-047",
-       "qty": 2,
-       "pct": 51.6
+       "qty": 1
       },
       {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 36.6
+       "n": "MS01-120",
+       "qty": 1
+      },
+      {
+       "n": "MS01-117",
+       "qty": 1
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa tech dalla lista ufficiale",
-     "criterion": "Ricostruita: parte dalla lista ufficiale e scambia gli slot flessibili con carte tech a inclusione media (10–80%) nelle liste pubbliche.",
+     "kind": "real",
+     "label": "3° risultato · #41 Chicago Main",
+     "title": "3° miglior risultato — woshunman, #41 Chicago Main (1716 giocatori)",
+     "why": "lista reale di woshunman, #41 a Chicago Main (1716 giocatori, 8-2-1).",
+     "criterion": "Lista reale 40+7 di woshunman, #41 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 8-2-1). Fonte: https://choom.gg/eor/eor-chicago-major-leagues-badge-main-event-entry-2854c9/decklists/fb475e09-4f78-48ff-be19-b51e00238990",
+     "player": "woshunman",
+     "placement": 41,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "8-2-1",
+     "source_url": "https://choom.gg/eor/eor-chicago-major-leagues-badge-main-event-entry-2854c9/decklists/fb475e09-4f78-48ff-be19-b51e00238990",
      "main": [
       {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-123",
-       "qty": 3,
-       "pct": 97
-      },
-      {
-       "n": "MS01-117",
-       "qty": 2,
-       "pct": 94
-      },
-      {
        "n": "MS01-124",
-       "qty": 2,
-       "pct": 92
-      },
-      {
-       "n": "MS01-132",
-       "qty": 3,
-       "pct": 92
-      },
-      {
-       "n": "MS01-131",
-       "qty": 3,
-       "pct": 89.5
-      },
-      {
-       "n": "SD01-002",
-       "qty": 3,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 88.2
-      },
-      {
-       "n": "MS01-122",
-       "qty": 3,
-       "pct": 76.5
+       "qty": 2
       },
       {
        "n": "MS01-065",
-       "qty": 3,
-       "pct": 75.2
-      },
-      {
-       "n": "MS01-129",
-       "qty": 2,
-       "pct": 59.5
-      },
-      {
-       "n": "MS01-128",
-       "qty": 2,
-       "pct": 31.4
-      },
-      {
-       "n": "MS01-064",
-       "qty": 1,
-       "pct": null
+       "qty": 2
       },
       {
        "n": "MS01-068",
-       "qty": 3,
-       "pct": null
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-129",
+       "qty": 1
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-122",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-117",
+       "qty": 2
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-123",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 3
       }
      ],
      "side": [
       {
+       "n": "MS01-044",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
        "n": "MS01-047",
-       "qty": 2,
-       "pct": 51.6
+       "qty": 2
       },
       {
-       "n": "MS01-117",
-       "qty": 1,
-       "pct": 19.0
+       "n": "MS01-120",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (155 liste archetipo) incrociate con le 3 liste reali sopra. Core blu-giallo a 3 copie con Placide x3 come minaccia/bottom-deck e motore Gear/Program sellabili; Afterparty x3 per curva bassa, Dexter/Mox/Psycho/Lizzy x2, flex MaxTac/Netdriver. Side Caliber x3 (82,4% side), MaxTac x2, Kusanagi e Ripperdoc.",
+     "main": [
+      {
+       "n": "MS01-123",
+       "qty": 3
       },
       {
-       "n": "MS01-043",
-       "qty": 2,
-       "pct": 11.1
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-131",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-065",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-122",
+       "qty": 2
       },
       {
        "n": "MS01-124",
-       "qty": 1,
-       "pct": 9.8
+       "qty": 2
       },
       {
-       "n": "MS01-051",
-       "qty": 1,
-       "pct": 7.8
+       "n": "MS01-117",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
+      },
+      {
+       "n": "MS01-129",
+       "qty": 1
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-044",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
+      },
+      {
+       "n": "MS01-047",
+       "qty": 1
       }
      ]
     }
@@ -5007,354 +5084,415 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 144 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "1° risultato · #53 Chicago Main",
+     "title": "1° miglior risultato — KingLouieTCG, #53 Chicago Main (1716 giocatori)",
+     "why": "lista reale di KingLouieTCG, #53 a Chicago Main (1716 giocatori, 8-2-1).",
+     "criterion": "Lista reale 40+7 di KingLouieTCG, #53 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 8-2-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67313/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "KingLouieTCG",
+     "placement": 53,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "8-2-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67313/deck?lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-128",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 77.8
-      },
-      {
-       "n": "MS01-123",
-       "qty": 2,
-       "pct": 72.2
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 71.5
-      },
-      {
-       "n": "MS01-124",
-       "qty": 2,
-       "pct": 69.4
-      },
-      {
        "n": "MS01-043",
-       "qty": 3,
-       "pct": 68.8
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 56.2
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 55.6
+       "qty": 2
       },
       {
        "n": "SD01-002",
-       "qty": 2,
-       "pct": 54.9
-      },
-      {
-       "n": "MS01-132",
-       "qty": 2,
-       "pct": 53.5
-      },
-      {
-       "n": "MS01-062",
-       "qty": 1,
-       "pct": 44.4
-      },
-      {
-       "n": "MS01-136",
-       "qty": 1,
-       "pct": 43.1
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-047",
-       "qty": 2,
-       "pct": 66.7
-      },
-      {
-       "n": "MS01-044",
-       "qty": 2,
-       "pct": 58.3
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 47.2
-      },
-      {
-       "n": "MS01-120",
-       "qty": 2,
-       "pct": 29.2
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
-     "main": [
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-128",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 77.8
-      },
-      {
-       "n": "MS01-123",
-       "qty": 2,
-       "pct": 72.2
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 71.5
+       "qty": 3
       },
       {
        "n": "MS01-124",
-       "qty": 2,
-       "pct": 69.4
-      },
-      {
-       "n": "MS01-043",
-       "qty": 3,
-       "pct": 68.8
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 56.2
+       "qty": 3
       },
       {
        "n": "MS01-050",
-       "qty": 2,
-       "pct": 55.6
+       "qty": 3
       },
       {
-       "n": "SD01-002",
-       "qty": 2,
-       "pct": 54.9
+       "n": "MS01-123",
+       "qty": 2
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-128",
+       "qty": 2
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
       },
       {
        "n": "MS01-132",
-       "qty": 1,
-       "pct": 53.5
+       "qty": 3
       },
       {
-       "n": "MS01-048",
-       "qty": 1,
-       "pct": 42.4
+       "n": "MS01-069",
+       "qty": 3
       },
       {
        "n": "MS01-131",
-       "qty": 1,
-       "pct": 40.3
+       "qty": 3
       },
       {
-       "n": "MS01-122",
-       "qty": 1,
-       "pct": 40.3
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-120",
-       "qty": 2,
-       "pct": 29.2
-      },
-      {
-       "n": "MS01-123",
-       "qty": 1,
-       "pct": 17.4
-      },
-      {
-       "n": "MS01-067",
-       "qty": 2,
-       "pct": 11.8
-      },
-      {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 11.8
-      },
-      {
        "n": "MS01-051",
-       "qty": 1,
-       "pct": 11.1
+       "qty": 1
+      },
+      {
+       "n": "MS01-044",
+       "qty": 2
+      },
+      {
+       "n": "MS01-047",
+       "qty": 3
+      },
+      {
+       "n": "MS01-120",
+       "qty": 1
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
+     "kind": "real",
+     "label": "2° risultato · #70 Chicago Main",
+     "title": "2° miglior risultato — popedarpa, #70 Chicago Main (1716 giocatori)",
+     "why": "lista reale di popedarpa, #70 a Chicago Main (1716 giocatori, 8-3-0).",
+     "criterion": "Lista reale 40+7 di popedarpa, #70 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 8-3-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66292/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "popedarpa",
+     "placement": 70,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "8-3-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66292/deck?lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-064",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-069",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-128",
-       "qty": 3,
-       "pct": 81.2
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 77.8
-      },
-      {
-       "n": "MS01-123",
-       "qty": 2,
-       "pct": 72.2
-      },
-      {
-       "n": "MS01-134",
-       "qty": 3,
-       "pct": 71.5
-      },
-      {
-       "n": "MS01-124",
-       "qty": 2,
-       "pct": 69.4
-      },
-      {
        "n": "MS01-043",
-       "qty": 3,
-       "pct": 68.8
-      },
-      {
-       "n": "MS01-053",
-       "qty": 2,
-       "pct": 56.2
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 55.6
+       "qty": 3
       },
       {
        "n": "SD01-002",
-       "qty": 2,
-       "pct": 54.9
+       "qty": 1
+      },
+      {
+       "n": "MS01-122",
+       "qty": 2
+      },
+      {
+       "n": "MS01-124",
+       "qty": 2
+      },
+      {
+       "n": "MS01-044",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-123",
+       "qty": 2
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-128",
+       "qty": 2
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-129",
+       "qty": 1
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
       },
       {
        "n": "MS01-132",
-       "qty": 3,
-       "pct": 53.5
+       "qty": 3
       },
       {
-       "n": "MS01-062",
-       "qty": 1,
-       "pct": 44.4
+       "n": "MS01-136",
+       "qty": 1
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-053",
+       "qty": 2
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2
+      },
+      {
+       "n": "MS01-123",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "3° risultato · #134 Chicago Main",
+     "title": "3° miglior risultato — Longtin, #134 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Longtin, #134 a Chicago Main (1716 giocatori, 7-4-0).",
+     "criterion": "Lista reale 40+7 di Longtin, #134 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 7-4-0). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66943/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "Longtin",
+     "placement": 134,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "7-4-0",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/66943/deck?lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-043",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-122",
+       "qty": 2
+      },
+      {
+       "n": "MS01-124",
+       "qty": 1
+      },
+      {
+       "n": "MS01-044",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-123",
+       "qty": 2
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-128",
+       "qty": 2
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-129",
+       "qty": 1
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-136",
+       "qty": 1
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-053",
+       "qty": 2
+      },
+      {
+       "n": "SD01-002",
+       "qty": 1
+      },
+      {
+       "n": "MS01-124",
+       "qty": 1
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2
+      },
+      {
+       "n": "MS01-123",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (147 liste archetipo) incrociate con le 3 liste reali sopra. Motore Gear/Program a 3 copie e Negotiators x3 come corpo equipaggiabile; MaxTac/Dexter/Psycho/Placide/Dying Night x2 bilanciano curva e rimozione. Flex Mox/Caliber/Gorilla/Chrome x1. Side Ripperdoc x3, Bombus x2, Caliber e terza Placide.",
+     "main": [
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-132",
+       "qty": 3
+      },
+      {
+       "n": "MS01-069",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-134",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-043",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-124",
+       "qty": 2
+      },
+      {
+       "n": "MS01-123",
+       "qty": 2
+      },
+      {
+       "n": "MS01-128",
+       "qty": 2
+      },
+      {
+       "n": "MS01-122",
+       "qty": 1
+      },
+      {
+       "n": "MS01-044",
+       "qty": 1
+      },
+      {
+       "n": "MS01-060",
+       "qty": 1
+      },
+      {
+       "n": "MS01-131",
+       "qty": 1
+      },
+      {
+       "n": "MS01-053",
+       "qty": 2
       }
      ],
      "side": [
       {
        "n": "MS01-047",
-       "qty": 1,
-       "pct": 66.7
+       "qty": 3
       },
       {
-       "n": "MS01-067",
-       "qty": 2,
-       "pct": 11.8
+       "n": "MS01-044",
+       "qty": 1
       },
       {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 11.8
+       "n": "MS01-053",
+       "qty": 1
+      },
+      {
+       "n": "MS01-123",
+       "qty": 1
       },
       {
        "n": "MS01-051",
-       "qty": 2,
-       "pct": 11.1
-      },
-      {
-       "n": "MS01-124",
-       "qty": 1,
-       "pct": 9.7
+       "qty": 1
       }
      ]
     }
@@ -5610,364 +5748,383 @@
    ],
    "variants": [
     {
-     "kind": "representative",
-     "title": "Più rappresentativa — ricostruita dalle statistiche",
-     "criterion": "Carte più incluse nelle 108 liste pubbliche Fixer Stats dell'archetipo, copie = media arrotondata. Non è la lista di un singolo giocatore. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
+     "kind": "real",
+     "label": "1° risultato · #4 Second Chance Chicago",
+     "title": "1° miglior risultato — Joshcollins109, #4 Second Chance Chicago (68 giocatori)",
+     "why": "lista reale di Joshcollins109, #4 a Second Chance Chicago (68 giocatori, 3-0-0).",
+     "criterion": "Lista reale 40+7 di Joshcollins109, #4 EOR Chicago - Second Chance Relic (4/4) (2026-12-11, 68 giocatori, record 3-0-0). Fonte: https://choom.gg/eor/eor-chicago-second-chance-relic-4-4-a5834a/decklists/066a1b4b-080d-4275-b59a-b51d01553695",
+     "player": "Joshcollins109",
+     "placement": 4,
+     "event": "EOR Chicago - Second Chance Relic (4/4)",
+     "date": "2026-12-11",
+     "players": 68,
+     "record": "3-0-0",
+     "source_url": "https://choom.gg/eor/eor-chicago-second-chance-relic-4-4-a5834a/decklists/066a1b4b-080d-4275-b59a-b51d01553695",
      "main": [
       {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
        "n": "MS01-041",
-       "qty": 2,
-       "pct": 98
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 94
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-053",
-       "qty": 3,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 88.0
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 84.3
-      },
-      {
-       "n": "MS01-070",
-       "qty": 3,
-       "pct": 81.5
-      },
-      {
-       "n": "MS01-052",
-       "qty": 3,
-       "pct": 63.0
-      },
-      {
-       "n": "SD01-002",
-       "qty": 2,
-       "pct": 62.0
-      },
-      {
-       "n": "MS01-063",
-       "qty": 2,
-       "pct": 59.3
-      },
-      {
-       "n": "MS01-065",
-       "qty": 2,
-       "pct": 58.3
-      },
-      {
-       "n": "MS01-046",
-       "qty": 1,
-       "pct": 56.5
-      },
-      {
-       "n": "MS01-043",
-       "qty": 2,
-       "pct": 48.1
+       "qty": 3
       },
       {
        "n": "MS01-048",
-       "qty": 1,
-       "pct": 48.1
+       "qty": 2
       },
       {
-       "n": "MS01-054",
-       "qty": 1,
-       "pct": 32.4
+       "n": "MS01-069",
+       "qty": 2
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-070",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 2
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-063",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 2
+      },
+      {
+       "n": "MS01-043",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-053",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 3
       }
      ],
      "side": [
       {
-       "n": "MS01-047",
-       "qty": 2,
-       "pct": 78.7
+       "n": "MS01-069",
+       "qty": 1
+      },
+      {
+       "n": "MS01-050",
+       "qty": 1
       },
       {
        "n": "MS01-044",
-       "qty": 2,
-       "pct": 58.3
-      },
-      {
-       "n": "MS01-048",
-       "qty": 1,
-       "pct": 33.3
-      },
-      {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 32.4
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 23.1
-      }
-     ]
-    },
-    {
-     "kind": "alternative",
-     "title": "Alternativa tech",
-     "criterion": "Ricostruita: scambia gli slot flessibili (inclusione <90%) con carte tech a inclusione media (10–80%), sideboard ruotata sulle scelte meno frequenti. Tagliata a 40 main + 7 side il 22/12/2026 rimuovendo copie dagli slot meno rappresentativi/tech, core preservato.",
-     "main": [
-      {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-041",
-       "qty": 2,
-       "pct": 98
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 94
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-053",
-       "qty": 3,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 88.0
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 84.3
-      },
-      {
-       "n": "MS01-070",
-       "qty": 3,
-       "pct": 81.5
-      },
-      {
-       "n": "MS01-052",
-       "qty": 3,
-       "pct": 63.0
-      },
-      {
-       "n": "SD01-002",
-       "qty": 2,
-       "pct": 62.0
-      },
-      {
-       "n": "MS01-063",
-       "qty": 2,
-       "pct": 59.3
-      },
-      {
-       "n": "MS01-065",
-       "qty": 2,
-       "pct": 58.3
-      },
-      {
-       "n": "MS01-046",
-       "qty": 2,
-       "pct": 56.5
+       "qty": 1
       },
       {
        "n": "MS01-056",
-       "qty": 1,
-       "pct": 20.4
+       "qty": 1
       },
       {
-       "n": "MS01-067",
-       "qty": 1,
-       "pct": 18.5
-      },
-      {
-       "n": "MS01-042",
-       "qty": 1,
-       "pct": 16.7
-      }
-     ],
-     "side": [
-      {
-       "n": "MS01-069",
-       "qty": 1,
-       "pct": 32.4
-      },
-      {
-       "n": "MS01-050",
-       "qty": 1,
-       "pct": 23.1
+       "n": "MS01-047",
+       "qty": 2
       },
       {
        "n": "MS01-051",
-       "qty": 2,
-       "pct": 18.5
-      },
-      {
-       "n": "MS01-043",
-       "qty": 2,
-       "pct": 16.7
-      },
-      {
-       "n": "MS01-067",
-       "qty": 1,
-       "pct": 13.0
+       "qty": 1
       }
      ]
     },
     {
-     "kind": "alternative",
-     "title": "Alternativa lineare",
-     "criterion": "Ricostruita: solo core ad alta inclusione in 40 carte, per massimizzare la consistenza delle pescate.",
+     "kind": "real",
+     "label": "2° risultato · #500 Chicago Main",
+     "title": "2° miglior risultato — Toothey, #500 Chicago Main (1716 giocatori)",
+     "why": "lista reale di Toothey, #500 a Chicago Main (1716 giocatori, 4-3-1).",
+     "criterion": "Lista reale 40+7 di Toothey, #500 EOR Chicago - Major Leagues Badge (Main Event Entry) (2026-12-12, 1716 giocatori, record 4-3-1). Fonte: https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67210/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "Toothey",
+     "placement": 500,
+     "event": "EOR Chicago - Major Leagues Badge (Main Event Entry)",
+     "date": "2026-12-12",
+     "players": 1716,
+     "record": "4-3-1",
+     "source_url": "https://nightcitytracker.com/tournament/10281/weirdco-organized-play-eor-chicago-major-leagues-badge-main-event-entry/player/67210/deck?lf_set=overall&lf_sort=date_desc",
      "main": [
       {
-       "n": "MS01-066",
-       "qty": 3,
-       "pct": 99
-      },
-      {
-       "n": "MS01-041",
-       "qty": 2,
-       "pct": 98
-      },
-      {
-       "n": "MS01-059",
-       "qty": 3,
-       "pct": 98
-      },
-      {
-       "n": "MS01-060",
-       "qty": 2,
-       "pct": 94
-      },
-      {
-       "n": "MS01-068",
-       "qty": 3,
-       "pct": 94
-      },
-      {
-       "n": "MS01-062",
-       "qty": 3,
-       "pct": 94
-      },
-      {
        "n": "MS01-053",
-       "qty": 3,
-       "pct": 91
-      },
-      {
-       "n": "MS01-069",
-       "qty": 2,
-       "pct": 88.0
-      },
-      {
-       "n": "MS01-050",
-       "qty": 2,
-       "pct": 84.3
-      },
-      {
-       "n": "MS01-070",
-       "qty": 3,
-       "pct": 81.5
-      },
-      {
-       "n": "MS01-052",
-       "qty": 3,
-       "pct": 63.0
+       "qty": 3
       },
       {
        "n": "SD01-002",
-       "qty": 2,
-       "pct": 62.0
+       "qty": 3
+      },
+      {
+       "n": "MS01-051",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 3
+      },
+      {
+       "n": "MS01-041",
+       "qty": 2
+      },
+      {
+       "n": "MS01-061",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 3
       },
       {
        "n": "MS01-063",
-       "qty": 2,
-       "pct": 59.3
+       "qty": 2
       },
       {
-       "n": "MS01-065",
-       "qty": 2,
-       "pct": 58.3
+       "n": "MS01-069",
+       "qty": 3
       },
       {
-       "n": "MS01-046",
-       "qty": 2,
-       "pct": 56.5
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-044",
+       "qty": 2
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2
+      },
+      {
+       "n": "MS01-048",
+       "qty": 2
+      },
+      {
+       "n": "MS01-041",
+       "qty": 1
+      }
+     ]
+    },
+    {
+     "kind": "real",
+     "label": "3° risultato · #5 Showdown Utrecht",
+     "title": "3° miglior risultato — SC03P, #5 Showdown Utrecht (16 giocatori)",
+     "why": "lista reale di SC03P, #5 a Showdown Utrecht (16 giocatori, 2-2-0).",
+     "criterion": "Lista reale 40+7 di SC03P, #5 Cyberpunk Showdown @ The Joker (Utrecht) (2026-12-06, 16 giocatori, record 2-2-0). Fonte: https://nightcitytracker.com/tournament/8213/jokerutrecht-cyberpunk-showdown-the-joker/player/60706/deck?lf_set=overall&lf_sort=date_desc",
+     "player": "SC03P",
+     "placement": 5,
+     "event": "Cyberpunk Showdown @ The Joker (Utrecht)",
+     "date": "2026-12-06",
+     "players": 16,
+     "record": "2-2-0",
+     "source_url": "https://nightcitytracker.com/tournament/8213/jokerutrecht-cyberpunk-showdown-the-joker/player/60706/deck?lf_set=overall&lf_sort=date_desc",
+     "main": [
+      {
+       "n": "MS01-053",
+       "qty": 3
+      },
+      {
+       "n": "MS01-054",
+       "qty": 2
+      },
+      {
+       "n": "MS01-050",
+       "qty": 3
+      },
+      {
+       "n": "MS01-048",
+       "qty": 2
+      },
+      {
+       "n": "MS01-056",
+       "qty": 3
+      },
+      {
+       "n": "MS01-042",
+       "qty": 2
+      },
+      {
+       "n": "MS01-041",
+       "qty": 2
+      },
+      {
+       "n": "MS01-062",
+       "qty": 2
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-060",
+       "qty": 3
+      },
+      {
+       "n": "MS01-063",
+       "qty": 3
+      },
+      {
+       "n": "MS01-070",
+       "qty": 3
+      },
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      }
+     ],
+     "side": [
+      {
+       "n": "MS01-043",
+       "qty": 3
+      },
+      {
+       "n": "MS01-049",
+       "qty": 2
+      },
+      {
+       "n": "MS01-047",
+       "qty": 2
+      }
+     ]
+    },
+    {
+     "kind": "conglomerate",
+     "label": "Conglomerato Muse",
+     "title": "Conglomerato Muse — carte più giocate, lista costruita",
+     "why": "lista costruita da Muse dalle carte più giocate e dalle copie medie, corretta per curva, RAM e piano di gioco; non è la lista di un giocatore.",
+     "criterion": "Conglomerato costruito da Muse (non lista reale): inclusioni/copie medie Fixer Stats snapshot in app (108 liste archetipo) incrociate con le 3 liste reali sopra. Tutto giallo Gear: core a 3 copie, Adam Unit x2 come finisher costoso (RAM 6), Relic/Heist/Safety/Dexter x2. Flex Jackie/Negotiators/Malfini/Kiroshi x1 per non ingolfare la curva alta. Side Ripperdoc x3, Caliber x2 e copie extra Negotiators/Safety. Archetipo debole: conglomerato coerente, non promessa di tier.",
+     "main": [
+      {
+       "n": "MS01-068",
+       "qty": 3
+      },
+      {
+       "n": "MS01-066",
+       "qty": 3
+      },
+      {
+       "n": "MS01-059",
+       "qty": 3
+      },
+      {
+       "n": "MS01-064",
+       "qty": 3
+      },
+      {
+       "n": "MS01-053",
+       "qty": 3
+      },
+      {
+       "n": "MS01-050",
+       "qty": 3
+      },
+      {
+       "n": "MS01-063",
+       "qty": 2
+      },
+      {
+       "n": "MS01-060",
+       "qty": 3
+      },
+      {
+       "n": "MS01-062",
+       "qty": 3
+      },
+      {
+       "n": "MS01-041",
+       "qty": 2
+      },
+      {
+       "n": "MS01-070",
+       "qty": 2
+      },
+      {
+       "n": "MS01-069",
+       "qty": 2
+      },
+      {
+       "n": "SD01-002",
+       "qty": 2
+      },
+      {
+       "n": "MS01-048",
+       "qty": 1
       },
       {
        "n": "MS01-043",
-       "qty": 3,
-       "pct": 48.1
+       "qty": 1
+      },
+      {
+       "n": "MS01-051",
+       "qty": 1
+      },
+      {
+       "n": "MS01-061",
+       "qty": 1
+      },
+      {
+       "n": "MS01-054",
+       "qty": 2
       }
      ],
      "side": [
       {
        "n": "MS01-047",
-       "qty": 2,
-       "pct": 78.7
+       "qty": 3
       },
       {
        "n": "MS01-044",
-       "qty": 1,
-       "pct": 58.3
+       "qty": 2
       },
       {
-       "n": "MS01-051",
-       "qty": 2,
-       "pct": 18.5
+       "n": "MS01-043",
+       "qty": 1
       },
       {
-       "n": "MS01-067",
-       "qty": 1,
-       "pct": 13.0
-      },
-      {
-       "n": "SD01-002",
-       "qty": 1,
-       "pct": 9.3
+       "n": "MS01-069",
+       "qty": 1
       }
      ]
     }
@@ -6051,7 +6208,7 @@
    "name": "TCG Contender — Standard",
    "url": "https://tcgcontender.com/cyberpunk/meta/standard",
    "updated": "2026-12-17",
-   "sample": "50 mazzi Standard ranked, aggiornato 17/12/2026 (controllo 22/12: nessuna edizione più recente)",
+   "sample": "50 mazzi Standard ranked, aggiornato 17/12/2026 (controllo 26/12: nessuna edizione più recente)",
    "method": "Score = fattori 50% + risultati torneo 30% + matchup 20%. Risultati constructed finora da eventi community online su simulatore fan-run, non tornei sanzionati.",
    "tiers": [
     {
@@ -6069,7 +6226,7 @@
     {
      "code": "BBG",
      "tier": 1,
-     "score": 64.0,
+     "score": 63.0,
      "share": 17.0
     },
     {
@@ -6081,7 +6238,7 @@
     {
      "code": "GGY",
      "tier": 1,
-     "score": 60.0,
+     "score": 59.0,
      "share": 9.8
     },
     {
@@ -6112,7 +6269,20 @@
     "Carta della settimana: Dexter DeShawn: One Last Chance +10,6 pp, ora nel 33% dei mazzi Standard"
    ]
   },
-  "reading": "Tier 1 Contender ora a cinque: GGR (69), RYY e BBG (64), GRR (61), GGY (60); BYY/YYB (58) e RRY (53) scendono in Tier 2. Fixer Stats conferma BBG più presente (14,7%) e GGR miglior win rate tra i grandi archetipi (56,4%); nessun nuovo grande torneo dopo Chicago. Nel simulatore BBG resta il più giocato (13,3%) e sale Goro/Jackie/Muamar (GGY), mentre RYY cala. Divergenza da non sommare: Contender e simulatore misurano gioco online/community, Fixer Stats tornei pubblici e ufficiali Chicago sono l'ancora competitiva."
+  "reading": "Tier 1 Contender: GGR (69), RYY (64), BBG (63), GRR (61), GGY (59); BYY/YYB (58) e RRY (53) in Tier 2. Nessun nuovo grande torneo dopo Chicago (ultime liste complete 20/12). In Polonia (85 liste Top 8) si vedono soprattutto Adam/River/Viktor e BBG; Adam/Saburo/V è presente (12,9%) ma con WR 48,3%. Ogni archetipo mostra ora 3 liste reali migliori + conglomerato Muse dichiarato.",
+  "poland": {
+   "name": "TCGX.pl — Polonia (Top 8)",
+   "url": "https://tcgx.pl/en/cp/meta/poland",
+   "updated": "2026-12-26",
+   "sample": "85 liste Top 8, 16 tornei, 25 archetipi; campione piccolo, solo Top 8",
+   "highlights": [
+    "Adam/River/Viktor 17,6% (15 liste, WR 52,8%)",
+    "BBG 15,3% (13, 55,8%)",
+    "Adam/Saburo/V 12,9% (11, 48,3%)",
+    "GGR Jackie/Padre/V 12,9% (11, 53,2%)",
+    "Adam/Padre/V 7,1% (6, 52,5%)"
+   ]
+  }
  },
  "cardUsage": {
   "source": "Fixer Stats — pagina carte https://fixerstats.com/cards/ e pagine singola carta",
