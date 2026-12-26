@@ -6396,6 +6396,30 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .btn.primary{min-height:34px;height:34px}",
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigtotal{line-height:1}",
 
+/* ===== v78 iPhone: Eddies non stretchati, overlay sopra ATK, Unit più alte ===== */
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-rows:58px 72px 72px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:54px 66px 66px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-fieldrow .sim-card{height:66px;aspect-ratio:63/88;width:auto;flex:0 0 auto}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-fieldrow .sim-card{height:60px}",
+"#view-sim.sim-phone.sim-landscape .z-youhand .sim-fan .sim-card{height:100%;max-height:88px;aspect-ratio:63/88;width:auto}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{justify-content:flex-start;gap:0;overflow:hidden;padding:4px 2px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback{width:38px;height:54px;min-width:38px;aspect-ratio:63/88;flex:0 0 38px;margin-left:-7px;align-self:center;max-height:54px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback:first-child{margin-left:0}",
+"#view-sim .sim-oppmeta .sim-eddieback{aspect-ratio:63/88;flex:0 0 auto}",
+"#view-sim .sim-stage.mockup .powbadge{z-index:1!important}",
+"#view-sim .sim-stage.mockup .z-log:has(.sim-decisionbar:not(.sim-decisionbar-pay)){z-index:240!important}",
+"#view-sim .sim-stage.mockup .z-log .sim-decisionbar:not(.sim-decisionbar-pay){z-index:240!important;background:rgba(24,16,2,.99)!important}",
+"#view-sim .sim-modal{z-index:250!important}",
+"#view-sim .sim-drawer{z-index:230!important}",
+"#view-sim.sim-phone.sim-landscape .z-sel:has(.sim-selectionpanel){z-index:230!important}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-log:has(.sim-decisionbar:not(.sim-decisionbar-pay)){z-index:240!important}",
+"#view-sim.sim-tablet .z-eddies .sim-eddieback{aspect-ratio:63/88;flex:0 0 auto}",
+
+"#view-sim.sim-tablet.sim-landscape .z-eddies{overflow:hidden}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddies{overflow:hidden;gap:0;justify-content:flex-start;padding-left:22px}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback{height:96px;width:auto;max-height:96px;margin-left:-18px;align-self:center}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback:first-child{margin-left:0}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .z-youlegends .sim-legends .sim-card{height:110px!important;max-height:110px;width:auto;aspect-ratio:63/88}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6546,8 +6570,8 @@ function backLogoSvg(landscape) {
 }
 function legendTileHtml(p, leg) {
   var c = CARDS[leg.n];
-  if (leg.removed) return "";
-  if (!leg.faceUp && !leg.inField) {
+  if (leg.removed || leg.inField) return ""; /* Go Solo: solo in campo Unit, mai duplicata come Legend/Eddie */
+  if (!leg.faceUp) {
     return '<button type="button" class="sim-card facedown' + (leg.spent ? " spent" : "") +
       ((p === 0 && S.pending && S.pending.type === "punkCallChoose") ? " call-choice" : "") +
       ((S.pending && S.pending.type === "payment" && S.pending.selected.indexOf(leg.uid) >= 0) ? " pay-sel" :
