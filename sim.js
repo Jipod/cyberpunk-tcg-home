@@ -6420,6 +6420,78 @@ var SIM_CSS = [
 "#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback{height:96px;width:auto;max-height:96px;margin-left:-18px;align-self:center}",
 "#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback:first-child{margin-left:0}",
 "#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .z-youlegends .sim-legends .sim-card{height:110px!important;max-height:110px;width:auto;aspect-ratio:63/88}",
+/* ===== v79: niente simbolo eurodollari sulle carte; iPad landscape organizzato ===== */
+"#view-sim .sim-card .selltab{top:2px;right:2px;transform:none;font-size:9px;letter-spacing:.06em;padding:1px 5px;border-radius:999px;z-index:9}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup{padding:8px;gap:6px}",
+"#view-sim.sim-tablet.sim-landscape .sim-phonetools{display:flex;flex:0 0 38px;gap:6px;justify-content:flex-end;align-items:center}",
+"#view-sim.sim-tablet.sim-landscape .sim-phonetools .btn{width:48px;height:36px;min-height:36px;min-width:48px;padding:2px;font-size:17px;border-radius:999px}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:232px minmax(0,1fr) minmax(0,1fr) 308px;grid-template-rows:148px 188px 188px minmax(0,1fr);grid-template-areas:'oppeddies opphand opplegends oppfixer' 'oppeddies oppfield oppfield oppfixer' 'turn youfield youfield youlegends' 'turn youhand youhand eddies';gap:8px}",
+"#view-sim.sim-tablet.sim-landscape .z-opphand{grid-area:opphand}#view-sim.sim-tablet.sim-landscape .z-opplegends{grid-area:opplegends}#view-sim.sim-tablet.sim-landscape .z-oppfield{grid-area:oppfield}#view-sim.sim-tablet.sim-landscape .z-turn{grid-area:turn}#view-sim.sim-tablet.sim-landscape .z-youfield{grid-area:youfield}#view-sim.sim-tablet.sim-landscape .z-youlegends{grid-area:youlegends}#view-sim.sim-tablet.sim-landscape .z-youhand{grid-area:youhand}#view-sim.sim-tablet.sim-landscape .z-eddies{grid-area:eddies}",
+"#view-sim.sim-tablet.sim-landscape .z-partita{display:none!important}",
+"#view-sim.sim-tablet.sim-landscape .z-log{grid-area:oppfield;pointer-events:none;background:transparent;border:0;padding:0;overflow:visible;z-index:5}",
+"#view-sim.sim-tablet.sim-landscape .z-log .sim-log{display:none!important}",
+"#view-sim.sim-tablet.sim-landscape .z-log .sim-decisionbar{pointer-events:auto}",
+"#view-sim.sim-tablet.sim-landscape .z-log .sim-decisionbar:not(.sim-decisionbar-pay){position:fixed;left:16%;right:16%;top:10%;bottom:auto;max-height:80%;overflow:auto;touch-action:pan-y;z-index:240;padding:14px;border:2px solid #facc15;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-tablet.sim-landscape .z-sel{display:none!important}",
+"#view-sim.sim-tablet.sim-landscape .z-sel:has(.sim-selectionpanel){display:block!important;position:fixed;top:52px;right:8px;bottom:8px;width:min(380px,38vw);z-index:230;overflow:auto;touch-action:pan-y;background:rgba(3,14,24,.98);border:2px solid #f472b6;border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-tablet.sim-landscape .sim-paybar{top:52px!important;left:248px!important;right:324px!important;width:auto!important}",
+/* Bot sinistra: Eddies verticali con conteggio, mazzo/Trash in fondo */
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer{display:contents}",
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer .sim-fixerrow{display:none!important}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta{grid-area:oppeddies;height:auto;max-height:none;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:12px;border:1.5px solid rgba(34,211,238,.38);border-radius:16px;background:rgba(6,24,38,.58);overflow:hidden}",
+"#view-sim.sim-tablet.sim-landscape .sim-bot-eddies-count{display:flex;align-items:baseline;gap:8px;line-height:1;color:#a5f3fc}",
+"#view-sim.sim-tablet.sim-landscape .sim-bot-eddies-count b{font-size:34px;color:#fff;line-height:1}",
+"#view-sim.sim-tablet.sim-landscape .sim-bot-eddies-count small{font-size:12px;letter-spacing:.08em;text-transform:uppercase}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta .sim-eddies{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start;overflow:hidden}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta .sim-eddieback{height:64px;width:auto;aspect-ratio:63/88;margin:0;border-radius:5px}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta .sim-count{margin-top:auto;display:flex;align-items:baseline;gap:8px}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta .sim-count b{font-size:28px;line-height:1}",
+"#view-sim.sim-tablet.sim-landscape .sim-oppmeta .sim-trashpile{width:100%;height:64px;min-height:64px}",
+/* Bot destra: turno/Gig verticali */
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer .sim-gigrow{grid-area:oppfixer;height:auto;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:8px;margin:0;padding:12px;border:1.5px solid rgba(34,211,238,.38);border-radius:16px;background:rgba(6,24,38,.58);overflow:hidden}",
+"#view-sim.sim-tablet.sim-landscape .sim-opp-turnlabel{display:flex;flex-direction:column;flex:1 0 100%;line-height:1.15;color:#a5f3fc;font-size:19px;font-weight:900;letter-spacing:.03em}",
+"#view-sim.sim-tablet.sim-landscape .sim-opp-turnlabel small{font-size:12px;color:#7dd3fc;letter-spacing:.06em;text-transform:uppercase}",
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer .sim-gig.die{width:54px;height:54px}",
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer .sim-gig.die b{font-size:24px}",
+"#view-sim.sim-tablet.sim-landscape .z-oppfixer .sim-gigtotal{flex:1 0 100%;margin-top:auto;display:flex;justify-content:space-between;align-items:center;width:100%}",
+/* Bot centro: mano e Legend in alto, Unit sotto */
+"#view-sim.sim-tablet.sim-landscape .z-opphand .sim-fan.opp{justify-content:center}",
+"#view-sim.sim-tablet.sim-landscape .z-opphand .sim-fan.opp .sim-back{height:112px;margin-left:-26px}",
+"#view-sim.sim-tablet.sim-landscape .z-opphand .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim.sim-tablet.sim-landscape .z-opplegends .sim-legends{gap:10px}",
+"#view-sim.sim-tablet.sim-landscape .z-opplegends .sim-legends .sim-card,#view-sim.sim-tablet.sim-landscape .z-opplegends .sim-card.facedown{height:128px;width:auto;aspect-ratio:63/88}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .sim-fieldrow{gap:12px}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .sim-fieldrow .sim-card{height:168px;width:auto;aspect-ratio:63/88;flex:0 0 auto}",
+/* Giocatore sinistra: turno/Gig verticali */
+"#view-sim.sim-tablet.sim-landscape .z-turn{padding:12px}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-turnbox{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;height:100%;text-align:center}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .your{font-size:21px;padding:8px 6px;white-space:normal;line-height:1.15}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .phase{font-size:14px;line-height:1.35;white-space:normal}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-turncounts{font-size:13px}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .btn.primary{width:100%;min-height:52px;font-size:16px}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-gigrow{margin-top:auto;display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start;text-align:left}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-gig.die{width:50px;height:50px}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-gig.die b{font-size:23px}",
+"#view-sim.sim-tablet.sim-landscape .z-turn .sim-gigtotal{flex:1 0 100%;display:flex;justify-content:space-between;align-items:center;width:100%}",
+/* Giocatore destra: Legend sopra Eddies, mazzo/Trash visibili */
+"#view-sim.sim-tablet.sim-landscape .z-youlegends{padding:10px}",
+"#view-sim.sim-tablet.sim-landscape .z-youlegends .sim-legends{gap:10px}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .z-youlegends .sim-legends .sim-card{height:158px!important;max-height:158px;width:auto;aspect-ratio:63/88}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies{display:flex;align-items:center;gap:10px;padding:10px;overflow:hidden}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddies{display:flex;overflow:hidden;gap:0;justify-content:flex-start;padding-left:24px;flex:1 1 auto;min-width:0}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback{height:118px;width:auto;max-height:118px;aspect-ratio:63/88;margin-left:-24px;align-self:center;flex:0 0 auto}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-eddieback:first-child{margin-left:0}",
+"#view-sim.sim-tablet.sim-landscape .sim-deckmeta{flex:0 0 72px}",
+"#view-sim.sim-tablet.sim-landscape .z-eddies .sim-trashpile{width:72px;height:76px;min-height:76px}",
+/* Mano centrale grande */
+"#view-sim.sim-tablet.sim-landscape .z-youhand{padding:8px}",
+"#view-sim.sim-tablet.sim-landscape .z-youhand .sim-fan{justify-content:center}",
+"#view-sim.sim-tablet.sim-landscape .z-youhand .sim-fan .sim-card{height:min(96%,204px);width:auto;aspect-ratio:63/88;margin-left:-34px}",
+"#view-sim.sim-tablet.sim-landscape .z-youhand .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim.sim-tablet.sim-landscape .sim-stage.mockup .z-oppfixer{display:contents!important}",
+"#view-sim.sim-tablet.sim-landscape .z-youhand .sim-fan{height:100%!important;align-items:center}",
+"#view-sim.sim-tablet.sim-landscape .z-youhand .sim-fan .sim-card{height:196px!important;max-height:196px}",
+"#view-sim.sim-tablet.sim-landscape .z-log .sim-decisionbar:has(.sim-gig-groups){bottom:auto!important;max-height:84%!important}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6445,11 +6517,11 @@ function cardImgUrl(card) {
 function cardTextHtml(c, pow) {
   return '<div class="tx"><b>' + escHtml(c.name) + "</b>\n" +
     c.type + " · " + c.color +
-    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (c.cost != null ? " · costo " + c.cost : "") +
     (pow != null ? " · potenza " + pow : "") +
     (c.ram != null ? " · RAM " + c.ram : "") +
     ((c.keywords || []).length ? "\n" + escHtml(c.keywords.join(", ")) : "") +
-    (c.effect ? "\n\n" + escHtml(c.effect) : "") + "</div>";
+    (c.effect ? "\n\n" + escHtml(c.effect.replace(/€\$/g, "eddie")) : "") + "</div>";
 }
 function tileHtml(p, inst, opts) {
   opts = opts || {};
@@ -6488,7 +6560,7 @@ function tileHtml(p, inst, opts) {
     !inst.spent && findField(0, inst.uid) && hasKeyword(inst, "Blocker"));
   var sellTab = (p === 0 && S.players[0].hand.indexOf(inst.uid) >= 0 &&
     (c.keywords || []).indexOf("Sell") >= 0 && !S.players[0].soldThisTurn)
-    ? '<span class="selltab">€$</span>' : "";
+    ? '<span class="selltab">VENDI</span>' : "";
   var paySel = !!(S.pending && S.pending.type === "payment" &&
     S.pending.selected.indexOf(inst.uid) >= 0);
   var payElig = !!(p === 0 && S.pending && S.pending.type === "payment" && !inst.spent &&
@@ -6515,7 +6587,7 @@ function tileHtml(p, inst, opts) {
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" loading="eager" onerror="this.parentNode.classList.add(\'noimg\');this.remove()">' : "") +
     '<div class="nm">' + escHtml(c.name) + "</div>" +
     '<div class="meta">' + c.type + " · " + c.color +
-    (c.cost != null ? " · " + c.cost + " €$" : "") +
+    (c.cost != null ? " · costo " + c.cost : "") +
     (pow != null ? " · " + pow + "⚔" : "") + "</div>" +
     cardTextHtml(c, pow) +
     ((inst.gear || []).length ? '<div class="meta gearmeta">⚙ ' + inst.gear.map(function (g) {
@@ -6535,11 +6607,11 @@ function zoomCardHtml(uidCard) {
     '<div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" onerror="this.remove()">' : "") +
     "<p>" + c.type + " · " + c.color +
-    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (c.cost != null ? " · costo " + c.cost : "") +
     (c.power != null ? " · potenza " + c.power : "") +
     (c.ram != null ? " · RAM " + c.ram : "") + "</p>" +
     ((c.keywords || []).length ? "<p>" + escHtml(c.keywords.join(", ")) + "</p>" : "") +
-    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect) + "</p>" : "") +
+    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect.replace(/€\$/g, "eddie")) + "</p>" : "") +
     '<p class="sim-zoom-hint">Tocca ovunque per chiudere</p>' +
     '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">✕ Chiudi</button></div></div></div>';
 }
@@ -6765,7 +6837,7 @@ function choiceCardHtml(uid, act, opts) {
   var img = c ? cardImgUrl(c) : null;
   var name = opts.label || (c ? c.name : uid);
   var meta = opts.meta || (c ? c.type + " · " + c.color +
-    (c.cost != null ? " · " + c.cost + " €$" : "") +
+    (c.cost != null ? " · costo " + c.cost : "") +
     (c.power != null ? " · " + c.power + "⚔" : "") : "");
   var attrs = "";
   if (opts.i != null) attrs += ' data-i="' + opts.i + '"';
@@ -6799,11 +6871,11 @@ function zoomCardByCodeHtml(code) {
     '<div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
     (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" onerror="this.remove()">' : "") +
     "<p>" + c.type + " · " + c.color +
-    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (c.cost != null ? " · costo " + c.cost : "") +
     (c.power != null ? " · potenza " + c.power : "") +
     (c.ram != null ? " · RAM " + c.ram : "") + "</p>" +
     ((c.keywords || []).length ? "<p>" + escHtml(c.keywords.join(", ")) + "</p>" : "") +
-    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect) + "</p>" : "") +
+    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect.replace(/€\$/g, "eddie")) + "</p>" : "") +
     '<p class="sim-zoom-hint">Tocca ovunque per chiudere</p>' +
     '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">✕ Chiudi</button></div></div></div>';
 }
@@ -8399,10 +8471,10 @@ function cardActionMenu(p, uidCard) {
   var html = "<h3>" + escHtml(card.name) + "</h3>" +
     (menuImg ? '<img src="' + menuImg + '" alt="" style="width:min(60vw,320px);display:block;margin:0 auto" onerror="this.remove()">' : "") +
     "<p>" + card.type + " · " + card.color +
-    (card.cost != null ? " · costo " + card.cost + " €$" : "") +
+    (card.cost != null ? " · costo " + card.cost : "") +
     (card.power != null ? " · potenza " + card.power : "") +
     (card.ram != null ? " · RAM " + card.ram : "") + "</p>" +
-    (card.effect ? "<p style='white-space:pre-wrap'>" + escHtml(card.effect) + "</p>" : "") +
+    (card.effect ? "<p style='white-space:pre-wrap'>" + escHtml(card.effect.replace(/€\$/g, "eddie")) + "</p>" : "") +
     '<div class="sim-actions">' + actions.map(function (a, i) {
       return '<button class="btn primary" data-sim-act="card-action" data-i="' + i + '">' +
         escHtml(a.label) + "</button>";
