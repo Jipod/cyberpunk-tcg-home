@@ -6209,6 +6209,102 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-fieldrow .sim-card{height:50px}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-card.facedown{height:50px}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .z-opplegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape.sim-paying .z-opplegends .sim-card.facedown{height:66px}",
+/* ===== v75 iPhone landscape: Unit centrali ridotte da entrambi i lati =====
+   Bot: Eddies sinistra (verticale) | mano+Legend centro | turno/Gig destra (verticale)
+   Tu:  turno sinistra (verticale) | Unit+mano centro | Legend sopra Eddies destra */
+"#view-sim .sim-opp-turnlabel,#view-sim .sim-bot-eddies-count{display:none}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:148px minmax(0,1fr) minmax(0,1fr) 226px;grid-template-rows:66px 60px 60px minmax(0,1fr);grid-template-areas:'oppeddies opphand opplegends oppfixer' 'oppeddies oppfield oppfield oppfixer' 'turn youfield youfield youlegends' 'turn youhand youhand eddies';gap:4px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:58px 54px 54px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .z-log{grid-area:oppfield;pointer-events:none;background:transparent;border:0;padding:0;overflow:visible;z-index:5}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar{pointer-events:auto}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar.sim-decisionbar-pay{pointer-events:none!important}",
+/* Bot sinistra: Eddies verticali con conteggio, mazzo/Trash in fondo */
+"#view-sim.sim-phone.sim-landscape .z-oppfixer{display:contents}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-fixerrow{display:none!important}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{grid-area:oppeddies;flex:none;height:auto;max-height:none;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:5px 7px;padding:6px 7px;border:1.5px solid rgba(34,211,238,.38);border-radius:10px;background:rgba(6,24,38,.58);overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-bot-eddies-count{display:flex;flex-direction:column;line-height:1;color:#a5f3fc;flex:0 0 auto}",
+"#view-sim.sim-phone.sim-landscape .sim-bot-eddies-count b{font-size:21px;color:#fff;line-height:1}",
+"#view-sim.sim-phone.sim-landscape .sim-bot-eddies-count small{font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddies{flex:1 1 60px;min-width:0;display:flex;flex-wrap:wrap;gap:3px;align-items:center;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddieback{height:30px;width:21px;margin:0;border-radius:3px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count{display:flex;flex-direction:column;align-items:center;line-height:1;margin:0}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count b{font-size:16px;line-height:1}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count small{font-size:8px;letter-spacing:.05em}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-oppmeta .sim-trashpile{width:62px;height:38px;max-height:38px;min-width:62px;min-height:38px;margin-left:auto}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trash-meta{font-size:9px;padding:2px 5px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trash-meta span{font-size:14px}",
+/* Bot destra: turno/Gig verticali */
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gigrow{grid-area:oppfixer;height:auto;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:5px;margin:0;padding:6px 7px;border:1.5px solid rgba(34,211,238,.38);border-radius:10px;background:rgba(6,24,38,.58);overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-opp-turnlabel{display:flex;flex-direction:column;flex:1 0 100%;line-height:1.1;color:#a5f3fc;font-size:13px;font-weight:900;letter-spacing:.03em;white-space:nowrap}",
+"#view-sim.sim-phone.sim-landscape .sim-opp-turnlabel small{font-size:9.5px;font-weight:700;color:#7dd3fc;letter-spacing:.05em;text-transform:uppercase}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die{width:34px;height:34px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die b{font-size:16px}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal{margin-left:auto}",
+/* Bot centro: mano e Legend in alto, Unit sotto ristrette */
+"#view-sim.sim-phone.sim-landscape .z-opphand .sim-fan.opp{justify-content:center}",
+"#view-sim.sim-phone.sim-landscape .z-opphand .sim-fan.opp .sim-back{height:56px;margin-left:-18px}",
+"#view-sim.sim-phone.sim-landscape .z-opphand .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim.sim-phone.sim-landscape .sim-opphand-count{margin-left:8px}",
+"#view-sim.sim-phone.sim-landscape .z-opplegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-opplegends .sim-card.facedown{height:58px}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow .sim-card{height:54px}",
+/* Giocatore sinistra: turno verticale */
+"#view-sim.sim-phone.sim-landscape .z-turn{padding:6px 7px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;height:100%}",
+"#view-sim.sim-phone.sim-landscape .z-turn .your{font-size:14px;letter-spacing:.02em;padding:4px 5px;text-align:center;white-space:nowrap;overflow:visible;text-overflow:clip}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{font-size:9.5px;line-height:1.25;letter-spacing:.03em;text-align:center;white-space:normal;overflow:visible}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox>div:has(>.btn.primary){display:flex}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{flex:1;min-height:38px;height:38px;font-size:12px;padding:3px 8px;white-space:nowrap}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{flex-wrap:wrap;height:auto;min-height:0;gap:5px;margin-top:auto;overflow:visible}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gig.die{width:36px;height:36px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gig.die b{font-size:17px}",
+/* Giocatore destra: Legend sopra Eddies */
+"#view-sim.sim-phone.sim-landscape .z-youlegends{padding:4px 6px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends{gap:7px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-youlegends .sim-card.facedown{height:54px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies{gap:5px;padding:5px 6px;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{justify-content:flex-start;gap:3px;padding:4px 2px;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback{width:40px;height:58px;flex:0 1 40px}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta{flex:0 0 52px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-trashpile{width:54px;height:52px}",
+"#view-sim.sim-phone.sim-landscape .sim-selldrop{right:6px;bottom:6px;width:226px;height:104px}",
+/* Mano centrale grande */
+"#view-sim.sim-phone.sim-landscape .z-youhand{padding:3px 5px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan{justify-content:center}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card{height:100%;max-height:108px;margin-left:-14px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card:first-child{margin-left:0}",
+/* Pagamento: stessa logica, geometria v75 compatta */
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-fieldrow .sim-card{height:48px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-card.facedown{height:48px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-opplegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape.sim-paying .z-opplegends .sim-card.facedown{height:52px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-opphand .sim-fan.opp .sim-back{height:50px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-oppmeta .sim-eddieback{height:26px;width:19px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta .sim-trashpile{height:34px;max-height:34px;min-height:34px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gig.die{width:30px;height:30px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .z-turn .sim-gig.die{width:32px;height:32px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .your{font-size:13px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .btn.primary{min-height:34px;height:34px}",
+/* v75 fix: turnbox giocatore in colonna, meta bot in griglia senza trabocchi */
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;height:100%;width:100%}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .your{flex:0 0 auto;width:100%;box-sizing:border-box}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .phase{flex:0 0 auto;width:100%}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox>div:has(>.btn.primary){flex:0 0 auto;width:100%}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{flex:0 0 auto;width:100%;box-sizing:border-box}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-oppmeta{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:space-between;align-items:center;gap:6px 8px}",
+"#view-sim.sim-phone.sim-landscape .sim-bot-eddies-count{grid-row:1;grid-column:1}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddies{grid-row:1;grid-column:2;flex:none}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count{grid-row:2;grid-column:1;justify-self:center}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-oppmeta .sim-trashpile{grid-row:2;grid-column:2;justify-self:end;margin:0}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta{gap:3px 6px;padding:4px 6px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-bot-eddies-count b{font-size:17px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-oppmeta .sim-eddieback{height:21px;width:15px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta .sim-trashpile{height:28px;max-height:28px;min-height:28px;width:56px;min-width:56px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-oppmeta .sim-count b{font-size:13px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .z-turn .sim-gigrow{flex-wrap:nowrap;gap:4px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .z-turn .sim-gig.die{width:29px;height:29px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .sim-gigtotal>b{font-size:13px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .sim-sc b{font-size:14px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta{height:auto;max-height:none;flex-basis:auto;align-self:stretch}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gigrow{height:auto;min-height:0;align-self:stretch}",
 
 ].join("\n");
 function escHtml(s) {
@@ -7241,7 +7337,12 @@ function eddiesBacksHtml(p) {
 function gigZoneHtml(p, withFixer) {
   var pl = S.players[p];
   return (withFixer ? '<div class="sim-fixerrow">' + fixerDiceHtml(p) + '</div>' : '') +
-    '<div class="sim-gigrow" data-zone="gigs-' + p + '">' + gigsHtml(p) +
+    '<div class="sim-gigrow" data-zone="gigs-' + p + '">' +
+    (p === 1 ? '<span class="sim-opp-turnlabel">' +
+      (S.over ? (S.winner === 1 ? "HA VINTO IL BOT" : "HAI VINTO")
+        : S.turn === 1 ? "TURNO DEL BOT" : "IL TUO TURNO") +
+      '<small>Turno ' + Math.max(S.players[0].turns, S.players[1].turns) + '</small></span>' : '') +
+    gigsHtml(p) +
     '<span class="sim-count sim-gigtotal"><b>' + pl.gigs.length + '<small> Gig</small></b>' +
     '<span class="sim-sc"><b>' + streetCred(p) + '</b><small>Street Cred</small></span></span></div>';
 }
@@ -7286,7 +7387,9 @@ function mockupBoardHtml() {
       '<button class="btn" data-sim-act="vis-skip" aria-label="Salta animazione">\u23ed</button></div></section>' +
     /* riga 2 */
     '<section class="zone z-oppfixer">' + gigZoneHtml(1, true) +
-      '<div class="sim-oppmeta"><span data-zone="eddies-1" class="sim-eddies">' + eddiesBacksHtml(1) + '</span>' +
+      '<div class="sim-oppmeta"><span class="sim-bot-eddies-count"><b>' +
+      S.players[1].eddies.filter(function (e) { return !e.spent; }).length + '/' + S.players[1].eddies.length +
+      '</b><small>Eddies bot</small></span><span data-zone="eddies-1" class="sim-eddies">' + eddiesBacksHtml(1) + '</span>' +
       '<span class="sim-count" data-zone="deck-1"><b>' + S.players[1].deck.length + '</b><small>mazzo</small></span>' +
       trashPileHtml(1) + '</div></section>' +
     '<section class="zone z-oppfield"><div class="sim-fieldrow" data-zone="field-1">' +
