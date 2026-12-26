@@ -6110,6 +6110,51 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{grid-template-rows:30px 12px 36px}",
 "#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{min-height:28px;height:28px;padding:1px 8px;font-size:10px}",
 "#view-sim.sim-phone.sim-landscape .z-turn .phase{line-height:12px}",
+/* ===== v73 iPhone landscape: Legend sopra Eddies, turno/Gig in alto allargati ===== */
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:236px minmax(0,1fr) 216px;grid-template-rows:86px 72px 78px minmax(0,1fr);grid-template-areas:'turn opplegends oppfixer' 'opphand oppfield oppfield' 'youfield youfield youlegends' 'youhand youhand eddies';gap:4px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:78px 66px 72px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .z-turn{padding:5px 7px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:32px 13px 38px;gap:1px 7px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .your{font-size:14px;letter-spacing:.02em;padding:3px 5px;white-space:nowrap;overflow:visible}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{min-height:32px;height:32px;font-size:11.5px;padding:2px 10px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{font-size:10px;line-height:13px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{min-height:38px;height:38px;gap:6px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gig.die{width:36px;height:36px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gig.die b{font-size:17px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer{padding:5px 6px;gap:3px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gigrow{min-height:38px;height:38px;gap:6px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die{width:36px;height:36px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die b{font-size:17px}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal>b{font-size:16px}",
+"#view-sim.sim-phone.sim-landscape .sim-sc b{font-size:18px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{flex-basis:32px;height:32px;max-height:32px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-oppmeta .sim-trashpile{width:68px;height:32px;max-height:32px;min-height:32px}",
+"#view-sim.sim-phone.sim-landscape .z-opphand .sim-fan.opp .sim-back{height:60px}",
+"#view-sim.sim-phone.sim-landscape .z-opplegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-opplegends .sim-card.facedown{height:74px}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow .sim-card{height:68px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends{padding:4px 5px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends{gap:6px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-youlegends .sim-card.facedown{height:70px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies{gap:5px;padding:5px 6px;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{justify-content:flex-start;gap:2px;padding:2px;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback{width:40px;height:58px;min-width:0;flex:0 1 40px}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta{flex:0 0 54px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-trashpile{width:54px;height:50px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card{max-height:98px}",
+"#view-sim.sim-phone.sim-landscape .sim-selldrop{right:6px;bottom:6px;width:216px;height:96px}",
+"#view-sim.sim-paying .z-eddies{outline:2px solid rgba(252,238,10,.85);outline-offset:-2px;cursor:pointer}",
+"#view-sim.sim-paying .z-youlegends{outline:2px solid rgba(103,232,249,.55);outline-offset:-2px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup{padding-top:74px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:72px 62px 70px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .sim-turnbox{grid-template-rows:25px 10px 30px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .your{font-size:12.5px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .sim-gigrow{min-height:30px;height:30px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-turn .sim-gig.die,#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gig.die{width:30px;height:30px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gigrow{min-height:32px;height:32px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape.sim-paying .z-youlegends .sim-card.facedown{height:62px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback.pay-sel{transform:none}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{padding:6px 4px 2px 6px}",
+
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6595,7 +6640,7 @@ function pendingInner() {
     inner = '<div class="sim-paybar" role="dialog" aria-label="Pagamento">' +
       '<div class="paytxt">Paga ' + pend.amount + ' \u20ac$ \u00b7 scegli tu Eddies/Legends' +
       '<small>' + (pend.payHint ? escHtml(pend.payHint) + " " :
-        "Tocca le risorse sul campo; giallo = selezionata. ") +
+        "Tocca il riquadro Eddies; le Legend sceglile singolarmente.") +
       (warns.length ? " " + warns.map(escHtml).join(" ") : "") + '</small></div>' +
       '<div class="paycount" aria-label="Selezionati su costo">' + pend.selected.length + "/" + pend.amount + '</div>' +
       '<button class="btn pay-confirm" data-sim-act="pay-confirm"' +
@@ -8059,6 +8104,32 @@ function handleSimClick(ev) {
     handleAction("steal-pick", { dataset: { i: stealEl.dataset.simSteal } }); return;
   }
   if (S && S.pending && S.pending.type === "payment") {
+    /* v73: tap sul riquadro Eddies = seleziona il prossimo Eddie normale
+       ready non selezionato. Le Legend restano manuali. Tap su un Eddie
+       gia selezionato lo deseleziona; a costo coperto il tap-zona e
+       un no-op con hint (non deseleziona a sorpresa). Deck/Trash esclusi. */
+    var eddieZoneEl = ev.target.closest && ev.target.closest(".z-eddies");
+    if (eddieZoneEl && !(ev.target.closest && ev.target.closest(".sim-deckmeta,[data-sim-act='trash']"))) {
+      var eddieBtn = ev.target.closest && ev.target.closest("[data-sim-eddie]");
+      var eddieUid = eddieBtn && eddieBtn.dataset.simSide === "0" ? eddieBtn.dataset.simEddie : null;
+      if (eddieUid && S.pending.selected.indexOf(eddieUid) >= 0) {
+        handleAction("pay-toggle", { dataset: { uid: eddieUid } }); return;
+      }
+      if (S.pending.selected.length >= S.pending.amount) {
+        S.pending.payHint = "Costo già coperto: Conferma, oppure tocca un Eddie selezionato per deselezionarlo.";
+        renderSim(); return;
+      }
+      var nextEddie = S.players[0].eddies.filter(function (e) {
+        return !e.spent && S.pending.selected.indexOf(e.uid) < 0 &&
+          paymentSources(0, S.pending.excludeUid).some(function (x) { return x.uid === e.uid && x.kind === "eddie"; });
+      })[0];
+      if (nextEddie) {
+        S.pending.payHint = null;
+        handleAction("pay-toggle", { dataset: { uid: nextEddie.uid } }); return;
+      }
+      S.pending.payHint = "Nessun altro Eddie normale ready: scegli una Legend spendibile.";
+      renderSim(); return;
+    }
     var payEl = ev.target.closest && ev.target.closest("[data-sim-eddie],[data-sim-legend],[data-sim-card]");
     if (payEl && payEl.dataset.simSide === "0") {
       var payUid = payEl.dataset.simEddie || payEl.dataset.simLegend || payEl.dataset.simCard;
