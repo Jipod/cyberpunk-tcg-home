@@ -5131,7 +5131,7 @@ var SIM_CSS = [
 "#view-sim .sim-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;min-height:44px}",
 "#view-sim .sim-gigbar{display:flex;align-items:center;gap:10px;margin-bottom:6px}",
 "#view-sim .sim-gigcount{border:1.5px solid var(--cp-cyan);border-radius:10px;padding:3px 12px;text-align:center;color:var(--cp-cyan);font-weight:900;font-size:19px;line-height:1.05;background:rgba(0,0,0,.4)}",
-"#view-sim .sim-side.you .sim-gigcount{border-color:var(--cp-green);color:var(--cp-green)}",
+"#view-sim .sim-side.you .sim-gigcount{border-color:#facc15;color:#fde68a}",
 "#view-sim .sim-gigcount small{display:block;font-size:10px;letter-spacing:.12em;color:#cfeef8}",
 "#view-sim .sim-gig{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;background:rgba(0,0,0,.5);border:2px solid var(--cp-cyan);color:#fff;font-weight:900;font-size:18px;border-radius:10px}",
 "#view-sim .sim-gig small{font-size:9px;color:var(--cp-cyan)}",
@@ -5248,7 +5248,10 @@ var SIM_CSS = [
 "#view-sim .sim-trash-grid .sim-card{width:100%}",
 ".sim-dieroll{position:fixed;left:50%;top:42%;z-index:130;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,-50%);will-change:transform,opacity;font-family:'Arial Narrow',Arial,sans-serif}",
 ".sim-dieroll .die{width:104px;height:104px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#123a52,#04101d 70%);border:3px solid #37c8e8;color:#fff;font-size:46px;font-weight:900;text-shadow:0 0 18px rgba(55,200,232,.9);box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(55,200,232,.45)}",
-".sim-dieroll.you .die{border-color:#8dff2e;text-shadow:0 0 18px rgba(141,255,46,.9);box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(141,255,46,.5)}",
+".sim-dieroll .die{background:linear-gradient(145deg,#ffe4f1,#f472b6 55%,#be185d);border-color:#f9a8d4;color:#30001a;text-shadow:none;box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(236,72,153,.5)}",
+".sim-dieroll.you .die{background:linear-gradient(145deg,#fff7ae,#facc15 55%,#b45309);border-color:#fde68a;color:#231a00;text-shadow:none;box-shadow:0 22px 50px rgba(0,0,0,.75),0 0 34px rgba(250,204,21,.55)}",
+".sim-dieroll.you .lbl{border-color:rgba(250,204,21,.85);color:#fde68a}",
+".sim-dieroll:not(.you) .lbl{border-color:rgba(236,72,153,.85);color:#f9a8d4}",
 ".sim-dieroll .die.d4{clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:34px}",
 ".sim-dieroll .die.d6{border-radius:18px}",
 ".sim-dieroll .die.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}",
@@ -5435,7 +5438,7 @@ var SIM_CSS = [
 "#view-sim .sim-eddieback.spent{transform:rotate(90deg) scale(.82);filter:grayscale(.5) brightness(.65)}",
 "#view-sim .sim-eddieback.pay-sel,#view-sim .sim-card.pay-sel{outline:3px solid var(--cp-magenta);outline-offset:1px;box-shadow:0 0 18px rgba(255,42,109,.8)}",
 "#view-sim .sim-card.call-choice{outline:3px solid #b6ff00;outline-offset:2px;box-shadow:0 0 22px rgba(182,255,0,.85);cursor:pointer}",
-"#view-sim .sim-gig.stealable{cursor:pointer;outline:3px solid var(--cp-green);outline-offset:2px}",
+"#view-sim .sim-gig.stealable{cursor:pointer;outline:3px solid #facc15;outline-offset:2px}",
 /* ===== Fidelity mockup approvato v38: griglia 3x4 come mockup-landscape ===== */
 "#view-sim .sim-stage.mockup{padding:8px;background:#030a12;background-image:linear-gradient(rgba(34,211,238,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(34,211,238,.045) 1px,transparent 1px);background-size:44px 44px;border:0;border-radius:0;font-family:'Arial Narrow',Arial,sans-serif}",
 "#view-sim .sim-stage.mockup .sim-board{flex:1 1 auto;display:grid;grid-template-columns:27fr 46fr 27fr;grid-template-rows:19fr 27fr 27fr 27fr;gap:8px;padding:0;background:transparent;border:0;min-height:0}",
@@ -5467,7 +5470,7 @@ var SIM_CSS = [
 "#view-sim .sim-stage.mockup .sim-die{width:52px;height:52px;display:grid;place-items:center;font-size:17px;font-weight:800;color:#67e8f9;background:rgba(8,47,73,.55);clip-path:polygon(50% 0,100% 28%,88% 100%,12% 100%,0 28%);border:0}",
 "#view-sim .sim-stage.mockup .sim-die.gone{opacity:.28}",
 "#view-sim .sim-stage.mockup .sim-gig.die{width:54px;height:54px;font-size:24px;color:#67e8f9;background:rgba(8,47,73,.55);clip-path:polygon(50% 0,100% 28%,88% 100%,12% 100%,0 28%);filter:none;border:0}",
-"#view-sim .sim-stage.mockup .z-turn .sim-gig.die{color:#bef264;background:rgba(54,83,20,.45)}",
+"#view-sim .sim-stage.mockup .z-turn .sim-gig.die{color:#231a00;background:linear-gradient(145deg,#fff7ae,#facc15 55%,#b45309)}",
 "#view-sim .sim-stage.mockup .sim-gig.die b{font-size:24px;line-height:1}",
 "#view-sim .sim-stage.mockup .sim-gig.die small{display:none}",
 "#view-sim .sim-stage.mockup .sim-count{margin-left:auto;text-align:right;color:#a5f3fc;font-size:15px;line-height:1.15;display:flex;flex-direction:column}",
@@ -5669,7 +5672,7 @@ var SIM_CSS = [
 "#view-sim.sim-phone .sim-selectionpanel .btn{min-height:48px}",
 "#view-sim.sim-phone .sim-stage.mockup .z-log{display:contents}",
 "#view-sim.sim-phone .sim-stage.mockup .z-log .sim-log{display:none}",
-"#view-sim.sim-phone .sim-stage.mockup .z-log .sim-decisionbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:75;max-height:52dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-phone .sim-stage.mockup .z-log .sim-decisionbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:75;max-height:52dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:rgba(3,14,8,.98);border:2px solid #facc15;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
 "#view-sim.sim-phone .sim-stage.mockup .z-log .sim-decisionbar:has(.sim-paybar){position:static;max-height:none;overflow:visible;background:transparent;border:0;padding:0;box-shadow:none}",
 "#view-sim.sim-phone .sim-decisionbar .btn{min-height:48px}",
 "#view-sim.sim-phone .sim-trashpile{min-width:44px;min-height:44px}",
@@ -5961,7 +5964,7 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape .sim-fan .sim-card.sel{transform:translateY(-8px) scale(1.04);z-index:6}",
 "#view-sim.sim-phone.sim-landscape .sim-selldrop{position:fixed;right:8px;bottom:122px;width:218px;height:84px;inset:auto;z-index:95;font-size:19px}",
 /* Decisioni/scelte: foglio leggibile quasi pieno, controlli fissi in basso */
-"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar{position:fixed;top:44px;right:8px;bottom:8px;left:auto;width:min(500px,62vw);max-height:none;z-index:160;overflow:auto;touch-action:pan-y;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:10px 12px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar{position:fixed;top:44px;right:8px;bottom:8px;left:auto;width:min(500px,62vw);max-height:none;z-index:160;overflow:auto;touch-action:pan-y;background:rgba(24,16,2,.98);border:2px solid #facc15;border-radius:16px;padding:10px 12px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
 "#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar:has(.sim-choice-grid){left:8px;width:auto}",
 "#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar:has(.sim-paybar){position:static;width:auto;max-height:none;overflow:visible;background:transparent;border:0;padding:0;box-shadow:none}",
 "#view-sim.sim-phone.sim-landscape .sim-decisionbar h3{font-size:18px}",
@@ -6039,7 +6042,7 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup{padding-top:60px}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:66px 76px 76px minmax(0,1fr)}",
 "#view-sim.sim-phone.sim-landscape .sim-choice-grid{grid-template-columns:repeat(auto-fill,86px)}",
-"#view-sim.sim-tablet .z-log .sim-decisionbar:has(.sim-choice-grid){position:fixed;top:8px;right:8px;bottom:8px;width:min(540px,58vw);max-height:none;z-index:160;overflow:auto;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:12px}",
+"#view-sim.sim-tablet .z-log .sim-decisionbar:has(.sim-choice-grid){position:fixed;top:8px;right:8px;bottom:8px;width:min(540px,58vw);max-height:none;z-index:160;overflow:auto;background:rgba(24,16,2,.98);border:2px solid #facc15;border-radius:16px;padding:12px}",
 
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .your{font-size:11px}",
 "#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{font-size:11px;padding:2px 8px}",
@@ -6307,17 +6310,19 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta{height:auto;max-height:none;flex-basis:auto;align-self:stretch}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gigrow{height:auto;min-height:0;align-self:stretch}",
 
-/* ===== v76 Gig leggibili: colore proprietario, valori, attacco ===== */
-"#view-sim .sim-gig.die.owner-you{background:linear-gradient(145deg,#d9ff9e,#84cc16 55%,#3f6212)!important;color:#101a02!important;border:2px solid #d9f99d!important}",
-"#view-sim .sim-gig.die.owner-bot{background:linear-gradient(145deg,#ffd6e7,#ec4899 55%,#831843)!important;color:#fff!important;border:2px solid #f9a8d4!important}",
-"#view-sim .sim-gig.die small{display:block!important;font-size:8px;line-height:1;font-weight:900;opacity:.9}",
+/* ===== v77 Gig oro/rosa: contrasto su fondo azzurro, niente verde giocatore ===== */
+"#view-sim .sim-gig.die.owner-you{background:linear-gradient(145deg,#fff7ae,#facc15 55%,#b45309)!important;color:#231a00!important;border:2px solid #fde68a!important}",
+"#view-sim .sim-gig.die.owner-bot{background:linear-gradient(145deg,#ffe4f1,#f472b6 55%,#be185d)!important;color:#30001a!important;border:2px solid #f9a8d4!important}",
+".sim-flydie.owner-you{background:linear-gradient(145deg,#fff7ae,#facc15 55%,#b45309)!important;color:#231a00!important;border-color:#fde68a!important}",
+".sim-flydie.owner-bot{background:linear-gradient(145deg,#ffe4f1,#f472b6 55%,#be185d)!important;color:#30001a!important;border-color:#f9a8d4!important}",
+"#view-sim .sim-gig.die small{display:block!important;font-size:8px;line-height:1;font-weight:900;opacity:.78;color:inherit!important}",
 "#view-sim .sim-gig-ownerlabel{flex:1 0 100%;font-size:11px;font-weight:950;letter-spacing:.08em;text-transform:uppercase;line-height:1.1}",
-"#view-sim .sim-gig-ownerlabel.you{color:#bef264}#view-sim .sim-gig-ownerlabel.bot{color:#f9a8d4}",
+"#view-sim .sim-gig-ownerlabel.you{color:#fde68a}#view-sim .sim-gig-ownerlabel.bot{color:#f9a8d4}",
 "#view-sim .sim-gig-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}",
 "#view-sim .sim-gig-group{border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:8px;background:rgba(0,0,0,.28)}",
-"#view-sim .sim-gig-group.you{border-color:rgba(163,230,53,.75)}#view-sim .sim-gig-group.bot{border-color:rgba(236,72,153,.8)}",
+"#view-sim .sim-gig-group.you{border-color:rgba(250,204,21,.85)}#view-sim .sim-gig-group.bot{border-color:rgba(236,72,153,.8)}",
 "#view-sim .sim-gig-group h4{margin:0 0 7px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}",
-"#view-sim .sim-gig-group.you h4{color:#bef264}#view-sim .sim-gig-group.bot h4{color:#f9a8d4}",
+"#view-sim .sim-gig-group.you h4{color:#fde68a}#view-sim .sim-gig-group.bot h4{color:#f9a8d4}",
 "#view-sim .sim-gig-options{display:flex;flex-wrap:wrap;gap:8px}",
 "#view-sim .sim-gig-choice{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;padding:8px 6px;border-radius:13px;border:1.5px solid rgba(255,255,255,.35);background:rgba(8,47,73,.55);color:#fff;font-weight:850;cursor:pointer}",
 "#view-sim .sim-gig-choice.selected{outline:3px solid #fcee0a;outline-offset:1px}",
@@ -6382,7 +6387,7 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox{flex-wrap:nowrap!important;justify-content:flex-start!important}",
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox>*{flex:0 0 auto!important}",
 "#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{margin-top:auto!important}",
-"#view-sim.sim-tablet .sim-stage.mockup .z-log .sim-decisionbar:has(.sim-gig-groups){position:fixed;left:8%;right:8%;top:6%;bottom:6%;z-index:220;overflow:auto;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-log .sim-decisionbar:has(.sim-gig-groups){position:fixed;left:8%;right:8%;top:6%;bottom:6%;z-index:220;overflow:auto;background:rgba(24,16,2,.98);border:2px solid #facc15;border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
 "#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-fieldrow{gap:4px;overflow:hidden}",
 "#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-fieldrow .sim-card{height:min(88%,160px)}",
 
@@ -7080,8 +7085,8 @@ function punkPendingHtml(pend) {
     var gigPrompt = /gig/i.test(ch.prompt || "");
     var promptIt = gigPrompt
       ? (/adjust|increase|decrease|set|swap|copy|reroll/i.test(ch.prompt || "")
-          ? "Scegli il Gig da modificare: verde = tuo, rosa = del bot. Il numero grande è il valore attuale."
-          : "Scegli un Gig: verde = tuo, rosa = del bot. Il numero grande è il valore attuale.")
+          ? "Scegli il Gig da modificare: oro = tuo, rosa = del bot. Il numero grande è il valore attuale."
+          : "Scegli un Gig: oro = tuo, rosa = del bot. Il numero grande è il valore attuale.")
       : (ch.prompt || "Scegli");
     var head = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3>" +
       (srcCode ? sourceCardHtml(srcCode) : "") + "<p>" + escHtml(promptIt) + "</p>";
@@ -7791,7 +7796,7 @@ var prevPowMap = {};
 function flyDie(from, to, die, value, human) {
   if (!from || !to || typeof document === "undefined" || visReducedMotion()) return;
   var el = document.createElement("div");
-  el.className = "sim-flydie sim-gig die d" + die;
+  el.className = "sim-flydie sim-gig die d" + die + (human ? " owner-you" : " owner-bot");
   var w = Math.max(40, Math.min(58, to.width || 46));
   el.style.left = (from.left + from.width / 2 - w / 2) + "px";
   el.style.top = (from.top + from.height / 2 - w / 2) + "px";
