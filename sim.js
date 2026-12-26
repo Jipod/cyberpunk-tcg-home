@@ -523,6 +523,7 @@ function loadSim() {
    Logica partita dal motore PunkSim; interfaccia v41 invariata.
    Bot nostro euristico sul protocollo waitingFor (Bot SDK non licenziato). */
 var PUNK_MULTI = [];
+var LAST_GIG_CHOICE = null;
 function punkEngine() {
   if (typeof PunkEngine !== "undefined") return PunkEngine;
   if (typeof window !== "undefined" && window.PunkEngine) return window.PunkEngine;
@@ -6306,6 +6307,90 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta{height:auto;max-height:none;flex-basis:auto;align-self:stretch}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .z-oppfixer .sim-gigrow{height:auto;min-height:0;align-self:stretch}",
 
+/* ===== v76 Gig leggibili: colore proprietario, valori, attacco ===== */
+"#view-sim .sim-gig.die.owner-you{background:linear-gradient(145deg,#d9ff9e,#84cc16 55%,#3f6212)!important;color:#101a02!important;border:2px solid #d9f99d!important}",
+"#view-sim .sim-gig.die.owner-bot{background:linear-gradient(145deg,#ffd6e7,#ec4899 55%,#831843)!important;color:#fff!important;border:2px solid #f9a8d4!important}",
+"#view-sim .sim-gig.die small{display:block!important;font-size:8px;line-height:1;font-weight:900;opacity:.9}",
+"#view-sim .sim-gig-ownerlabel{flex:1 0 100%;font-size:11px;font-weight:950;letter-spacing:.08em;text-transform:uppercase;line-height:1.1}",
+"#view-sim .sim-gig-ownerlabel.you{color:#bef264}#view-sim .sim-gig-ownerlabel.bot{color:#f9a8d4}",
+"#view-sim .sim-gig-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}",
+"#view-sim .sim-gig-group{border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:8px;background:rgba(0,0,0,.28)}",
+"#view-sim .sim-gig-group.you{border-color:rgba(163,230,53,.75)}#view-sim .sim-gig-group.bot{border-color:rgba(236,72,153,.8)}",
+"#view-sim .sim-gig-group h4{margin:0 0 7px;font-size:14px;letter-spacing:.06em;text-transform:uppercase}",
+"#view-sim .sim-gig-group.you h4{color:#bef264}#view-sim .sim-gig-group.bot h4{color:#f9a8d4}",
+"#view-sim .sim-gig-options{display:flex;flex-wrap:wrap;gap:8px}",
+"#view-sim .sim-gig-choice{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:76px;padding:8px 6px;border-radius:13px;border:1.5px solid rgba(255,255,255,.35);background:rgba(8,47,73,.55);color:#fff;font-weight:850;cursor:pointer}",
+"#view-sim .sim-gig-choice.selected{outline:3px solid #fcee0a;outline-offset:1px}",
+"#view-sim .sim-gig-choice .sim-gig.die{width:58px;height:58px;flex:0 0 auto}",
+"#view-sim .sim-gig-choice .sim-gig.die b{font-size:27px;line-height:1}",
+"#view-sim .sim-gig-choice small{font-size:11px;line-height:1.15;text-align:center}",
+"#view-sim .sim-gig-adjustrow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:7px 0}",
+"#view-sim .sim-gig-adjustrow .sim-gig.die{width:52px;height:52px;flex:0 0 auto}",
+"#view-sim .sim-gig-adjustrow .sim-gig.die b{font-size:24px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .your{font-size:12.5px;letter-spacing:0;padding:4px 2px;white-space:normal;line-height:1.1}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .phase{font-size:9px;letter-spacing:.01em;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{gap:4px;align-content:flex-start}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gig.die{width:34px;height:34px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-oppfixer .sim-gigrow{gap:4px;align-content:flex-start}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-oppfixer .sim-gig.die{width:34px;height:34px}",
+"#view-sim .sim-stage.mockup .sim-fieldrow .powbadge,#view-sim .sim-stage.mockup .sim-legends .powbadge{top:auto;bottom:3px;right:3px;z-index:8;font-size:16px;font-weight:950;padding:1px 7px;border-width:2px;background:#020617;color:#fff}",
+"#view-sim .sim-stage.mockup .sim-card.spent .powbadge{transform:rotate(-90deg);transform-origin:center;bottom:12px;right:-4px}",
+"#view-sim .sim-stage.mockup .sim-card.spent{filter:brightness(.68) saturate(.72)}",
+"#view-sim .sim-stage.mockup .sim-card .gearmeta{position:absolute;left:2px;bottom:3px;z-index:7;max-width:72%;font-size:8px;line-height:1.1;background:rgba(2,6,23,.88);border-radius:5px;padding:2px 4px;color:#fde68a}",
+"@media (max-width:700px){#view-sim .sim-gig-groups{grid-template-columns:1fr}}",
+
+"#view-sim .sim-stage.mockup .powbadge{width:max-content!important;max-width:64px;left:auto!important;display:inline-flex!important;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}",
+"#view-sim .sim-stage.mockup .sim-fieldrow .powbadge,#view-sim .sim-stage.mockup .sim-legends .powbadge{font-size:13px;padding:1px 5px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn{overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox{width:100%!important;max-width:100%;min-width:0;box-sizing:border-box;transform:none!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .your,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .phase{width:100%;max-width:100%;box-sizing:border-box}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{display:grid;grid-template-columns:repeat(3,34px);justify-content:space-between;width:100%;box-sizing:border-box}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gig-ownerlabel{grid-column:1/-1}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigtotal{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center;width:100%}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-oppfixer .sim-gigrow{display:grid;grid-template-columns:repeat(3,34px) 1fr;justify-content:start;width:100%;box-sizing:border-box}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-oppfixer .sim-gigtotal{grid-column:4;grid-row:2/4;margin:0;align-self:center}",
+"#view-sim .sim-decisionbar .sim-source-card small{max-height:30px;overflow:hidden}",
+"#view-sim .sim-decisionbar .sim-gig-choice{min-width:68px;padding:5px 4px}",
+"#view-sim .sim-decisionbar .sim-gig-choice .sim-gig.die{width:46px;height:46px}",
+"#view-sim .sim-decisionbar .sim-gig-choice .sim-gig.die b{font-size:22px}",
+"#view-sim .sim-decisionbar .sim-gig-group{padding:6px}",
+"#view-sim .sim-decisionbar .sim-gig-groups{gap:7px;margin:5px 0}",
+
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .your,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .phase,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{min-width:0!important;max-width:100%!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gig.die{width:32px;height:32px;justify-self:center}",
+"#view-sim .sim-stage.mockup .sim-fieldrow .powbadge,#view-sim .sim-stage.mockup .sim-legends .powbadge{left:50%!important;right:auto!important;transform:translateX(-50%);font-size:11px;padding:0 4px;max-width:96%}",
+"#view-sim .sim-stage.mockup .sim-card.spent .powbadge{transform:translateX(-50%) rotate(-90deg);bottom:10px}",
+"#view-sim.sim-tablet .sim-stage.mockup .sim-gigrow{height:auto;min-height:64px;flex-wrap:wrap;align-content:flex-start;gap:6px;overflow:visible}",
+"#view-sim.sim-tablet .sim-stage.mockup .sim-gig.die{width:44px;height:44px;flex:0 0 auto}",
+"#view-sim.sim-tablet .sim-stage.mockup .sim-gig.die b{font-size:20px}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-turn .sim-gigrow{margin-top:8px}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-oppfixer{display:flex;flex-direction:column;gap:4px;overflow:hidden}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-oppfixer .sim-fixerrow{height:auto;flex:0 0 auto}",
+"#view-sim.sim-tablet .sim-stage.mockup .sim-oppmeta{height:auto;flex:0 0 auto}",
+
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox{align-items:stretch!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox>*{align-self:stretch!important;width:100%!important;max-width:100%!important;box-sizing:border-box}",
+"#view-sim .sim-stage.mockup .z-log .sim-decisionbar{position:relative;z-index:200}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-log .sim-decisionbar{position:fixed;z-index:200}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-gig.die{width:36px;height:36px}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .z-turn .sim-gigrow{display:flex;flex-wrap:wrap;gap:4px}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .z-turn .sim-gigtotal{flex:1 0 100%;display:flex;justify-content:space-between;margin:0}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-fieldrow .sim-card{height:min(92%,190px)}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-turn .sim-gigtotal{display:flex;justify-content:space-between;align-items:center;width:100%}",
+
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox{flex-wrap:nowrap!important;justify-content:flex-start!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-turnbox>*{flex:0 0 auto!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigrow{margin-top:auto!important}",
+"#view-sim.sim-tablet .sim-stage.mockup .z-log .sim-decisionbar:has(.sim-gig-groups){position:fixed;left:8%;right:8%;top:6%;bottom:6%;z-index:220;overflow:auto;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-fieldrow{gap:4px;overflow:hidden}",
+"#view-sim.sim-tablet.sim-portrait .sim-stage.mockup .sim-fieldrow .sim-card{height:min(88%,160px)}",
+
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-fieldrow .powbadge,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-legends .powbadge{font-size:10px;padding:0 3px;letter-spacing:0}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gig.die{width:30px;height:30px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .btn.primary{min-height:34px;height:34px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .z-turn .sim-gigtotal{line-height:1}",
+
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6352,7 +6437,7 @@ function tileHtml(p, inst, opts) {
   if (c.type === "Unit" || c.type === "Legend") {
     if (inPlay && inst.pow != null) {
       pow = inst.pow;
-      powBadge = '<span class="powbadge" data-pow-uid="' + inst.uid + '" data-pow="' + pow + '" title="Potenza effettiva (motore PunkSim)">' + pow + "⚔</span>";
+      powBadge = '<span class="powbadge" data-pow-uid="' + inst.uid + '" data-pow="' + pow + '" title="Potenza effettiva (motore PunkSim)">' + "ATK " + pow + "</span>";
     } else if (inPlay) {
       var bd = powerBreakdown(p, inst);
       pow = bd.total;
@@ -6361,14 +6446,14 @@ function tileHtml(p, inst, opts) {
         '" title="Potenza ' + bd.total + " = base " + bd.base +
         (bd.gear ? " + Gear " + bd.gear : "") +
         (bd.other ? (bd.other > 0 ? " + effetti " : " − effetti ") + Math.abs(bd.other) : "") +
-        '">' + bd.total + "⚔" + (bonus ? " (" + (bonus > 0 ? "+" : "") + bonus + ")" : "") + "</span>";
+        '">' + "ATK " + bd.total + (bonus ? " (" + (bonus > 0 ? "+" : "") + bonus + ")" : "") + "</span>";
     } else if (c.power != null) {
       pow = c.power;
-      powBadge = '<span class="powbadge" title="Potenza stampata">' + c.power + "⚔</span>";
+      powBadge = '<span class="powbadge" title="Potenza stampata">' + "ATK " + c.power + "</span>";
     }
   } else if (c.type === "Gear" && c.power != null) {
     pow = c.power;
-    powBadge = '<span class="powbadge" title="Bonus potenza del Gear">+' + c.power + "⚔</span>";
+    powBadge = '<span class="powbadge" title="Bonus potenza del Gear">+' + "ATK " + c.power + "</span>";
   }
   var canBlock = !!(S.pending && S.pending.type === "reaction" && p === 0 &&
     !inst.spent && findField(0, inst.uid) && hasKeyword(inst, "Blocker"));
@@ -6473,15 +6558,60 @@ function legendTileHtml(p, leg) {
     { uid: leg.uid, n: leg.n, spent: leg.spent, gear: leg.gear || [], isLegend: true };
   return tileHtml(p, inst);
 }
+function gigOwnerName(p) { return p === 0 ? "I tuoi Gig" : "Gig del bot"; }
+function gigDieHtml(p, g, opts) {
+  opts = opts || {};
+  return '<span class="sim-gig die d' + g.die + ' owner-' + (p === 0 ? "you" : "bot") +
+    (opts.extraClass ? " " + opts.extraClass : "") + '" data-die="' + g.die +
+    '" data-owner="' + p + '" data-value="' + g.value + '"' +
+    (g.iid ? ' data-sim-gig="' + escHtml(g.iid) + '"' : "") +
+    (opts.attrs || "") + ' title="' + gigOwnerName(p) + ': d' + g.die + ' valore ' + g.value +
+    '" aria-label="' + gigOwnerName(p) + ', dado d' + g.die + ', valore ' + g.value + '">' +
+    '<b>' + g.value + '</b><small>d' + g.die + "</small></span>";
+}
+function gigByIid(iid) {
+  for (var p = 0; p < 2; p++) {
+    var g = S.players[p].gigs.filter(function (x) { return x.iid === iid; })[0];
+    if (g) return { owner: p, gig: g };
+  }
+  var m = String(iid || "").match(/^p([12])_d(\d+)$/);
+  return m ? { owner: +m[1] - 1, gig: { die: +m[2], value: "?", iid: iid } } : null;
+}
+function isGigIid(iid) { return !!gigByIid(iid); }
+function gigChoiceButtonHtml(iid, act, opts) {
+  opts = opts || {};
+  var found = gigByIid(iid);
+  if (!found) return "";
+  var p = found.owner, g = found.gig;
+  return '<button type="button" class="sim-gig-choice' + (opts.selected ? " selected" : "") +
+    '" data-sim-act="' + act + '" data-uid="' + escHtml(iid) + '" aria-pressed="' + !!opts.selected +
+    '" aria-label="Scegli ' + (p === 0 ? "il tuo" : "il") + ' Gig d' + g.die + ' valore ' + g.value +
+    (p === 1 ? " del bot" : "") + '">' + gigDieHtml(p, g) +
+    '<small>' + (opts.selected ? "✓ Selezionato" : (p === 0 ? "Tuo" : "Del bot")) +
+    ' · d' + g.die + ' = ' + g.value + '</small></button>';
+}
+function gigChoiceGroupsHtml(iids, act, selected) {
+  selected = selected || [];
+  return '<div class="sim-gig-groups">' + [0, 1].map(function (p) {
+    var mine = (iids || []).filter(function (iid) {
+      var f = gigByIid(iid); return f && f.owner === p;
+    });
+    if (!mine.length) return "";
+    return '<section class="sim-gig-group ' + (p === 0 ? "you" : "bot") + '"><h4>' +
+      gigOwnerName(p) + ' (' + mine.length + ')</h4><div class="sim-gig-options">' +
+      mine.map(function (iid) {
+        return gigChoiceButtonHtml(iid, act, { selected: selected.indexOf(iid) >= 0 });
+      }).join("") + '</div></section>';
+  }).join("") + '</div>';
+}
 function gigsHtml(p) {
   var pl = S.players[p];
   var steal = (p === 1 && S.pending && S.pending.type === "stealChoice");
   var eligible = steal ? stealEligibleIdx(0, S.pending.attackerUid ? findField(0, S.pending.attackerUid) : null, { gorillaExtra: S.pending.gorillaExtra }) : [];
   return pl.gigs.map(function (g, i) {
     var ok = steal && eligible.indexOf(i) >= 0;
-    return '<span class="sim-gig die d' + g.die + (ok ? " stealable" : "") + '" data-die="' + g.die + '"' + (g.iid ? ' data-sim-gig="' + g.iid + '"' : "") +
-      (ok ? ' data-sim-steal="' + i + '" role="button" aria-label="Ruba Gig d' + g.die + ' valore ' + g.value + '"' : "") +
-      ' title="Gig d' + g.die + ' valore ' + g.value + '"><b>' + g.value + '</b><small>d' + g.die + "</small></span>";
+    return gigDieHtml(p, g, { extraClass: ok ? "stealable" : "",
+      attrs: ok ? ' data-sim-steal="' + i + '" role="button"' : "" });
   }).join(" ");
 }
 function fixerDiceHtml(p) {
@@ -6695,11 +6825,14 @@ function pendingInner() {
       escHtml(jCard ? jCard.name : "la Unit") + "</button></div>";
   } else if (pend.type === "gigChoice") {
     inner = "<h3>Scegli il Gig da guadagnare</h3><p>Il d20 viene sempre per ultimo.</p>" +
-      '<div class="sim-actions">' + S.players[0].fixer.filter(function (d) {
+      '<div class="sim-gig-group you"><h4>I tuoi Gig</h4><div class="sim-gig-options">' +
+      S.players[0].fixer.filter(function (d) {
         return d !== 20 || S.players[0].fixer.length === 1;
       }).map(function (d) {
-        return '<button class="btn primary" data-sim-act="gig" data-die="' + d + '">d' + d + "</button>";
-      }).join("") + "</div>";
+        return '<button type="button" class="sim-gig-choice" data-sim-act="gig" data-die="' + d +
+          '" aria-label="Prendi il dado d' + d + '">' +
+          gigDieHtml(0, { die: d, value: "d" + d }) + '<small>Prendi d' + d + '</small></button>';
+      }).join("") + "</div></div>";
   } else if (pend.type === "target") {
     inner = "<h3>Scegli un bersaglio</h3><p>" + escHtml(pend.step.label || "") + "</p>" +
       choiceGridHtml(pend.options.map(function (o, i) {
@@ -6732,28 +6865,33 @@ function pendingInner() {
   } else if (pend.type === "reaction") {
     inner = reactionHtml();
   } else if (pend.type === "gigAdjust") {
-    inner = "<h3>" + escHtml(pend.step.label) + "</h3><p>Scegli il Gig " +
-      (pend.step.side === "rival" ? "del bot " : "") + "e la variazione.</p>" +
-      S.players[pend.step.side === "rival" ? 1 : 0].gigs.map(function (g, i) {
-        return '<div class="sim-actions"><span class="sim-gig">' + g.value + "<small>d" + g.die + "</small></span>" +
+    var adjOwner = pend.step.side === "rival" ? 1 : 0;
+    inner = "<h3>Modifica un Gig</h3><p>" + escHtml(pend.step.label) + "</p>" +
+      '<section class="sim-gig-group ' + (adjOwner === 0 ? "you" : "bot") + '"><h4>' +
+      gigOwnerName(adjOwner) + '</h4>' +
+      S.players[adjOwner].gigs.map(function (g, i) {
+        return '<div class="sim-gig-adjustrow">' + gigDieHtml(adjOwner, g) +
           [-pend.step.amount, -1, 0, 1, pend.step.amount].filter(function (v, j, a) {
             return a.indexOf(v) === j;
           }).map(function (v) {
+            var nv = Math.max(1, Math.min(g.die, g.value + v));
             return '<button class="btn" data-sim-act="gigadj" data-i="' + i + '" data-v="' + v + '">' +
-              (v > 0 ? "+" + v : v) + "</button>";
+              g.value + " → " + nv + " (" + (v > 0 ? "+" + v : v) + ")</button>";
           }).join("") + "</div>";
-      }).join("");
+      }).join("") + "</section>";
   } else if (pend.type === "setGigValue") {
-    inner = "<h3>Imposta il valore di un Gig</h3><p>Scegli Gig e nuovo valore (max = faccia del dado).</p>" +
+    inner = "<h3>Imposta il valore di un Gig</h3><p>Scegli uno dei tuoi Gig e il nuovo valore.</p>" +
+      '<section class="sim-gig-group you"><h4>I tuoi Gig</h4>' +
       S.players[0].gigs.map(function (g, i) {
         var vals = [];
         S.players.forEach(function (pl) { pl.gigs.forEach(function (h) { if (h.value <= g.die) vals.push(h.value); }); });
         vals = vals.filter(function (v, j, a) { return a.indexOf(v) === j; }).sort(function (a, b) { return a - b; });
-        return '<div class="sim-actions"><span class="sim-gig">' + g.value + "<small>d" + g.die + "</small></span>" +
+        return '<div class="sim-gig-adjustrow">' + gigDieHtml(0, g) +
           vals.map(function (v) {
-            return '<button class="btn" data-sim-act="setgig" data-i="' + i + '" data-v="' + v + '">→ ' + v + "</button>";
+            return '<button class="btn" data-sim-act="setgig" data-i="' + i + '" data-v="' + v + '">' +
+              g.value + " → " + v + "</button>";
           }).join("") + "</div>";
-      }).join("");
+      }).join("") + "</section>";
   } else if (pend.type === "stealChoice") {
     var rvGigs = S.players[1].gigs;
     var atkInst = pend.attackerUid ? findField(0, pend.attackerUid) : null;
@@ -6763,13 +6901,15 @@ function pendingInner() {
       "</h3><p>Scegli tu, attaccante: il Gig passa subito a te e la Street Cred si aggiorna immediatamente. " +
       "Tu " + S.players[0].gigs.length + " Gig (SC " + streetCred(0) + ") · Bot " +
       rvGigs.length + " Gig (SC " + streetCred(1) + ").</p>" +
-      '<div class="sim-actions">' + rvGigs.map(function (g, i) {
+      '<section class="sim-gig-group bot"><h4>Gig del bot</h4><div class="sim-gig-options">' +
+      rvGigs.map(function (g, i) {
         var ok = eligible.indexOf(i) >= 0;
         var altNote = ok && atkInst && altCountInField(1) > 0
-          ? " · Alt può prevenire (scarto costo " + g.value + ")" : "";
-        return '<button class="btn' + (ok ? " primary" : "") + '" data-sim-act="steal-pick" data-i="' + i + '"' +
-          (ok ? "" : " disabled") + ">Ruba d" + g.die + " = " + g.value + altNote + "</button>";
-      }).join("") + "</div>";
+          ? " · Alt può prevenire (scarto " + g.value + ")" : "";
+        return '<button type="button" class="sim-gig-choice" data-sim-act="steal-pick" data-i="' + i + '"' +
+          (ok ? "" : " disabled") + ' aria-label="Ruba il Gig del bot d' + g.die + ' valore ' + g.value + '">' +
+          gigDieHtml(1, g) + '<small>' + (ok ? "Ruba" : "Non rubabile") + ' · d' + g.die + ' = ' + g.value + altNote + '</small></button>';
+      }).join("") + "</div></section>";
   } else if (pend.type === "altPrevent") {
     var altAtk = pend.attackerUid ? findField(pend.attackerP, pend.attackerUid) : null;
     var altOpts = altDiscardOptions(0, pend.gigValue);
@@ -6799,14 +6939,16 @@ function pendingInner() {
       ">Conferma</button>" +
       '<button class="btn pay-cancel" data-sim-act="pay-cancel">Annulla</button></div>';
   } else if (pend.type === "swapGigs") {
-    inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello rivale da prendere.</p>" +
-      '<div class="sim-label">Tuoi</div><div class="sim-actions">' +
+    inner = "<h3>Scambia un Gig</h3><p>Scegli il tuo Gig da cedere e quello del bot da prendere.</p>" +
+      '<div class="sim-gig-groups"><section class="sim-gig-group you"><h4>I tuoi Gig</h4><div class="sim-gig-options">' +
       S.players[0].gigs.map(function (g, i) {
-        return '<button class="btn" data-sim-act="swap-mine" data-i="' + i + '">d' + g.die + " = " + g.value + "</button>";
-      }).join("") + '</div><div class="sim-label">Rivali</div><div class="sim-actions">' +
+        return '<button type="button" class="sim-gig-choice" data-sim-act="swap-mine" data-i="' + i + '">' +
+          gigDieHtml(0, g) + '<small>Tuo · d' + g.die + ' = ' + g.value + '</small></button>';
+      }).join("") + '</div></section><section class="sim-gig-group bot"><h4>Gig del bot</h4><div class="sim-gig-options">' +
       S.players[1].gigs.map(function (g, i) {
-        return '<button class="btn" data-sim-act="swap-theirs" data-i="' + i + '">d' + g.die + " = " + g.value + "</button>";
-      }).join("") + "</div>";
+        return '<button type="button" class="sim-gig-choice" data-sim-act="swap-theirs" data-i="' + i + '">' +
+          gigDieHtml(1, g) + '<small>Del bot · d' + g.die + ' = ' + g.value + '</small></button>';
+      }).join("") + "</div></section></div>";
   }
   return inner;
 }
@@ -6879,22 +7021,17 @@ function punkPendingHtml(pend) {
   if (pend.type === "punkBot") return ""; /* status temporaneo + Registro, nessun pannello permanente */
   if (pend.type === "punkGig") {
     return "<h3>Scegli il dado Gig</h3><p>Pesca un Gig dal Fixer: scegli il dado da lanciare.</p>" +
-      '<div class="sim-actions">' + (w.available || []).map(function (d) {
-        return '<button class="btn primary" data-sim-act="punk-gig" data-v="' + d + '">D' + d + "</button>";
-      }).join("") + "</div>";
+      '<section class="sim-gig-group you"><h4>I tuoi Gig</h4><div class="sim-gig-options">' +
+      (w.available || []).map(function (d) {
+        return '<button type="button" class="sim-gig-choice" data-sim-act="punk-gig" data-v="' + d +
+          '" aria-label="Prendi il dado d' + d + '">' + gigDieHtml(0, { die: d, value: "d" + d }) +
+          '<small>Prendi d' + d + '</small></button>';
+      }).join("") + "</div></section>";
   }
   if (pend.type === "punkSteal") {
-    return "<h3>Scegli " + w.count + " Gig da rubare</h3><p>Tocca i Gig rivali evidenziati o i pulsanti, poi conferma. Selezionati " +
+    return "<h3>Scegli " + w.count + " Gig da rubare</h3><p>Sono i Gig del bot: tocca i dadi rosa da rubare, poi conferma. Selezionati " +
       PUNK_MULTI.length + " di " + w.count + ".</p>" +
-      '<div class="sim-gig-choice-row">' + (w.available_iids || []).map(function (iid) {
-        var on = PUNK_MULTI.indexOf(iid) >= 0;
-        var g = S.players[1].gigs.filter(function (x) { return x.iid === iid; })[0];
-        return '<button type="button" class="sim-gig-choice' + (on ? " selected" : "") +
-          '" data-sim-act="punk-toggle" data-uid="' + iid + '" aria-pressed="' + on + '">' +
-          '<span class="sim-gig die d' + (g ? g.die : 6) + '"><b>' + (g ? g.value : "?") +
-          '</b><small>d' + (g ? g.die : "?") + '</small></span><span>' +
-          (on ? "✓ Selezionato" : "Ruba questo Gig") + "</span></button>";
-      }).join("") + "</div>" +
+      gigChoiceGroupsHtml(w.available_iids || [], "punk-toggle", PUNK_MULTI) +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-steal-confirm"' +
       (PUNK_MULTI.length === w.count ? "" : " disabled") + ">Conferma furto</button></div>";
   }
@@ -6940,8 +7077,14 @@ function punkPendingHtml(pend) {
       return ours && CARDS[ours] ? CARDS[ours].name : ch.source_card_id;
     })() : "";
     var srcCode = ch.source_card_id && punkMaps() ? punkMaps().engToOurs[ch.source_card_id] : null;
+    var gigPrompt = /gig/i.test(ch.prompt || "");
+    var promptIt = gigPrompt
+      ? (/adjust|increase|decrease|set|swap|copy|reroll/i.test(ch.prompt || "")
+          ? "Scegli il Gig da modificare: verde = tuo, rosa = del bot. Il numero grande è il valore attuale."
+          : "Scegli un Gig: verde = tuo, rosa = del bot. Il numero grande è il valore attuale.")
+      : (ch.prompt || "Scegli");
     var head = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3>" +
-      (srcCode ? sourceCardHtml(srcCode) : "") + "<p>" + escHtml(ch.prompt || "Scegli") + "</p>";
+      (srcCode ? sourceCardHtml(srcCode) : "") + "<p>" + escHtml(promptIt) + "</p>";
     if (ch.context && ch.context.revealed_refs) head += '<div class="sim-label">Carte rivelate</div>' +
       choiceGridHtml(ch.context.revealed_refs.map(function (r) {
         var m2 = punkMaps(), o2 = m2 && m2.engToOurs[r.card_id];
@@ -6958,10 +7101,27 @@ function punkPendingHtml(pend) {
         '<button class="btn' + (ci.acceptDisabled ? " primary" : "") + '" data-sim-act="punk-decline">' + escHtml(ci.decline) + "</button></div>";
     }
     if (ch.kind === "choose_amount") {
+      var lastGigIid = (typeof LAST_GIG_CHOICE !== "undefined" && LAST_GIG_CHOICE) || S.lastGigChoice;
+      var lastGig = lastGigIid ? gigByIid(lastGigIid) : null;
       var btns = "";
-      for (var a = ch.min; a <= ch.max; a++) if (!(ch.exclude_zero && a === 0))
-        btns += '<button class="btn primary" data-sim-act="punk-amount" data-v="' + a + '">' + a + "</button>";
-      return head + '<div class="sim-actions">' + btns + "</div>";
+      for (var a = ch.min; a <= ch.max; a++) if (!(ch.exclude_zero && a === 0)) {
+        var label = String(a > 0 ? "+" + a : a);
+        if (lastGig && lastGig.gig.value !== "?") {
+          var nv2 = Math.max(1, Math.min(lastGig.gig.die, lastGig.gig.value + a));
+          label = lastGig.gig.value + " → " + nv2 + " (" + label + ")";
+        }
+        btns += '<button class="btn primary" data-sim-act="punk-amount" data-v="' + a + '">' + label + "</button>";
+      }
+      var amountHead = lastGig
+        ? "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3>" +
+          (srcCode ? sourceCardHtml(srcCode) : "") +
+          '<section class="sim-gig-group ' + (lastGig.owner === 0 ? "you" : "bot") + '"><h4>' +
+          gigOwnerName(lastGig.owner) + '</h4><div class="sim-gig-options">' +
+          '<span class="sim-gig-choice">' + gigDieHtml(lastGig.owner, lastGig.gig) +
+          '<small>Valore attuale ' + lastGig.gig.value + ' · d' + lastGig.gig.die + '</small></span>' +
+          '</div></section><p>Di quanto vuoi modificare questo Gig?</p>'
+        : head;
+      return amountHead + '<div class="sim-actions">' + btns + "</div>";
     }
     if (ch.kind === "choose_card_type") {
       return head + '<div class="sim-actions">' + (ch.options || []).map(function (t) {
@@ -6978,6 +7138,12 @@ function punkPendingHtml(pend) {
       var avail = ch.available_iids || ch.eligible_iids || [];
       var refs = {};
       (ch.available_refs || []).forEach(function (r) { refs[r.iid] = r.card_id; });
+      if (avail.length && avail.every(isGigIid)) {
+        return head + "<p>Seleziona fino a " + ch.take_up_to + " Gig, poi conferma. Selezionati " +
+          PUNK_MULTI.length + ".</p>" + gigChoiceGroupsHtml(avail, "punk-toggle", PUNK_MULTI) +
+          '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-multi-confirm"' +
+          (PUNK_MULTI.length >= (ch.take_min || 0) ? "" : " disabled") + ">Conferma scelta</button></div>";
+      }
       return head + "<p>Seleziona fino a " + ch.take_up_to + " (anche nessuna), poi conferma. Selezionate " +
         PUNK_MULTI.length + ".</p>" +
         choiceGridHtml(avail.map(function (iid) {
@@ -6992,6 +7158,10 @@ function punkPendingHtml(pend) {
     /* scelta singola iid */
     var singleRefs = {};
     (ch.available_refs || []).forEach(function (r) { singleRefs[r.iid] = r.card_id; });
+    if ((ch.available_iids || []).length && (ch.available_iids || []).every(isGigIid)) {
+      return head + gigChoiceGroupsHtml(ch.available_iids, "punk-iid", []) +
+        (ch.optional ? '<div class="sim-actions"><button class="btn" data-sim-act="punk-iid-none">Nessuno</button></div>' : "");
+    }
     return head + choiceGridHtml((ch.available_iids || []).map(function (iid) {
       var m5 = punkMaps(), o5 = singleRefs[iid] && m5 ? m5.engToOurs[singleRefs[iid]] : null;
       return choiceCardHtml(iid, "punk-iid", { code: o5, sub: "Scegli questa carta" });
@@ -7338,10 +7508,10 @@ function gigZoneHtml(p, withFixer) {
   var pl = S.players[p];
   return (withFixer ? '<div class="sim-fixerrow">' + fixerDiceHtml(p) + '</div>' : '') +
     '<div class="sim-gigrow" data-zone="gigs-' + p + '">' +
-    (p === 1 ? '<span class="sim-opp-turnlabel">' +
-      (S.over ? (S.winner === 1 ? "HA VINTO IL BOT" : "HAI VINTO")
-        : S.turn === 1 ? "TURNO DEL BOT" : "IL TUO TURNO") +
-      '<small>Turno ' + Math.max(S.players[0].turns, S.players[1].turns) + '</small></span>' : '') +
+    '<span class="sim-gig-ownerlabel ' + (p === 0 ? "you" : "bot") + '">' +
+      (p === 0 ? "I tuoi Gig" : "Gig del bot") +
+      (p === 1 ? ' <small>· turno ' + Math.max(S.players[0].turns, S.players[1].turns) + '</small>' : '') +
+      '</span>' +
     gigsHtml(p) +
     '<span class="sim-count sim-gigtotal"><b>' + pl.gigs.length + '<small> Gig</small></b>' +
     '<span class="sim-sc"><b>' + streetCred(p) + '</b><small>Street Cred</small></span></span></div>';
@@ -7358,8 +7528,8 @@ function mockupBoardHtml() {
   var overtime = !S.over && S.players[0].turns >= 7 && S.players[1].turns >= 7;
   var phase = isInitialPending()
     ? (S.pending.type === "mulligan" ? "MULLIGAN \u00b7 DECISIONE" : "TIRO INIZIALE \u00b7 DECISIONE")
-    : "TURNO " + turnNo + " \u00b7 " + (S.turn === 0 ? "TU" : "BOT") +
-    (S.pending ? " \u00b7 DECISIONE" : " \u00b7 FASE PRINCIPALE") +
+    : "Turno " + turnNo + " · " + (S.turn === 0 ? "tu" : "bot") +
+    (S.pending ? " · decisione" : " · fase principale") +
     (overtime ? " \u00b7 OVERTIME" : "");
   var turnCounts = "Tu: turno " + S.players[0].turns + " \u00b7 Bot: turno " + S.players[1].turns +
     (overtime ? " \u00b7 Overtime: 7+ Gig vince subito" : "");
@@ -7654,9 +7824,9 @@ function animatePowerChanges() {
     var t0 = performance.now(), dur = 650;
     (function tick(t) {
       var k = Math.min(1, (t - t0) / dur);
-      el.textContent = Math.round(prev + (now - prev) * k) + "⚔";
+      el.textContent = "ATK " + Math.round(prev + (now - prev) * k);
       if (k < 1) requestAnimationFrame(tick);
-      else { el.textContent = now + "⚔"; setTimeout(function () {
+      else { el.textContent = "ATK " + now; setTimeout(function () {
         el.classList.remove("pow-up", "pow-down"); }, 900); }
     })(t0);
     el.animate([{ transform: "scale(1)" }, { transform: "scale(1.45)", offset: 0.4 },
@@ -8478,10 +8648,10 @@ function handleAction(act, el) {
     if (act === "punk-gig") punkStep({ step: "choose_gig_die", sides: +el.dataset.v });
     else if (act === "punk-accept") punkStep({ step: "effect_choice_response", response: { accept: true } });
     else if (act === "punk-decline") punkStep({ step: "effect_choice_response", response: { accept: false } });
-    else if (act === "punk-amount") punkStep({ step: "effect_choice_response", response: { amount: +el.dataset.v } });
+    else if (act === "punk-amount") { punkStep({ step: "effect_choice_response", response: { amount: +el.dataset.v } }); LAST_GIG_CHOICE = null; S.lastGigChoice = null; }
     else if (act === "punk-type") punkStep({ step: "effect_choice_response", response: { card_type: el.dataset.v } });
     else if (act === "punk-ack") punkStep({ step: "effect_choice_response", response: {} });
-    else if (act === "punk-iid") punkStep({ step: "effect_choice_response", response: { iid: el.dataset.uid } });
+    else if (act === "punk-iid") { if (isGigIid(el.dataset.uid)) { LAST_GIG_CHOICE = el.dataset.uid; S.lastGigChoice = el.dataset.uid; } punkStep({ step: "effect_choice_response", response: { iid: el.dataset.uid } }); }
     else if (act === "punk-iid-none") punkStep({ step: "effect_choice_response", response: { iid: null } });
     else if (act === "punk-toggle") {
       var ti = PUNK_MULTI.indexOf(el.dataset.uid);
