@@ -21,7 +21,25 @@ var botTimer = null;
    un'azione e l'altra, così nessuna mossa avviene di nascosto. */
 var VIS = { events: [], queue: [], current: null, playing: false,
             paused: false, timer: null, capturing: false, logBuffer: [],
-            reactionStage: null, skipping: false };
+            reactionStage: null, skipping: false, statusTimer: null,
+            portraitPaused: false };
+/* v69: lo status è una riga temporanea, mai un banner permanente.
+   Ogni nuovo evento sostituisce il precedente e scade da solo. */
+function setVisCurrent(ev, ttl) {
+  VIS.current = ev || null;
+  if (VIS.statusTimer) { clearTimeout(VIS.statusTimer); VIS.statusTimer = null; }
+  if (!ev || typeof document === "undefined") return ev;
+  var ms = ttl || (ev.human ? 1900 : 2800);
+  VIS.statusTimer = setTimeout(function () {
+    VIS.statusTimer = null;
+    if (VIS.current === ev) { VIS.current = null; renderSim(); }
+  }, ms);
+  return ev;
+}
+function clearVisCurrent() {
+  if (VIS.statusTimer) { clearTimeout(VIS.statusTimer); VIS.statusTimer = null; }
+  VIS.current = null;
+}
 var BOTSEQ = null;     // stato macchina a fasi del turno bot
 /* Velocita bot fissa lenta/leggibile: nessun selettore in UI. */
 function visSpeedName() { return "lenta"; }
@@ -207,9 +225,11 @@ function setPaymentChoiceEnabled(v) { paymentChoiceEnabled = !!v; }
 function requestPayment(p, amount, action, excludeUid) {
   if (!paymentChoiceEnabled || p !== 0 || S.players[p].isBot || amount <= 0) return false;
   var src = paymentSources(p, excludeUid);
-  if (src.length <= amount) return false;
+  if (src.length < amount) return false;
+  /* v69: sceglie sempre Roberto, anche se le fonti sono esattamente
+     quelle necessarie. Nessuna preselezione automatica. */
   S.pending = { type: "payment", p: p, amount: amount, action: action,
-    excludeUid: excludeUid || null, selected: suggestedPayment(p, amount, excludeUid),
+    excludeUid: excludeUid || null, selected: [], payHint: "",
     returnPending: S.pending || (S.attack && S.attack.waitingEffect ? { type: "reaction", p: 0 } : null) };
   saveSim(); renderSim();
   return true;
@@ -821,12 +841,15 @@ function punkIntent(input, tapped) {
 function intentHtml() {
   var ev = VIS.current;
   if (!ev || !ev.text) return "";
+  /* Durante pagamento/scelte lo status non copre controlli né carte:
+     il dettaglio resta nel Registro. */
+  if (S && S.pending && S.pending.type !== "punkBot") return "";
   var img = null, card = null;
   if (ev.uid && S.cards[ev.uid] && !ev.anon) { card = CARDS[S.cards[ev.uid].n]; img = card && cardImgUrl(card); }
   return '<div class="sim-intent' + (ev.human ? " you" : " bot") + '" role="status">' +
     (img ? '<img src="' + img + '" alt="">' : "") +
     '<div><div class="it">' + escHtml(ev.text) + "</div>" +
-    ((ev.lines && ev.lines.length) ? '<div class="il">' + escHtml(ev.lines.slice(-3).join(" · ")) + "</div>" : "") +
+    ((ev.lines && ev.lines.length) ? '<div class="il">' + escHtml(ev.lines.slice(-1).join(" · ")) + "</div>" : "") +
     "</div></div>";
 }
 
@@ -903,7 +926,7 @@ function punkStep(input, tapped) {
       if (drewBot > 0) lines.push("Bot pesca " + drewBot);
       if (drewYou > 0) lines.push("Peschi " + drewYou);
     }
-    VIS.current = intentEv; VIS.events.push(intentEv);
+    setVisCurrent(intentEv); VIS.events.push(intentEv);
   }
   saveSim(); renderSim();
   if (intentEv && typeof document !== "undefined") animateEvent(intentEv, beforeRects);
@@ -1257,6 +1280,7 @@ function punkBotStep() {
   return punkStep(choice.input, choice.tapped);
 }
 function punkScheduleBot() {
+  if (typeof document !== "undefined" && simPhonePortrait()) { VIS.portraitPaused = true; return; }
   if (typeof window === "undefined") { punkBotStep(); return; }
   if (botTimer) return;
   VIS.playing = true;
@@ -1269,7 +1293,7 @@ function punkScheduleBot() {
     if (!choice) { punkStep({ step: "end_turn" }); return; }
     /* Fase 1: intenzione dichiarata, carta sorgente evidenziata. */
     var ev = punkIntent(choice.input, choice.tapped);
-    if (ev) { VIS.current = ev; renderSim();
+    if (ev) { setVisCurrent(ev, 1500); renderSim();
       var src = rectNowUid(ev.uid); if (src) pulseEl(src.el); }
     /* Fase 2: esecuzione animata. */
     botTimer = setTimeout(function () {
@@ -4715,6 +4739,7 @@ function botTurn() {
 }
 /* Riproduzione animata in browser: un passo alla volta con banner. */
 function scheduleBot() {
+  if (typeof document !== "undefined" && simPhonePortrait()) { VIS.portraitPaused = true; return; }
   if (S && S.punkBoard) { punkScheduleBot(); return; }
   if (typeof window === "undefined") { botTurn(); return; }
   if (VIS.timer || VIS.paused) { VIS.playing = true; renderSim(); return; }
@@ -4728,7 +4753,7 @@ function botPlaybackTick() {
   /* Eventi in coda (inizio turno bot, pesca, Gig, attacco tuo):
      mostrali uno alla volta prima di eseguire il passo successivo. */
   if (VIS.queue.length) {
-    VIS.current = VIS.queue.shift();
+    setVisCurrent(VIS.queue.shift());
     renderSim();
     animateEvent(VIS.current, null);
     VIS.timer = setTimeout(botPlaybackTick,
@@ -4736,9 +4761,9 @@ function botPlaybackTick() {
     return;
   }
   if (!S.players[S.turn].isBot && !VIS.reactionStage) {
-    VIS.playing = false; VIS.current = null; renderSim(); return;
+    VIS.playing = false; clearVisCurrent(); renderSim(); return;
   }
-  if (S.over) { VIS.playing = false; VIS.current = null; renderSim(); return; }
+  if (S.over) { VIS.playing = false; clearVisCurrent(); renderSim(); return; }
   if (S.pending) { VIS.playing = false; renderSim(); return; } // tocca a te reagire/scegliere
   /* Reazione del bot al tuo attacco, passo-passo */
   if (VIS.reactionStage != null && S.attack) {
@@ -4749,7 +4774,7 @@ function botPlaybackTick() {
       var acted = botReactStep(opp(S.attack.p));
       VIS.capturing = false;
       if (!acted) emitVis("noreact", "Il bot non reagisce all'attacco.", null);
-      VIS.current = VIS.queue.shift() || VIS.current;
+      setVisCurrent(VIS.queue.shift() || VIS.current);
       renderSim();
       animateEvent(VIS.current, beforeR);
       VIS.timer = setTimeout(botPlaybackTick, visDelay());
@@ -4758,7 +4783,7 @@ function botPlaybackTick() {
     VIS.reactionStage = null;
     var beforeRes = captureRects();
     resolveAttack(); // emette evento esito
-    VIS.current = VIS.queue.shift() || VIS.current;
+    setVisCurrent(VIS.queue.shift() || VIS.current);
     if (S.pending) { VIS.playing = false; renderSim(); animateEvent(VIS.current, beforeRes); return; }
     renderSim();
     animateEvent(VIS.current, beforeRes);
@@ -4768,7 +4793,7 @@ function botPlaybackTick() {
   if (!S.players[S.turn].isBot) { VIS.playing = false; renderSim(); return; }
   var beforeStep = captureRects();
   var r = botStepOnce();
-  VIS.current = VIS.queue.shift() || VIS.current;
+  setVisCurrent(VIS.queue.shift() || VIS.current);
   renderSim();
   animateEvent(VIS.current, beforeStep);
   if (r === "more" || VIS.queue.length) {
@@ -4779,7 +4804,7 @@ function botPlaybackTick() {
     /* Ultimo banner (passaggio turno/esito) resta visibile un attimo */
     VIS.timer = setTimeout(function () {
       VIS.timer = null; VIS.playing = false;
-      if (!S.pending) VIS.current = null;
+      if (!S.pending) clearVisCurrent();
       renderSim();
     }, visDelay());
   }
@@ -4840,7 +4865,7 @@ function botPlaybackSkip() {
   }
   VIS.queue = [];
   if (S && !S.over && !S.pending && S.players[S.turn].isBot) botTurn();
-  VIS.queue = []; VIS.current = null; VIS.playing = false; VIS.skipping = false;
+  VIS.queue = []; clearVisCurrent(); VIS.playing = false; VIS.skipping = false;
   saveSim(); renderSim();
 }
 function botHandScore(p) {
@@ -5778,6 +5803,206 @@ var SIM_CSS = [
 "#view-sim.sim-tablet.sim-landscape .sim-setup h3,#view-sim.sim-tablet.sim-landscape .sim-setup details,#view-sim.sim-tablet.sim-landscape .sim-setup .sim-actions,#view-sim.sim-tablet.sim-landscape .sim-setup .sim-progress,#view-sim.sim-tablet.sim-landscape .sim-setup #simPrepareStatus{grid-column:1/-1}",
 
 
+/* ===== v69 iPhone: niente verticale, plancia landscape leggibile ===== */
+"#view-sim .sim-rotate-gate{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;background:#04101d;color:#eef9ff;text-align:center}",
+"#view-sim .sim-rotate-icon{font-size:74px;line-height:1;color:#fcee0a;transform:rotate(90deg);animation:simRotateHint 1.6s ease-in-out infinite}",
+"@keyframes simRotateHint{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}",
+"#view-sim .sim-rotate-gate h3{font-size:26px;margin:0;color:#8dff2e}",
+"#view-sim .sim-rotate-gate p{font-size:17px;line-height:1.45;max-width:320px;margin:0;color:#cfeef8}",
+/* Scelte con immagini: usate su tutti i dispositivi */
+"#view-sim .sim-choice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:8px 0;align-items:start}",
+"#view-sim .sim-choice-card{position:relative;min-width:0}",
+"#view-sim .sim-choice-main{width:100%;min-height:44px;padding:0;border:2px solid rgba(207,238,248,.45);border-radius:10px;background:#081826;color:#fff;text-align:left;cursor:pointer;overflow:hidden;display:block}",
+"#view-sim .sim-choice-main img{width:100%;aspect-ratio:63/88;object-fit:cover;display:block;background:#10283c}",
+"#view-sim .sim-choice-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:63/88;padding:8px;text-align:center;font-weight:800}",
+"#view-sim .sim-choice-name{display:block;padding:5px 7px 1px;font-weight:900;font-size:13px;line-height:1.15;text-transform:uppercase}",
+"#view-sim .sim-choice-meta,#view-sim .sim-choice-sub{display:block;padding:1px 7px 6px;font-size:11px;line-height:1.2;color:#b9d9e6}",
+"#view-sim .sim-choice-sub{color:#8dff2e;font-weight:800}",
+"#view-sim .sim-choice-card.selected .sim-choice-main{border-color:#fcee0a;box-shadow:0 0 0 3px rgba(252,238,10,.75),0 0 22px rgba(252,238,10,.45)}",
+"#view-sim .sim-choice-card.disabled{opacity:.45}",
+"#view-sim .sim-choice-zoom{position:absolute;top:5px;right:5px;z-index:3;width:44px;height:44px;border-radius:50%;border:2px solid #8dff2e;background:rgba(3,14,8,.92);color:#8dff2e;font-size:24px;font-weight:900;line-height:1;cursor:pointer}",
+"#view-sim .sim-choice-zoom.inline{position:static;flex:0 0 auto}",
+"#view-sim .sim-source-card{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.35);border:1px solid rgba(141,255,46,.45);border-radius:12px;padding:7px;margin:6px 0}",
+"#view-sim .sim-source-card img{width:52px;aspect-ratio:63/88;object-fit:cover;border-radius:6px;flex:0 0 auto}",
+"#view-sim .sim-source-card span{flex:1 1 auto;min-width:0}",
+"#view-sim .sim-source-card small{display:block;color:#cfeef8;font-size:12px;line-height:1.3;margin-top:2px;max-height:54px;overflow:auto}",
+"#view-sim .sim-gig-choice-row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}",
+"#view-sim .sim-gig-choice{min-width:92px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:2px solid rgba(103,232,249,.65);border-radius:14px;background:rgba(8,47,73,.55);color:#e0f2fe;font-weight:800;cursor:pointer}",
+"#view-sim .sim-gig-choice.selected{border-color:#fcee0a;box-shadow:0 0 0 3px rgba(252,238,10,.7)}",
+"#view-sim .sim-gig-choice .sim-gig{width:46px;height:46px;font-size:20px}",
+"#view-sim .sim-selection-img{width:118px;aspect-ratio:63/88;object-fit:cover;border-radius:9px;display:block;margin:0 auto 8px}",
+"#view-sim .sim-trash-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}",
+/* Status: una riga in alto, temporanea, non intercetta tocchi */
+"#view-sim .sim-intent{pointer-events:none!important}",
+"#view-sim.sim-phone.sim-landscape .sim-intent{top:5px;left:8px;right:196px;transform:none;width:auto;max-width:none;max-height:34px;padding:4px 9px;border-radius:999px;gap:7px;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-intent img{width:24px;border-radius:4px}",
+"#view-sim.sim-phone.sim-landscape .sim-intent .it{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim.sim-phone.sim-landscape .sim-intent .il{display:none}",
+"#view-sim.sim-tablet .sim-intent{max-height:54px;overflow:hidden}",
+"#view-sim.sim-tablet .sim-intent .il{display:none}",
+/* Pagamento: barra riservata in alto, campo sotto senza coperture */
+"#view-sim.sim-paying .sim-stage.mockup{padding-top:62px}",
+"#view-sim .sim-paybar{top:6px!important;bottom:auto!important;left:8px!important;right:8px;transform:none!important;width:auto!important;max-width:none;min-height:52px;padding:5px 8px;gap:8px;border-radius:14px}",
+"#view-sim .sim-paybar .paytxt{font-size:14px}",
+"#view-sim .sim-paybar .paytxt small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim .sim-paybar .btn.pay-confirm{min-height:44px;padding:6px 18px}",
+"#view-sim .sim-paybar .btn.pay-cancel{min-height:44px;padding:6px 14px}",
+/* iPhone landscape: toolbar icone in alto, niente colonna pulsanti enormi */
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup{flex-direction:column;padding:40px 6px 5px;gap:4px}",
+"#view-sim.sim-phone.sim-landscape .sim-phonetools{position:fixed;top:5px;right:8px;z-index:120;display:flex;flex-direction:row;width:auto;gap:5px}",
+"#view-sim.sim-phone.sim-landscape .sim-phonetools .btn{width:44px;height:34px;min-height:34px;min-width:44px;flex:0 0 auto;padding:2px;font-size:17px;border-radius:999px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:205px minmax(0,1fr) 218px;grid-template-rows:74px 84px 84px minmax(0,1fr);grid-template-areas:'opphand opplegends oppfixer' 'turn oppfield log' 'youlegends youfield eddies' 'youhand youhand youhand';gap:4px;min-height:0}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .zone{padding:4px;border-radius:10px}",
+"#view-sim.sim-phone.sim-landscape .z-log{background:transparent;border:0;padding:0;overflow:visible}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-log{display:none!important}",
+"#view-sim.sim-phone.sim-landscape .z-sel{display:none!important}",
+"#view-sim.sim-phone.sim-landscape .z-sel:has(.sim-selectionpanel){display:block!important;position:fixed;top:44px;right:8px;bottom:8px;left:auto;width:min(330px,42vw);max-height:none;z-index:150;overflow:auto;touch-action:pan-y;background:rgba(3,14,24,.98);border:2px solid #f472b6;border-radius:16px;padding:10px}",
+"#view-sim.sim-phone.sim-landscape .sim-selectionpanel .btn{min-height:46px;flex:1 1 42%}",
+"#view-sim.sim-phone.sim-landscape .sim-selection-img{width:104px}",
+/* Mano avversaria + conteggio */
+"#view-sim.sim-phone.sim-landscape .sim-fan.opp{justify-content:flex-start;align-items:center;gap:0}",
+"#view-sim.sim-phone.sim-landscape .sim-fan.opp .sim-back{height:58px;margin-left:-20px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan.opp .sim-back:first-child{margin-left:0}",
+"#view-sim .sim-opphand-count{margin-left:auto;color:#a5f3fc;font-size:12px;text-transform:uppercase;letter-spacing:.06em;text-align:right}",
+"#view-sim .sim-opphand-count b{display:block;color:#fff;font-size:20px;line-height:1}",
+/* Legends e campi */
+"#view-sim.sim-phone.sim-landscape .sim-legends{gap:7px;justify-content:center;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .z-opplegends .sim-legends .sim-card{height:66px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends .sim-card{height:76px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card.facedown{height:66px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-card.facedown{height:76px}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow{gap:7px;justify-content:center;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow .sim-card{height:78px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card.spent{transform:rotate(90deg) scale(.66)}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card .nm,#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card .meta{display:none}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card{padding:0;border-width:1.5px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-card img{height:100%;object-fit:cover}",
+/* Gig entrambi: aree dedicate, valori grandi, niente fixer tagliati */
+"#view-sim.sim-phone.sim-landscape .sim-fixerrow{display:none!important}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer{display:flex;flex-direction:column;gap:3px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gigrow{height:auto;min-height:38px;gap:5px;margin:0;align-items:center;flex-wrap:nowrap;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{height:auto;min-height:36px;gap:5px;margin:0;align-items:center;flex-wrap:nowrap;overflow:hidden}",
+"#view-sim.sim-phone.sim-landscape .sim-gig.die{width:36px;height:36px;flex:0 0 auto;font-size:17px}",
+"#view-sim.sim-phone.sim-landscape .sim-gig.die b{font-size:17px}",
+"#view-sim.sim-phone.sim-landscape .sim-gig.die small{display:block;font-size:8px;line-height:1}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal{margin-left:auto;text-align:right;flex:0 0 auto}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal>b{font-size:17px}",
+"#view-sim.sim-phone.sim-landscape .sim-sc b{font-size:19px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{height:27px;gap:6px;align-items:center;justify-content:flex-end}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddies{display:flex!important;flex:1 1 auto;min-width:0;overflow:hidden;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddieback{height:25px;width:18px;margin-left:-7px;border-radius:3px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count{font-size:11px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-count b{font-size:15px;display:inline}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trashpile{width:52px;height:27px;min-height:27px;flex:0 0 auto}",
+"#view-sim.sim-phone.sim-landscape .sim-trashpile .sim-trash-meta{font-size:9px;padding:1px 4px}",
+/* Turno compatto */
+"#view-sim.sim-phone.sim-landscape .sim-turnbox{gap:2px;justify-content:center}",
+"#view-sim.sim-phone.sim-landscape .your{font-size:15px;padding:2px;letter-spacing:.04em}",
+"#view-sim.sim-phone.sim-landscape .phase{font-size:10px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim.sim-phone.sim-landscape .sim-turncounts{display:none}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{min-height:34px;padding:3px 12px;font-size:12px}",
+/* Eddies propri: target separati, Trash/mazzo visibili */
+"#view-sim.sim-phone.sim-landscape .z-eddies{gap:6px;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{flex:1 1 auto;min-width:0;display:flex;gap:3px;justify-content:flex-start;align-items:center;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:4px 2px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback{width:44px;height:62px;min-width:44px;margin:0;flex:0 0 auto;border-radius:7px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback.spent{transform:none;filter:brightness(.48) saturate(.65)}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta{flex:0 0 54px;gap:3px}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta .sim-count{font-size:11px;text-align:center}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta .sim-count b{font-size:16px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-trashpile{width:52px;height:48px;min-height:44px}",
+/* Mano grande e tappabile */
+"#view-sim.sim-phone.sim-landscape .z-youhand{padding:3px 6px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan{justify-content:center;align-items:center}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card{height:100%;max-height:112px;margin-left:-17px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card.sel{transform:translateY(-8px) scale(1.04);z-index:6}",
+"#view-sim.sim-phone.sim-landscape .sim-selldrop{position:fixed;right:8px;bottom:122px;width:218px;height:84px;inset:auto;z-index:95;font-size:19px}",
+/* Decisioni/scelte: foglio leggibile quasi pieno, controlli fissi in basso */
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar{position:fixed;top:44px;right:8px;bottom:8px;left:auto;width:min(500px,62vw);max-height:none;z-index:160;overflow:auto;touch-action:pan-y;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:10px 12px;box-shadow:0 18px 50px rgba(0,0,0,.75)}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar:has(.sim-choice-grid){left:8px;width:auto}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar:has(.sim-paybar){position:static;width:auto;max-height:none;overflow:visible;background:transparent;border:0;padding:0;box-shadow:none}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar h3{font-size:18px}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar p{font-size:14px}",
+"#view-sim.sim-phone.sim-landscape .sim-choice-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar .sim-actions{position:sticky;bottom:-10px;background:rgba(3,14,8,.98);padding:8px 0 2px;z-index:2}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar .btn{min-height:48px}",
+"#view-sim.sim-phone.sim-landscape .sim-initial-overlay{padding:8px}",
+"#view-sim.sim-phone.sim-landscape .sim-initial-panel{width:calc(100vw - 16px);max-height:calc(var(--sim-vh,100svh) - 16px);overflow:auto;padding:10px 14px}",
+"#view-sim.sim-phone.sim-landscape .sim-initial-panel .sim-choice-grid{grid-template-columns:repeat(6,minmax(82px,1fr))}",
+"#view-sim.sim-phone.sim-landscape .sim-drawer{top:44px;right:8px;bottom:8px;left:auto;width:min(560px,72vw);max-height:none;z-index:170;overflow:auto;touch-action:pan-y}",
+"#view-sim.sim-phone.sim-landscape #simTrash{left:8px;width:auto}",
+"#view-sim.sim-phone.sim-landscape .sim-trash-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));max-height:none}",
+"#view-sim.sim-phone.sim-landscape .sim-zoom img{max-height:calc(var(--sim-vh,100svh)*.58);width:auto;max-width:46vw}",
+"#view-sim.sim-phone.sim-landscape .sim-modal .box{max-height:calc(var(--sim-vh,100svh) - 16px);overflow:auto;padding:12px 16px}",
+/* iPad: status/paybar/choice coerenti senza restringere la plancia */
+"#view-sim.sim-tablet .sim-choice-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}",
+"#view-sim.sim-tablet .z-log .sim-decisionbar:has(.sim-choice-grid){max-height:100%;overflow:auto;touch-action:pan-y}",
+
+
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:238px minmax(0,1fr) 242px;grid-template-rows:74px 82px 82px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{display:flex;flex-wrap:wrap;align-content:center;gap:3px 6px;height:100%}",
+"#view-sim.sim-phone.sim-landscape .z-turn .your{flex:1 1 auto;font-size:14px;text-align:left;padding:2px 4px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{flex:0 0 auto;align-self:center;font-size:10px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox>div:has(>.btn.primary){flex:0 0 auto}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{min-height:32px;padding:2px 10px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{flex:1 0 100%;min-height:38px}",
+"#view-sim.sim-phone.sim-landscape .sim-gig.die{width:34px;height:34px}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal{font-size:10px;line-height:1.05}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal>b{font-size:15px}",
+"#view-sim.sim-phone.sim-landscape .sim-sc{font-size:9px}",
+"#view-sim.sim-phone.sim-landscape .sim-sc b{font-size:16px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{height:28px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trashpile{width:58px;height:28px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-trashpile{width:58px}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow .sim-card{height:74px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-youlegends .sim-card.facedown{height:74px}",
+
+"#view-sim.sim-phone.sim-landscape .z-turn .your{flex:1 1 96px;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{display:none}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gigrow{min-height:34px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die{width:32px;height:32px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{height:26px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trashpile{height:26px;min-height:26px}",
+"#view-sim.sim-phone.sim-landscape .sim-trashpile .sim-trash-meta{font-size:8px;line-height:1.1;white-space:nowrap}",
+"#view-sim.sim-phone.sim-landscape .z-youhand{padding-top:8px}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar:has(.sim-choice-grid){left:8px!important;right:8px!important;width:auto!important}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar{font-size:14px}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar h3{font-size:16px;margin:0 0 4px}",
+"#view-sim.sim-phone.sim-landscape .sim-decisionbar p{font-size:13px;margin:4px 0}",
+"#view-sim.sim-phone.sim-landscape .sim-source-card{padding:5px;margin:4px 0}",
+"#view-sim.sim-phone.sim-landscape .sim-source-card img{width:40px}",
+"#view-sim.sim-phone.sim-landscape .sim-source-card small{font-size:11px;max-height:36px}",
+"#view-sim.sim-phone.sim-landscape .sim-choice-grid{grid-template-columns:repeat(auto-fill,92px);justify-content:center}",
+"#view-sim.sim-phone.sim-landscape .sim-choice-name{font-size:11px}",
+"#view-sim.sim-phone.sim-landscape .sim-choice-meta,#view-sim.sim-phone.sim-landscape .sim-choice-sub{font-size:10px}",
+"#view-sim.sim-phone.sim-landscape .z-sel:has(.sim-selectionpanel){width:min(310px,40vw);font-size:14px}",
+"#view-sim.sim-phone.sim-landscape .sim-selectionpanel h4{font-size:17px;margin:4px 0}",
+"#view-sim.sim-phone.sim-landscape .sim-selectionpanel p{font-size:13px;line-height:1.35}",
+"#view-sim.sim-phone.sim-landscape .sim-selection-img{width:88px}",
+"#view-sim.sim-phone.sim-landscape .sim-selectionpanel .sim-actions{position:sticky;bottom:-10px;background:rgba(3,14,24,.98);padding:8px 0 2px}",
+
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:30px 12px 36px;gap:1px 6px;align-items:center;height:100%}",
+"#view-sim.sim-phone.sim-landscape .z-turn .your{grid-row:1;grid-column:1;width:auto;min-width:0;font-size:13px;text-align:left}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{display:block;grid-row:2;grid-column:1/3;font-size:9px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox>div:has(>.btn.primary){grid-row:1;grid-column:2}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{grid-row:3;grid-column:1/3;width:100%;min-height:36px}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal{display:flex;flex-direction:column;align-items:flex-end;gap:0}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal small{font-size:8px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddieback{height:22px}",
+"#view-sim.sim-paying .sim-phonetools{display:none!important}",
+"#view-sim .sim-paybar{min-height:48px}",
+"#view-sim .sim-paybar .paytxt{flex:1 1 auto;min-width:0}",
+"#view-sim .sim-paybar .btn{flex:0 0 auto!important;width:auto!important}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup{padding-top:60px}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:66px 76px 76px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .sim-choice-grid{grid-template-columns:repeat(auto-fill,86px)}",
+"#view-sim.sim-tablet .z-log .sim-decisionbar:has(.sim-choice-grid){position:fixed;top:8px;right:8px;bottom:8px;width:min(540px,58vw);max-height:none;z-index:160;overflow:auto;background:rgba(3,14,8,.98);border:2px solid #a3e635;border-radius:16px;padding:12px}",
+
+"#view-sim.sim-phone.sim-landscape .z-turn .your{font-size:11px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{font-size:11px;padding:2px 8px}",
+"#view-sim.sim-phone.sim-landscape .sim-gigtotal small{font-size:7px;line-height:1}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-trash-meta{top:0;bottom:auto;background:rgba(0,0,0,.82)}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta .sim-eddies{align-items:flex-start}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6029,7 +6254,7 @@ function trashHtml(p) {
   var pl = S.players[p];
   var title = p === 0 ? "Il tuo Trash" : "Trash avversario";
   var cards = pl.trash.slice().reverse().map(function (id) {
-    return tileHtml(p, { uid: id, n: S.cards[id].n, gear: [] }, { big: true });
+    return choiceCardHtml(id, "choice-zoom", { sub: "Tocca per ingrandire" });
   }).join("");
   return '<div class="sim-drawer" id="simTrash" role="dialog" aria-label="' + title + '">' +
     '<div class="sim-drawer-head"><span class="sim-label">' + title + " \u00b7 " + pl.trash.length +
@@ -6063,6 +6288,73 @@ function firstRollHtml(pend) {
   return inner;
 }
 var MODAL_PENDING = { firstChoice: 1, firstBotChoice: 1, mulligan: 1, gigChoice: 1 };
+
+/* v69: ogni scelta di carte mostra la carta, non solo il nome.
+   Pulsante principale = scelta; pulsante lente separato = zoom/testo. */
+function cardByUidOrCode(uid, code) {
+  if (code && CARDS[code]) return CARDS[code];
+  if (uid && S && S.cards[uid] && CARDS[S.cards[uid].n]) return CARDS[S.cards[uid].n];
+  if (uid && CARDS[uid]) return CARDS[uid];
+  return null;
+}
+function choiceCardHtml(uid, act, opts) {
+  opts = opts || {};
+  var c = cardByUidOrCode(uid, opts.code);
+  var img = c ? cardImgUrl(c) : null;
+  var name = opts.label || (c ? c.name : uid);
+  var meta = opts.meta || (c ? c.type + " · " + c.color +
+    (c.cost != null ? " · " + c.cost + " €$" : "") +
+    (c.power != null ? " · " + c.power + "⚔" : "") : "");
+  var attrs = "";
+  if (opts.i != null) attrs += ' data-i="' + opts.i + '"';
+  if (opts.v != null) attrs += ' data-v="' + escHtml(opts.v) + '"';
+  return '<div class="sim-choice-card' + (opts.selected ? " selected" : "") +
+    (opts.disabled ? " disabled" : "") + '">' +
+    '<button type="button" class="sim-choice-main" data-sim-act="' + act +
+    '" data-uid="' + escHtml(uid) + '"' + attrs +
+    ' aria-pressed="' + !!opts.selected + '"' + (opts.disabled ? " disabled" : "") + '>' +
+    (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '">' :
+      '<span class="sim-choice-noimg">' + escHtml(name) + '</span>') +
+    '<span class="sim-choice-name">' + (opts.selected ? "✓ " : "") + escHtml(name) + '</span>' +
+    (meta ? '<span class="sim-choice-meta">' + escHtml(meta) + '</span>' : "") +
+    (opts.sub ? '<span class="sim-choice-sub">' + escHtml(opts.sub) + '</span>' : "") +
+    '</button>' +
+    (c ? '<button type="button" class="sim-choice-zoom" data-sim-act="choice-zoom" data-uid="' +
+      escHtml(uid) + '" data-code="' + escHtml(c.n) + '" aria-label="Ingrandisci ' +
+      escHtml(c.name) + '">⌕</button>' : "") +
+    '</div>';
+}
+function choiceGridHtml(items) {
+  return '<div class="sim-choice-grid">' + items.join("") + '</div>';
+}
+function zoomCardByCodeHtml(code) {
+  var c = CARDS[code];
+  if (!c) return "";
+  var img = cardImgUrl(c);
+  return '<div class="sim-modal" id="simZoom" role="dialog" aria-modal="true" aria-label="Carta ingrandita: ' +
+    escHtml(c.name) + '. Tocca ovunque per chiudere.">' +
+    '<button type="button" class="sim-zoom-x" data-sim-act="close-zoom" aria-label="Chiudi zoom">✕</button>' +
+    '<div class="box sim-zoom"><h3>' + escHtml(c.name) + "</h3>" +
+    (img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '" onerror="this.remove()">' : "") +
+    "<p>" + c.type + " · " + c.color +
+    (c.cost != null ? " · costo " + c.cost + " €$" : "") +
+    (c.power != null ? " · potenza " + c.power : "") +
+    (c.ram != null ? " · RAM " + c.ram : "") + "</p>" +
+    ((c.keywords || []).length ? "<p>" + escHtml(c.keywords.join(", ")) + "</p>" : "") +
+    (c.effect ? "<p style='white-space:pre-wrap'>" + escHtml(c.effect) + "</p>" : "") +
+    '<p class="sim-zoom-hint">Tocca ovunque per chiudere</p>' +
+    '<div class="sim-actions"><button class="btn primary" data-sim-act="close-zoom">✕ Chiudi</button></div></div></div>';
+}
+function sourceCardHtml(code) {
+  var c = code && CARDS[code];
+  if (!c) return "";
+  var img = cardImgUrl(c);
+  return '<div class="sim-source-card">' + (img ? '<img src="' + img + '" alt="">' : "") +
+    '<span><b>' + escHtml(c.name) + '</b>' +
+    (c.effect ? '<small>' + escHtml(c.effect) + '</small>' : "") + '</span>' +
+    '<button type="button" class="sim-choice-zoom inline" data-sim-act="choice-zoom" data-code="' +
+    escHtml(c.n) + '" aria-label="Ingrandisci ' + escHtml(c.name) + '">⌕</button></div>';
+}
 function pendingInner() {
   var pend = S.pending;
   if (!pend) return "";
@@ -6073,17 +6365,20 @@ function pendingInner() {
     inner = firstRollHtml(pend);
   } else if (pend.type === "mulligan") {
     inner = "<h3>Mano iniziale \u00b7 mulligan?</h3><p>Tieni la mano o fai mulligan (rimescola e pesca 6 nuove).</p>" +
-      '<div class="sim-initial-hand">' + S.players[0].hand.map(function (id) {
-        var c = CARDS[S.cards[id].n]; var img = cardImgUrl(c);
-        return img ? '<img src="' + img + '" alt="' + escHtml(c.name) + '">' : "";
-      }).join("") + "</div>" +
+      choiceGridHtml(S.players[0].hand.map(function (id) {
+        return choiceCardHtml(id, "choice-zoom", {});
+      })) +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="keep">KEEP \u00b7 Tieni</button>' +
       '<button class="btn" data-sim-act="mulligan">MULLIGAN</button></div>';
   } else if (pend.type === "jackieProtect") {
     var jInst = findField(0, pend.uid);
     var jCard = jInst ? cardOf(jInst) : null;
     var jSrcs = paymentSources(0);
-    inner = "<h3>Jackie Welles \u00b7 protezione?</h3><p><b>" +
+    var jackieLeg = S.players[0].legends.filter(function (l) { return l.n === "MS01-073"; })[0];
+    inner = "<h3>Jackie Welles \u00b7 protezione?</h3>" +
+      choiceGridHtml([pend.uid, jackieLeg && jackieLeg.uid].filter(Boolean).map(function (id, ix) {
+        return choiceCardHtml(id, "choice-zoom", { sub: ix === 0 ? "Unit da salvare" : "Jackie si sacrifica" });
+      })) + "<p><b>" +
       escHtml(jCard ? jCard.name : "Unit") + "</b>" +
       (jInst ? " (" + powerOf(0, jInst) + "\u2694, costo " + (jCard.cost || 0) + ")" : "") +
       " sta per essere sconfitta" + (pend.cause ? " (" + escHtml(pend.cause) + ")" : "") +
@@ -6104,9 +6399,10 @@ function pendingInner() {
       }).join("") + "</div>";
   } else if (pend.type === "target") {
     inner = "<h3>Scegli un bersaglio</h3><p>" + escHtml(pend.step.label || "") + "</p>" +
-      '<div class="sim-actions">' + pend.options.map(function (o, i) {
-        return '<button class="btn" data-sim-act="target" data-i="' + i + '">' + escHtml(o.label) + "</button>";
-      }).join("") + "</div>";
+      choiceGridHtml(pend.options.map(function (o, i) {
+        return o.uid ? choiceCardHtml(o.uid, "target", { i: i, sub: o.label })
+          : '<button class="btn primary sim-choice-text" data-sim-act="target" data-i="' + i + '">' + escHtml(o.label) + "</button>";
+      }));
   } else if (pend.type === "choice") {
     inner = "<h3>" + escHtml(pend.step.label) + "</h3>" +
       '<div class="sim-actions">' + pend.step.options.map(function (o, i) {
@@ -6114,16 +6410,19 @@ function pendingInner() {
       }).join("") + "</div>";
   } else if (pend.type === "pickCard") {
     inner = "<h3>" + escHtml(pend.label) + "</h3>" +
-      '<div class="sim-actions">' + pend.options.map(function (o) {
-        return '<button class="btn" data-sim-act="pick" data-uid="' + o.uid + '">' + escHtml(o.label) + "</button>";
-      }).join("") +
+      choiceGridHtml(pend.options.map(function (o) {
+        return choiceCardHtml(o.uid, "pick", { sub: o.label });
+      })) + '<div class="sim-actions">' +
       (pend.cancel
         ? '<button class="btn" data-sim-act="pick-none">Annulla (nessun pagamento)</button>'
         : pend.action === "playFromTrash" || pend.action === "pepeReady"
         ? '<button class="btn" data-sim-act="pick-none">Nessuna / basta così</button>' : "") +
       "</div>";
   } else if (pend.type === "manual") {
-    inner = "<h3>Effetto da risolvere a mano</h3><p><b>" + escHtml(pend.step.cardName) +
+    var manualCard = Object.keys(CARDS).map(function (k) { return CARDS[k]; })
+      .filter(function (c) { return c.name === pend.step.cardName; })[0];
+    inner = "<h3>Effetto da risolvere a mano</h3>" +
+      (manualCard ? sourceCardHtml(manualCard.n) : "") + "<p><b>" + escHtml(pend.step.cardName) +
       "</b>: " + escHtml(pend.step.text) + "</p>" +
       "<p>Usa gli strumenti manuali qui sotto, poi conferma.</p>" + manualToolsHtml() +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="manual-done">Effetto risolto</button></div>';
@@ -6180,17 +6479,16 @@ function pendingInner() {
       S.players[1].gigs.length + " Gig (SC " + streetCred(1) + "). " +
       "Scarta 1 carta di costo esattamente " + pend.gigValue + " per prevenire: il Gig resta a te. " +
       "Oppure non prevenire: non paghi nulla e il Gig viene rubato.</p>" +
-      '<div class="sim-actions">' + altOpts.map(function (id) {
-        var c = CARDS[S.cards[id].n];
-        return '<button class="btn primary" data-sim-act="alt-prevent" data-uid="' + id + '">' +
-          "Scarta " + escHtml(c.name) + " (costo " + c.cost + ") — previeni</button>";
-      }).join("") +
+      choiceGridHtml(altOpts.map(function (id) {
+        return choiceCardHtml(id, "alt-prevent", { sub: "Scarta e previeni" });
+      })) + '<div class="sim-actions">' +
       '<button class="btn" data-sim-act="alt-prevent-none">Non prevenire — lascia rubare il Gig</button></div>';
   } else if (pend.type === "payment") {
     var warns = paymentCoachWarning(pend);
     inner = '<div class="sim-paybar" role="dialog" aria-label="Pagamento">' +
-      '<div class="paytxt">Paga ' + pend.amount + ' \u20ac$ \u00b7 tocca sul campo Eddies/Legends da mettere spent' +
-      '<small>Evidenziati in giallo = selezionati. Nessun nome carta venduta: ricordi tu cosa hai venduto.' +
+      '<div class="paytxt">Paga ' + pend.amount + ' \u20ac$ \u00b7 scegli tu Eddies/Legends' +
+      '<small>' + (pend.payHint ? escHtml(pend.payHint) + " " :
+        "Tocca le risorse sul campo; giallo = selezionata. ") +
       (warns.length ? " " + warns.map(escHtml).join(" ") : "") + '</small></div>' +
       '<div class="paycount" aria-label="Selezionati su costo">' + pend.selected.length + "/" + pend.amount + '</div>' +
       '<button class="btn pay-confirm" data-sim-act="pay-confirm"' +
@@ -6275,7 +6573,7 @@ function punkChoiceInfo(ch) {
 }
 function punkPendingHtml(pend) {
   var w = pend.waiting || {}, ch = pend.choice || w.choice_needed || {};
-  if (pend.type === "punkBot") return "<h3>Turno del bot</h3><p>Il bot sta giocando (lento, una mossa alla volta). Segui registro e campo.</p>";
+  if (pend.type === "punkBot") return ""; /* status temporaneo + Registro, nessun pannello permanente */
   if (pend.type === "punkGig") {
     return "<h3>Scegli il dado Gig</h3><p>Pesca un Gig dal Fixer: scegli il dado da lanciare.</p>" +
       '<div class="sim-actions">' + (w.available || []).map(function (d) {
@@ -6285,10 +6583,14 @@ function punkPendingHtml(pend) {
   if (pend.type === "punkSteal") {
     return "<h3>Scegli " + w.count + " Gig da rubare</h3><p>Tocca i Gig rivali evidenziati o i pulsanti, poi conferma. Selezionati " +
       PUNK_MULTI.length + " di " + w.count + ".</p>" +
-      '<div class="sim-actions">' + (w.available_iids || []).map(function (iid) {
+      '<div class="sim-gig-choice-row">' + (w.available_iids || []).map(function (iid) {
         var on = PUNK_MULTI.indexOf(iid) >= 0;
-        return '<button class="btn' + (on ? " primary" : "") + '" data-sim-act="punk-toggle" data-uid="' + iid + '">' +
-          (on ? "✓ " : "") + "Ruba " + escHtml(punkChoiceLabel(iid)) + "</button>";
+        var g = S.players[1].gigs.filter(function (x) { return x.iid === iid; })[0];
+        return '<button type="button" class="sim-gig-choice' + (on ? " selected" : "") +
+          '" data-sim-act="punk-toggle" data-uid="' + iid + '" aria-pressed="' + on + '">' +
+          '<span class="sim-gig die d' + (g ? g.die : 6) + '"><b>' + (g ? g.value : "?") +
+          '</b><small>d' + (g ? g.die : "?") + '</small></span><span>' +
+          (on ? "✓ Selezionato" : "Ruba questo Gig") + "</span></button>";
       }).join("") + "</div>" +
       '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-steal-confirm"' +
       (PUNK_MULTI.length === w.count ? "" : " disabled") + ">Conferma furto</button></div>";
@@ -6297,32 +6599,34 @@ function punkPendingHtml(pend) {
     var fdLegs = S.players[0].legends.filter(function (l) { return !l.faceUp && !l.removed && !l.inField; });
     return "<h3>Call · scegli la Legend</h3><p>Tocca una tua Legend coperta evidenziata in plancia, oppure scegli qui. " +
       (pend.defensive ? "Costo 1 €$." : "Poi scegli come pagare.") + " Annulla prima di pagare: nessun costo.</p>" +
-      '<div class="sim-actions">' + fdLegs.map(function (l) {
-        return '<button class="btn primary" data-sim-act="punk-call-pick" data-uid="' + l.uid + '">' +
-          escHtml(CARDS[l.n] ? CARDS[l.n].name : l.uid) + "</button>";
-      }).join("") + "</div>" +
+      choiceGridHtml(fdLegs.map(function (l) {
+        return choiceCardHtml(l.uid, "punk-call-pick", { code: l.n, sub: "Chiama questa Legend" });
+      })) +
       '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-cancel">Annulla Call</button></div>';
   }
   if (pend.type === "punkDefense" || pend.type === "punkInterrupt") {
     var atkName = punkChoiceLabel(w.attacker_iid);
     var tgt = w.target && w.target.kind === "unit" ? punkChoiceLabel(w.target.iid) : "i tuoi Gig";
-    var html = "<h3>" + (pend.type === "punkDefense" ? "Il bot attacca" : "Finestra attacco") + "</h3><p><b>" +
-      escHtml(atkName) + "</b> attacca <b>" + escHtml(tgt) + "</b>. Decidi tu, campo visibile.</p>";
+    var html = "<h3>" + (pend.type === "punkDefense" ? "Il bot attacca" : "Finestra attacco") + "</h3>" +
+      choiceGridHtml([w.attacker_iid, w.target && w.target.kind === "unit" ? w.target.iid : null]
+        .filter(Boolean).map(function (iid, ix) {
+          return choiceCardHtml(iid, "choice-zoom", { sub: ix === 0 ? "Attaccante" : "Bersaglio" });
+        })) + "<p><b>" + escHtml(atkName) + "</b> attacca <b>" + escHtml(tgt) + "</b>.</p>";
     if (pend.type === "punkDefense") {
-      (w.blocker_iids || []).forEach(function (iid) {
-        html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-block" data-uid="' + iid +
-          '">Blocca con ' + escHtml(punkChoiceLabel(iid)) + "</button></div>";
-      });
-      (w.interrupt_castable_iids || []).forEach(function (iid) {
-        html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-quick" data-uid="' + iid +
-          '">Quick: ' + escHtml(punkChoiceLabel(iid)) + "</button></div>";
-      });
+      if ((w.blocker_iids || []).length) html += '<div class="sim-label">Blocker</div>' +
+        choiceGridHtml(w.blocker_iids.map(function (iid) {
+          return choiceCardHtml(iid, "punk-block", { sub: "Blocca con questa carta" });
+        }));
+      if ((w.interrupt_castable_iids || []).length) html += '<div class="sim-label">Quick</div>' +
+        choiceGridHtml(w.interrupt_castable_iids.map(function (iid) {
+          return choiceCardHtml(iid, "punk-quick", { sub: "Gioca Quick" });
+        }));
       if (w.can_call_legend) html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-call-def">Chiama una Legend (scegli tu, 1 €$)</button></div>';
     }
-    (w.interrupt_spendable_iids || []).forEach(function (o, i) {
-      html += '<div class="sim-actions"><button class="btn" data-sim-act="punk-spend-opp" data-i="' + i +
-        '">Attiva {Spend} di ' + escHtml(punkChoiceLabel(o.iid)) + "</button></div>";
-    });
+    if ((w.interrupt_spendable_iids || []).length) html += '<div class="sim-label">Spend</div>' +
+      choiceGridHtml(w.interrupt_spendable_iids.map(function (o, i) {
+        return choiceCardHtml(o.iid, "punk-spend-opp", { i: i, sub: "Attiva {Spend}" });
+      }));
     html += '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-pass">' +
       (pend.type === "punkDefense" ? "Non bloccare / lascia risolvere" : "Continua") + "</button></div>";
     return html;
@@ -6332,16 +6636,18 @@ function punkPendingHtml(pend) {
       var m = punkMaps(), ours = m && m.engToOurs[ch.source_card_id];
       return ours && CARDS[ours] ? CARDS[ours].name : ch.source_card_id;
     })() : "";
-    var head = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3><p>" +
-      escHtml(ch.prompt || "Scegli") + "</p>";
-    if (ch.context && ch.context.revealed_refs) head += "<p>Rivelate: " +
-      ch.context.revealed_refs.map(function (r) {
+    var srcCode = ch.source_card_id && punkMaps() ? punkMaps().engToOurs[ch.source_card_id] : null;
+    var head = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3>" +
+      (srcCode ? sourceCardHtml(srcCode) : "") + "<p>" + escHtml(ch.prompt || "Scegli") + "</p>";
+    if (ch.context && ch.context.revealed_refs) head += '<div class="sim-label">Carte rivelate</div>' +
+      choiceGridHtml(ch.context.revealed_refs.map(function (r) {
         var m2 = punkMaps(), o2 = m2 && m2.engToOurs[r.card_id];
-        return escHtml(o2 && CARDS[o2] ? CARDS[o2].name : r.card_id);
-      }).join(", ") + "</p>";
+        return choiceCardHtml(r.iid || o2, "choice-zoom", { code: o2, sub: "Rivelata" });
+      }));
     if (ch.kind === "confirm_optional") {
       var ci = punkChoiceInfo(ch);
-      var headCi = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3><p>" +
+      var headCi = "<h3>Decisione" + (src ? " · " + escHtml(src) : "") + "</h3>" +
+        (srcCode ? sourceCardHtml(srcCode) : "") + "<p>" +
         (ci.chooseOne ? "Scegli un effetto:" : escHtml(ch.prompt || "Scegli")) +
         (ci.reason ? " " + escHtml(ci.reason) : "") + "</p>";
       return headCi + '<div class="sim-actions">' +
@@ -6360,10 +6666,10 @@ function punkPendingHtml(pend) {
       }).join("") + "</div>";
     }
     if (ch.kind === "acknowledge_reveal") {
-      return head + "<p>" + (ch.revealed_refs || []).map(function (r) {
+      return head + choiceGridHtml((ch.revealed_refs || []).map(function (r) {
         var m3 = punkMaps(), o3 = m3 && m3.engToOurs[r.card_id];
-        return escHtml(o3 && CARDS[o3] ? CARDS[o3].name : r.card_id);
-      }).join(", ") + '</p><div class="sim-actions"><button class="btn primary" data-sim-act="punk-ack">Continua</button></div>';
+        return choiceCardHtml(r.iid || o3, "choice-zoom", { code: o3, sub: "Rivelata" });
+      })) + '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-ack">Continua</button></div>';
     }
     if (ch.kind === "choose_units" || ch.kind === "choose_from_top_n") {
       var avail = ch.available_iids || ch.eligible_iids || [];
@@ -6371,31 +6677,30 @@ function punkPendingHtml(pend) {
       (ch.available_refs || []).forEach(function (r) { refs[r.iid] = r.card_id; });
       return head + "<p>Seleziona fino a " + ch.take_up_to + " (anche nessuna), poi conferma. Selezionate " +
         PUNK_MULTI.length + ".</p>" +
-        '<div class="sim-actions">' + avail.map(function (iid) {
+        choiceGridHtml(avail.map(function (iid) {
           var on = PUNK_MULTI.indexOf(iid) >= 0;
-          var label = refs[iid] ? (function () {
-            var m4 = punkMaps(), o4 = m4 && m4.engToOurs[refs[iid]];
-            return o4 && CARDS[o4] ? CARDS[o4].name : refs[iid];
-          })() : punkChoiceLabel(iid);
-          return '<button class="btn' + (on ? " primary" : "") + '" data-sim-act="punk-toggle" data-uid="' + iid + '">' +
-            (on ? "✓ " : "") + escHtml(label) + "</button>";
-        }).join("") + "</div>" +
+          var m4 = punkMaps(), o4 = refs[iid] && m4 ? m4.engToOurs[refs[iid]] : null;
+          return choiceCardHtml(iid, "punk-toggle", { code: o4, selected: on,
+            sub: on ? "Selezionata" : "Tocca per selezionare" });
+        })) +
         '<div class="sim-actions"><button class="btn primary" data-sim-act="punk-multi-confirm"' +
         (PUNK_MULTI.length >= (ch.take_min || 0) ? "" : " disabled") + ">Conferma scelta</button></div>";
     }
     /* scelta singola iid */
-    return head + '<div class="sim-actions">' + (ch.available_iids || []).map(function (iid) {
-      return '<button class="btn primary" data-sim-act="punk-iid" data-uid="' + iid + '">' +
-        escHtml(punkChoiceLabel(iid)) + "</button>";
-    }).join("") +
-      (ch.optional ? '<button class="btn" data-sim-act="punk-iid-none">Nessuna</button>' : "") + "</div>";
+    var singleRefs = {};
+    (ch.available_refs || []).forEach(function (r) { singleRefs[r.iid] = r.card_id; });
+    return head + choiceGridHtml((ch.available_iids || []).map(function (iid) {
+      var m5 = punkMaps(), o5 = singleRefs[iid] && m5 ? m5.engToOurs[singleRefs[iid]] : null;
+      return choiceCardHtml(iid, "punk-iid", { code: o5, sub: "Scegli questa carta" });
+    })) +
+      (ch.optional ? '<div class="sim-actions"><button class="btn" data-sim-act="punk-iid-none">Nessuna</button></div>' : "");
   }
   return "";
 }
 
 function decisionBarHtml() {
   var pend = S.pending;
-  if (!pend || INITIAL_PENDING[pend.type]) return "";
+  if (!pend || INITIAL_PENDING[pend.type] || pend.type === "punkBot") return "";
   return '<div class="sim-decisionbar" role="dialog" aria-label="Decisione in linea, campo visibile">' +
     pendingInner() + "</div>";
 }
@@ -6417,35 +6722,27 @@ function reactionHtml() {
     ". Tocca un Blocker evidenziato sul campo, oppure:</p>";
   var blockers = pl.field.filter(function (f) { return !f.spent && hasKeyword(f, "Blocker"); });
   if (blockers.length) {
-    html += '<div class="sim-label">Blocker</div><div class="sim-actions">' +
-      blockers.map(function (f) {
-        return '<button class="btn" data-sim-act="block" data-uid="' + f.uid + '">Blocca con ' +
-          escHtml(cardOf(f).name) + " (" + powerOf(0, f) + "⚔)</button>";
-      }).join("") + "</div>";
+    html += '<div class="sim-label">Blocker</div>' + choiceGridHtml(blockers.map(function (f) {
+      return choiceCardHtml(f.uid, "block", { sub: "Blocca · " + powerOf(0, f) + "⚔" });
+    }));
   }
   var quicks = pl.hand.filter(function (id) {
     var c = CARDS[S.cards[id].n];
     return (c.keywords || []).indexOf("Quick") >= 0 && availableEddies(0) >= playCost(0, c);
   });
   if (quicks.length) {
-    html += '<div class="sim-label">Quick</div><div class="sim-actions">' +
-      quicks.map(function (id) {
-        var c = CARDS[S.cards[id].n];
-        return '<button class="btn" data-sim-act="quick" data-uid="' + id + '">' +
-          escHtml(c.name) + " (" + playCost(0, c) + " €$)</button>";
-      }).join("") + "</div>";
+    html += '<div class="sim-label">Quick</div>' + choiceGridHtml(quicks.map(function (id) {
+      var c = CARDS[S.cards[id].n];
+      return choiceCardHtml(id, "quick", { sub: "Gioca Quick · " + playCost(0, c) + " €$" });
+    }));
   }
   var owHosts = overwatchHostsAll(0);
   if (owHosts.length) {
     var owReady = owHosts.filter(function (h) { return overwatchStatus(0, h.uid).ok; });
     if (owReady.length) {
-      html += '<div class="sim-label">Overwatch {Quick} 1 €$</div><div class="sim-actions">' +
-        owReady.map(function (h) {
-          return '<button class="btn primary" data-sim-act="overwatch" data-uid="' + h.uid +
-            '">Overwatch su ' + escHtml(cardOf(h).name) +
-            ": spend, scarta 1, sconfiggi l'attaccante spent (costo " +
-            (cardOf(attacker).cost || 0) + ") o altra Unit spent</button>";
-        }).join("") + "</div>";
+      html += '<div class="sim-label">Overwatch {Quick} 1 €$</div>' + choiceGridHtml(owReady.map(function (h) {
+        return choiceCardHtml(h.uid, "overwatch", { sub: "Host Overwatch · spend + scarta 1" });
+      }));
     } else {
       var owReason = overwatchStatus(0, owHosts[0].uid).reason;
       html += '<div class="sim-actions"><button class="btn" disabled>Overwatch non attivabile: ' +
@@ -6759,14 +7056,16 @@ function mockupBoardHtml() {
     (overtime ? " \u00b7 Overtime: 7+ Gig vince subito" : "");
   var html = '<div class="sim-stage stage-on mockup">' +
     '<nav class="sim-phonetools" aria-label="Registro, coach e strumenti">' +
-    '<button class="btn" data-sim-act="drawer" data-v="log">\u2630 Registro</button>' +
-    '<button class="btn" data-sim-act="drawer" data-v="coach">Coach</button>' +
-    '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti manuali">\u2699 Strumenti</button>' +
-    '<button class="btn" data-sim-act="stage-toggle">Esci</button></nav>' +
+    '<button class="btn" data-sim-act="drawer" data-v="log" aria-label="Registro">\u2630</button>' +
+    '<button class="btn" data-sim-act="drawer" data-v="coach" aria-label="Coach">◎</button>' +
+    '<button class="btn" data-sim-act="drawer" data-v="tools" aria-label="Strumenti manuali">\u2699</button>' +
+    '<button class="btn" data-sim-act="stage-toggle" aria-label="Esci dal simulatore">✕</button></nav>' +
     '<div class="sim-board">' + intentHtml() +
     /* riga 1 */
-    '<section class="zone z-opphand"><div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario">' +
-      S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(false) + '</span>'; }).join("") + '</div></section>' +
+    '<section class="zone z-opphand"><div class="sim-fan opp" data-zone="hand-1" aria-label="Mano avversario: ' +
+      S.players[1].hand.length + ' carte">' +
+      S.players[1].hand.map(function () { return '<span class="sim-back">' + backLogoSvg(false) + '</span>'; }).join("") +
+      '<span class="sim-opphand-count">Mano bot <b>' + S.players[1].hand.length + '</b></span></div></section>' +
     '<section class="zone z-opplegends"><div class="sim-legends" data-zone="legends-1">' +
       S.players[1].legends.map(function (l) { return legendTileHtml(1, l); }).join("") + '</div></section>' +
     '<section class="zone z-partita sim-rightcol"><h3>PARTITA</h3><p>' + escHtml(S.youDeckName.split('—')[0].split('(')[0].trim()) + ' contro ' + escHtml(S.botDeckName.split('—')[0].split('(')[0].trim()) + '</p>' +
@@ -7407,6 +7706,19 @@ function applySimLayout() {
   });
   return info;
 }
+function simPhonePortrait(info) {
+  info = info || simLayoutInfo();
+  return info.device === "phone" && info.orientation === "portrait";
+}
+function simRotateGateHtml() {
+  return '<div class="sim-rotate-gate" role="alert">' +
+    '<div class="sim-rotate-icon" aria-hidden="true">▭</div>' +
+    '<h3>Ruota l\u2019iPhone in orizzontale</h3>' +
+    '<p>Il simulatore su telefono si gioca solo in orizzontale: ' +
+    (S ? "la partita è in pausa e riprende da dove eri." :
+         "setup e partita compaiono appena ruoti.") + '</p></div>';
+}
+var simGateWasPortrait = false;
 function updateSimViewport() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var vv = window.visualViewport;
@@ -7414,7 +7726,24 @@ function updateSimViewport() {
   var w = Math.round((vv && vv.width) || window.innerWidth || 0);
   if (h > 0) document.documentElement.style.setProperty("--sim-vh", h + "px");
   if (w > 0) document.documentElement.style.setProperty("--sim-vw", w + "px");
-  applySimLayout();
+  var info = applySimLayout();
+  var gate = simPhonePortrait(info);
+  if (gate !== simGateWasPortrait) {
+    simGateWasPortrait = gate;
+    if (gate) {
+      VIS.portraitPaused = true;
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
+      clearVisCurrent();
+    } else if (VIS.portraitPaused) {
+      VIS.portraitPaused = false;
+      renderSim();
+      if (S && !S.over && !S.pending && S.players[S.turn].isBot) scheduleBot();
+      else if (S && S.punkBoard && S.punkWaiting && S.punkWaiting.owner === "p2" && !S.over) scheduleBot();
+      return;
+    }
+    renderSim();
+  }
 }
 function renderSim() {
   if (typeof document === "undefined") return;
@@ -7423,8 +7752,18 @@ function renderSim() {
   updateSimViewport();
   document.documentElement.classList.toggle("sim-playing", !!S);
   if (document.body) document.body.classList.toggle("sim-playing", !!S);
+  var viewEl = document.getElementById("view-sim");
+  if (viewEl) {
+    viewEl.classList.toggle("sim-paying", !!(S && S.pending && S.pending.type === "payment"));
+    viewEl.classList.toggle("sim-deciding", !!(S && S.pending && S.pending.type !== "punkBot"));
+  }
   if (S && typeof window !== "undefined" && window.scrollY) window.scrollTo(0, 0);
   if (typeof window !== "undefined" && window.__ggrTraining && !S) return;
+  if (simPhonePortrait()) {
+    el.innerHTML = simRotateGateHtml();
+    applySimLayout();
+    return;
+  }
   el.innerHTML = S ? boardHtml() : setupHtml();
   applySimLayout();
   var rollKey = S && S.firstRoll
@@ -7598,6 +7937,11 @@ function handleSimClick(ev) {
       if (srcs.some(function (x) { return x.uid === payUid; })) {
         handleAction("pay-toggle", { dataset: { uid: payUid } }); return;
       }
+      var payLeg = S.players[0].legends.filter(function (l) { return l.uid === payUid; })[0];
+      S.pending.payHint = payLeg && payLeg.faceUp && !payLeg.spent
+        ? CARDS[payLeg.n].name + " scoperta senza Sell non può pagare."
+        : "Quella risorsa è spent o non eleggibile.";
+      renderSim(); return;
     }
   }
   /* Manipolazione diretta con carta selezionata: tocca la destinazione */
@@ -7648,7 +7992,7 @@ function handleSimClick(ev) {
           if (S && !S.pending && !S.over && S.players[S.turn].isBot) scheduleBot();
           return;
         }
-        VIS.current = mine[i];
+        setVisCurrent(mine[i], 1500);
         renderSim();
         animateEvent(mine[i], i === 0 ? beforeClick : null);
         setTimeout(function () { showMine(i + 1); }, 460);
@@ -7758,6 +8102,13 @@ function handleAction(act, el) {
   if (!S) return;
   if (act === "trash") { uiDrawer = "trash" + el.dataset.v; renderSim(); return; }
   if (act === "trash-close") { uiDrawer = null; renderSim(); return; }
+  if (act === "choice-zoom") {
+    var root = document.getElementById("simRoot");
+    var oldZoom = document.getElementById("simZoom"); if (oldZoom) oldZoom.remove();
+    var code = el.dataset.code || (S.cards[el.dataset.uid] && S.cards[el.dataset.uid].n);
+    if (root && code) root.insertAdjacentHTML("beforeend", zoomCardByCodeHtml(code));
+    return;
+  }
   if (act.indexOf("punk-") === 0) {
     var pw = S.punkWaiting || {};
     if (act === "punk-gig") punkStep({ step: "choose_gig_die", sides: +el.dataset.v });
@@ -8189,12 +8540,22 @@ function selectionPanelHtml() {
   if (S.pending || !uiSel || !S.cards[uiSel]) return "";
   var c = CARDS[S.cards[uiSel].n];
   var actions = (S.menuUid === uiSel && S.menuActions) ? S.menuActions : [];
+  var selImg = cardImgUrl(c);
   return '<aside class="sim-selectionpanel" aria-label="Carta selezionata">' +
+    (selImg ? '<img class="sim-selection-img" src="' + selImg + '" alt="' + escHtml(c.name) + '">' : "") +
     "<h4>" + escHtml(c.name) + "</h4>" +
     (c.effect ? "<p>" + escHtml(c.effect) + "</p>" : "") +
+    (actions.some(function (a) { return a.host || a.target; })
+      ? '<p><b>Scegli la carta bersaglio:</b></p>' + choiceGridHtml(actions.map(function (a, i) {
+          return (a.host || a.target)
+            ? choiceCardHtml(a.host || a.target, "card-action", { i: i, sub: a.label }) : "";
+        }).filter(Boolean))
+      : "") +
     '<div class="sim-actions">' + actions.map(function (a, i) {
-      return '<button class="btn primary" data-sim-act="card-action" data-i="' + i + '">' + escHtml(a.label) + "</button>";
+      return (a.host || a.target) ? "" :
+        '<button class="btn primary" data-sim-act="card-action" data-i="' + i + '">' + escHtml(a.label) + "</button>";
     }).join("") +
+    '<button class="btn" data-sim-act="choice-zoom" data-uid="' + uiSel + '" data-code="' + c.n + '">⌕ Ingrandisci</button>' +
     '<button class="btn" data-sim-act="close-menu">Chiudi</button></div></aside>';
 }
 function coachPanelHtml() {
