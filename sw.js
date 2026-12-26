@@ -1,4 +1,4 @@
-const CACHE = "cyberpunk-tcg-v70";
+const CACHE = "cyberpunk-tcg-v71";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./meta.json", "./prices.json", "./sim-engine.js", "./sim.js", "./training.js", "./sim-images-1.js", "./sim-images-2.js", "./sim-images-3.js"];
 
 self.addEventListener("install", (event) => {

@@ -6038,6 +6038,36 @@ var SIM_CSS = [
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-gig.die{width:29px;height:29px}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-oppmeta{flex-basis:30px;height:30px;max-height:30px}",
 "#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-oppmeta .sim-trashpile{height:30px;max-height:30px;min-height:30px}",
+
+/* ===== v71 iPhone: pagamento non coperto, spazio ai lati della mano ===== */
+"#view-sim .sim-decisionbar.sim-decisionbar-pay{position:static!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:auto!important;max-height:none!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;pointer-events:none!important}",
+"#view-sim .sim-decisionbar.sim-decisionbar-pay .sim-paybar{pointer-events:auto!important}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-board{grid-template-columns:200px minmax(0,1fr) 200px;grid-template-rows:72px 80px 80px minmax(0,1fr);grid-template-areas:'opphand opplegends oppfixer' 'oppfield oppfield oppfield' 'youlegends youfield youfield' 'turn youhand eddies'}",
+"#view-sim.sim-phone.sim-landscape.sim-paying .sim-stage.mockup .sim-board{grid-template-rows:62px 70px 70px minmax(0,1fr)}",
+"#view-sim.sim-phone.sim-landscape .z-log{grid-area:oppfield;pointer-events:none;background:transparent;border:0;padding:0;overflow:visible;z-index:5}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar{pointer-events:auto}",
+"#view-sim.sim-phone.sim-landscape .z-log .sim-decisionbar.sim-decisionbar-pay{pointer-events:none!important}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{grid-template-rows:24px 10px 34px;gap:1px 5px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gigrow{min-height:34px;height:34px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-gig.die{width:31px;height:31px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies{gap:5px;padding:4px 5px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddies{justify-content:center;padding:2px}",
+"#view-sim.sim-phone.sim-landscape .z-eddies .sim-eddieback{width:42px;height:60px;min-width:42px}",
+"#view-sim.sim-phone.sim-landscape .sim-deckmeta{flex:0 0 52px}",
+"#view-sim.sim-phone.sim-landscape .z-youhand{padding:2px 4px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card{height:100%;max-height:104px;margin-left:-14px}",
+"#view-sim.sim-phone.sim-landscape .sim-fan .sim-card:first-child{margin-left:0}",
+"#view-sim.sim-phone.sim-landscape .sim-selldrop{right:6px;bottom:6px;width:200px;height:96px}",
+"#view-sim.sim-phone.sim-landscape .sim-fieldrow .sim-card{height:76px}",
+"#view-sim.sim-phone.sim-landscape .z-youlegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-youlegends .sim-card.facedown{height:76px}",
+"#view-sim.sim-phone.sim-landscape .z-opplegends .sim-legends .sim-card,#view-sim.sim-phone.sim-landscape .z-opplegends .sim-card.facedown{height:64px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gigrow{min-height:32px;height:32px}",
+"#view-sim.sim-phone.sim-landscape .z-oppfixer .sim-gig.die{width:30px;height:30px}",
+"#view-sim.sim-phone.sim-landscape .sim-oppmeta{flex-basis:30px;height:30px;max-height:30px}",
+"#view-sim.sim-phone.sim-landscape .sim-stage.mockup .sim-oppmeta .sim-trashpile{height:30px;max-height:30px;min-height:30px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .sim-turnbox{grid-template-rows:30px 12px 36px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .btn.primary{min-height:28px;height:28px;padding:1px 8px;font-size:10px}",
+"#view-sim.sim-phone.sim-landscape .z-turn .phase{line-height:12px}",
 ].join("\n");
 function escHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
@@ -6736,7 +6766,8 @@ function punkPendingHtml(pend) {
 function decisionBarHtml() {
   var pend = S.pending;
   if (!pend || INITIAL_PENDING[pend.type] || pend.type === "punkBot") return "";
-  return '<div class="sim-decisionbar" role="dialog" aria-label="Decisione in linea, campo visibile">' +
+  return '<div class="sim-decisionbar' + (pend.type === "payment" ? " sim-decisionbar-pay" : "") +
+    '" role="dialog" aria-label="Decisione in linea, campo visibile">' +
     pendingInner() + "</div>";
 }
 function reactionHtml() {
@@ -7751,9 +7782,26 @@ function simRotateGateHtml() {
     '<h3>Ruota l\u2019iPhone in orizzontale</h3>' +
     '<p>Il simulatore su telefono si gioca solo in orizzontale: ' +
     (S ? "la partita è in pausa e riprende da dove eri." :
-         "setup e partita compaiono appena ruoti.") + '</p></div>';
+     simPendingStart ? "la partita parte appena ruoti, con i mazzi già scelti." :
+         "ruota per iniziare.") + '</p></div>';
 }
 var simGateWasPortrait = false;
+var simPendingStart = null; /* start/resume premuto in portrait: parte ruotando */
+function executeSimPendingStart() {
+  var ps = simPendingStart; simPendingStart = null;
+  if (!ps) return false;
+  if (ps.resume) {
+    S = loadSim();
+    if (S && S.punkBoard) { punkSync(); renderSim();
+      if (S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot(); }
+    else { renderSim(); afterPending(); }
+    return true;
+  }
+  newGame(ps.you, ps.bot, ps.firstVal === "random" ? {} : { first: +ps.firstVal });
+  if (ps.classic && S) S.players[1].botClassic = true;
+  renderSim();
+  return true;
+}
 function updateSimViewport() {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   var vv = window.visualViewport;
@@ -7770,6 +7818,10 @@ function updateSimViewport() {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       if (VIS.timer) { clearTimeout(VIS.timer); VIS.timer = null; }
       clearVisCurrent();
+    } else if (simPendingStart && !S) {
+      VIS.portraitPaused = false;
+      executeSimPendingStart();
+      return;
     } else if (VIS.portraitPaused) {
       VIS.portraitPaused = false;
       renderSim();
@@ -7794,7 +7846,7 @@ function renderSim() {
   }
   if (S && typeof window !== "undefined" && window.scrollY) window.scrollTo(0, 0);
   if (typeof window !== "undefined" && window.__ggrTraining && !S) return;
-  if (simPhonePortrait()) {
+  if (simPhonePortrait() && (S || simPendingStart)) {
     el.innerHTML = simRotateGateHtml();
     applySimLayout();
     return;
@@ -8114,8 +8166,14 @@ function handleAction(act, el) {
       return;
     }
     var firstVal = document.getElementById("simFirst").value;
-    newGame(you, bot, firstVal === "random" ? {} : { first: +firstVal });
     var lvl = document.getElementById("simBotLevel");
+    if (simPhonePortrait()) {
+      simPendingStart = { you: you, bot: bot, firstVal: firstVal,
+                          classic: !!(lvl && lvl.value === "classic") };
+      renderSim();
+      return;
+    }
+    newGame(you, bot, firstVal === "random" ? {} : { first: +firstVal });
     if (lvl && lvl.value === "classic") S.players[1].botClassic = true;
     renderSim();
     return;
@@ -8125,8 +8183,8 @@ function handleAction(act, el) {
     renderSim(); return;
   }
   if (act === "ggr-training") { if (typeof openGgrTraining === "function") openGgrTraining(); return; }
-  if (act === "resume") { S = loadSim(); if (S && S.punkBoard) { punkSync(); renderSim(); if (S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot(); } else { renderSim(); afterPending(); } return; }
-  if (act === "new") { S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
+  if (act === "resume") { if (simPhonePortrait()) { simPendingStart = { resume: true }; renderSim(); return; } S = loadSim(); if (S && S.punkBoard) { punkSync(); renderSim(); if (S.punkWaiting && S.punkWaiting.owner === "p2") scheduleBot(); } else { renderSim(); afterPending(); } return; }
+  if (act === "new") { simPendingStart = null; S = null; uiSel = null; uiDrawer = null; renderSim(); return; }
   if (act === "prepare") { prepareOffline(); return; }
   if (act === "vis-pause") { botPlaybackPause(); return; }
   if (act === "vis-step") { botPlaybackStep(); return; }
