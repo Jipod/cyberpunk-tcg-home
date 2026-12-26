@@ -12,6 +12,8 @@ var META_ARCH = [];    // archetipi da meta.json
 var S = null;          // stato partita (serializzabile)
 var uiSel = null;      // selezione UI corrente
 var uiDrawer = null;   // drawer partita: 'log' | 'tools' | null
+var SIM_DECK_CHOICE = { you: null, bot: null }; // valori arch:i:vi / saved:id
+var SIM_DECK_OPEN = { you: {}, bot: {} };       // gruppi accordion aperti nel setup
 var botTimer = null;
 /* Riproduzione visiva passo-passo delle mosse del bot.
    Ogni azione del bot emette un evento (banner + carta evidenziata);
@@ -4918,6 +4920,7 @@ function archetypeDeck(arch, variantIdx) {
   var isGGRArch = archCodes.indexOf("MS01-073") >= 0 &&
                   archCodes.indexOf("MS01-074") >= 0 &&
                   archCodes.indexOf("MS01-005A") >= 0;
+  if (variantIdx == null && arch.variants && arch.variants.length && !isGGRArch) variantIdx = 0;
   if (variantIdx == null && isGGRArch && arch.variants) {
     /* Default GGR: lista reale Top 16 Chicago #7 Cer0 (database ufficiale
        Tournament Decks su cyberpunktcg.com, recap WeirdCo 15/12/2026). La variante guida Chippin Cards resta
@@ -4981,13 +4984,37 @@ function archetypeDeck(arch, variantIdx) {
   };
 }
 function savedDeckSpec(deck) {
-  var legends = [], main = [];
+  if (!deck) return null;
+  var legends = [], main = [], side = [];
   (deck.cards || []).forEach(function (e) {
     if (!CARDS[e.cardNumber]) return;
     if (e.zone === "legend") legends.push(e.cardNumber);
     else if (e.zone === "main") main.push({ n: e.cardNumber, qty: e.quantity });
+    else if (e.zone === "side") side.push({ n: e.cardNumber, qty: e.quantity });
   });
-  return { name: deck.name, legends: legends, main: main, reconstructed: false };
+  return { name: deck.name, legends: legends, main: main, side: side, reconstructed: false };
+}
+function deckEntryTotal(entries) {
+  return (entries || []).reduce(function (t, e) { return t + (+e.qty || +e.quantity || 0); }, 0);
+}
+function savedDeckCounts(deck) {
+  var counts = { legend: 0, main: 0, side: 0 }, copies = {}, unknown = 0, badQty = false;
+  ((deck && deck.cards) || []).forEach(function (e) {
+    var q = +e.quantity || 0;
+    if (counts[e.zone] == null) return;
+    counts[e.zone] += q;
+    if (!CARDS[e.cardNumber]) unknown++;
+    if (q <= 0) badQty = true;
+    if (e.zone !== "legend") copies[e.cardNumber] = (copies[e.cardNumber] || 0) + q;
+  });
+  var overCopies = Object.keys(copies).some(function (n) { return copies[n] > 3; });
+  var legendCodes = ((deck && deck.cards) || []).filter(function (e) { return e.zone === "legend"; })
+    .map(function (e) { return e.cardNumber; });
+  var legendsOk = legendCodes.length === 3 && new Set(legendCodes).size === 3 &&
+    legendCodes.every(function (n) { return CARDS[n] && CARDS[n].type === "Legend"; });
+  counts.valid = legendsOk && counts.main === 40 && counts.side === 7 && !unknown && !badQty && !overCopies;
+  counts.legendsOk = legendsOk;
+  return counts;
 }
 function parseDecklist(text) {
   var legends = [], main = [], zone = "main";
@@ -5708,6 +5735,35 @@ var SIM_CSS = [
 "#view-sim.sim-phone .sim-trash-empty{font-size:9px}",
 "#view-sim.sim-phone .sim-trash-meta{font-size:8px;padding:2px 4px}",
 "#view-sim .sim-setup .sim-field{min-width:0}",
+"#view-sim .sim-deck-field{min-width:0}",
+"#view-sim .sim-deck-current{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border:1px solid rgba(252,238,10,.55);border-radius:12px;padding:10px 12px;background:rgba(252,238,10,.07);line-height:1.3}",
+"#view-sim .sim-deck-chosen{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--cp-yellow)}",
+"#view-sim .sim-deck-code{font-weight:950;letter-spacing:.05em;white-space:nowrap}",
+"#view-sim .sim-deck-legend{font-weight:850}",
+"#view-sim .sim-deck-current-name{flex:1 1 100%;color:#e8f7ff;font-weight:750}",
+"#view-sim .sim-deck-note{margin:8px 2px;color:#9fc6d8;font-size:.9rem;line-height:1.35}",
+"#view-sim .sim-deck-groups{display:flex;flex-direction:column;gap:7px;margin-top:8px}",
+"#view-sim .sim-deck-group{border:1px solid rgba(55,200,232,.32);border-radius:12px;background:rgba(3,16,28,.58);overflow:hidden}",
+"#view-sim .sim-deck-group.has-selected{border-color:rgba(252,238,10,.65)}",
+"#view-sim .sim-deck-group summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:9px 12px;cursor:pointer;list-style:none;line-height:1.25}",
+"#view-sim .sim-deck-group summary::-webkit-details-marker{display:none}",
+"#view-sim .sim-deck-group summary::after{content:'▸';margin-left:auto;color:var(--cp-cyan);font-weight:900}",
+"#view-sim .sim-deck-group[open] summary::after{content:'▾'}",
+"#view-sim .sim-deck-group-title{min-width:0;overflow-wrap:anywhere}",
+"#view-sim .sim-deck-count{color:#9fc6d8;font-weight:800;white-space:nowrap}",
+"#view-sim .sim-deck-options{display:flex;flex-direction:column;gap:7px;padding:0 8px 8px}",
+"#view-sim .sim-deck-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:9px 11px;border:1px solid rgba(55,200,232,.3);border-radius:10px;background:rgba(10,36,56,.72);color:#e8f7ff;text-align:left;font:inherit;cursor:pointer}",
+"#view-sim .sim-deck-option.selected{border-color:var(--cp-yellow);background:rgba(252,238,10,.14);box-shadow:inset 0 0 0 1px rgba(252,238,10,.45)}",
+"#view-sim .sim-deck-option:disabled{opacity:.48;cursor:not-allowed}",
+"#view-sim .sim-deck-option-main{display:flex;align-items:center;gap:8px;min-width:0}",
+"#view-sim .sim-deck-option-name{font-weight:750;line-height:1.25;overflow-wrap:anywhere}",
+"#view-sim .sim-deck-badge{flex:0 0 auto;border-radius:999px;padding:3px 7px;font-size:.68rem;font-weight:950;letter-spacing:.04em;text-transform:uppercase;background:rgba(55,200,232,.18);color:#9beaff}",
+"#view-sim .sim-deck-badge.saved{background:rgba(141,255,46,.18);color:#c8ff9a}",
+"#view-sim .sim-deck-option-detail{flex:0 0 auto;color:#9fc6d8;font-size:.82rem;font-weight:800;text-align:right}",
+"#view-sim.sim-phone .sim-deck-group summary{min-height:52px;padding:10px}",
+"#view-sim.sim-phone .sim-deck-option{min-height:56px;padding:10px}",
+"#view-sim.sim-phone .sim-deck-option-detail{max-width:38%}",
+"#view-sim.sim-tablet .sim-deck-group summary{min-height:52px;font-size:1.02rem}",
 "#view-sim .sim-deck-preview{grid-column:1/-1;margin-top:10px;border:1px solid rgba(55,200,232,.35);border-radius:12px;padding:8px 12px;background:rgba(6,20,30,.55)}",
 "#view-sim .sim-deck-preview summary{cursor:pointer;font-weight:800;line-height:1.35;padding:6px 0}",
 "#view-sim .sim-deck-preview h4{margin:12px 0 3px;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:#9beaff}",
@@ -6418,46 +6474,156 @@ function manualToolsHtml() {
     "</div>";
 }
 
-function deckOptionsHtml(selected) {
-  var html = "";
-  var saved = (typeof DB !== "undefined" && DB.decks) || [];
-  if (saved.length) {
-    html += '<optgroup label="I tuoi mazzi salvati">' + saved.map(function (d, i) {
-      return '<option value="saved:' + i + '">' + escHtml(d.name) + "</option>";
-    }).join("") + "</optgroup>";
+function simLegendInfo(n, fallback) {
+  var c = CARDS[n] || fallback || {};
+  return { n: n, name: c.name || n, color: c.color || (fallback && fallback.color) || "" };
+}
+function simLegendShort(info) { return String(info.name || info.n).split(":")[0].trim(); }
+function simColorCode(legends) {
+  var trio = (legends || []).map(function (l) { return l.n; }).slice().sort().join("|");
+  var known = {
+    "MS01-001|MS01-039|SD01-001": "RYY",  // Adam / River / Viktor
+    "MS01-001|MS01-038|MS01-039": "RYY",  // Adam / Muamar / River
+    "MS01-001|MS01-005A|MS01-074": "GRR", // Adam / Padre / V
+    "MS01-001|MS01-005A|SD02-013": "RRG"  // Adam / Saburo / V
+  };
+  if (known[trio]) return known[trio];
+  var counts = {}, order = [];
+  (legends || []).forEach(function (l) {
+    var c = String(l.color || "?")[0].toUpperCase();
+    if (!counts[c]) order.push(c);
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  return order.sort(function (a, b) { return counts[b] - counts[a] || order.indexOf(a) - order.indexOf(b); })
+    .map(function (c) { return c.repeat(counts[c]); }).join("");
+}
+function simColoredCode(code) {
+  return '<span class="sim-deck-code" aria-hidden="true">' + String(code).split("").map(function (c) {
+    return '<span class="c-' + c.toLowerCase() + '">' + escHtml(c) + "</span>";
+  }).join("") + "</span>";
+}
+function simColoredLegends(legends) {
+  return (legends || []).map(function (l) {
+    return '<span class="sim-deck-legend c-' + String(l.color || "?")[0].toLowerCase() + '">' +
+      escHtml(simLegendShort(l)) + "</span>";
+  }).join(" · ");
+}
+function simDeckGroups() {
+  var groups = [], byKey = {};
+  function groupFor(legends, metaIndex) {
+    var key = legends.map(function (l) { return l.n; }).slice().sort().join("|");
+    if (!byKey[key]) {
+      byKey[key] = { key: key, legends: legends, code: simColorCode(legends), options: [],
+                     metaIndex: metaIndex == null ? null : metaIndex };
+      groups.push(byKey[key]);
+    }
+    return byKey[key];
   }
-  html += '<optgroup label="Preset meta">' +
-    META_ARCH.map(function (arch, i) {
-      var spec = archetypeDeck(arch);
-      return '<option value="arch:' + i + '">' + escHtml(spec.name) + " · " +
-        arch.share.toString().replace(".", ",") + "% meta · WR " +
-        arch.winRate.toString().replace(".", ",") + "% · " + arch.lists + " liste</option>";
-    }).join("") + "</optgroup>";
-  META_ARCH.forEach(function (arch, i) {
-    var codes = arch.legends.map(function (l) { return l.n; });
-    if (codes.indexOf("MS01-073") < 0 || !arch.variants) return;
-    html += '<optgroup label="Varianti GGR">' +
-      arch.variants.map(function (v, vi) {
-        return '<option value="arch:' + i + ":" + vi + '">' + escHtml(v.title) + "</option>";
-      }).join("") + "</optgroup>";
+  (META_ARCH || []).forEach(function (arch, ai) {
+    var legends = (arch.legends || []).map(function (l) { return simLegendInfo(l.n, l); });
+    var g = groupFor(legends, ai);
+    (arch.variants || []).forEach(function (v, vi) {
+      var main = deckEntryTotal(v.main), side = deckEntryTotal(v.side);
+      g.options.push({ value: "arch:" + ai + ":" + vi, kind: "meta",
+        label: v.title || v.label || ("Variante Meta " + (vi + 1)),
+        badge: v.kind === "conglomerate" ? "Conglomerato" : "Meta",
+        valid: legends.length === 3 && main === 40 && side === 7,
+        detail: main + "+7" });
+    });
   });
-  META_ARCH.forEach(function (arch, i) {
-    var codes = arch.legends.map(function (l) { return l.n; });
-    var isGRR = codes.indexOf("MS01-001") >= 0 && codes.indexOf("MS01-074") >= 0 &&
-                codes.indexOf("MS01-005A") >= 0;
-    if (!isGRR || !arch.variants) return;
-    html += '<optgroup label="Varianti GRR">' +
-      arch.variants.map(function (v, vi) {
-        return '<option value="arch:' + i + ":" + vi + '">GRR Adam/Padre/V — ' +
-          escHtml(v.title) + "</option>";
-      }).join("") + "</optgroup>";
+  var saved = (typeof DB !== "undefined" && DB.decks) || [];
+  var incomplete = null;
+  saved.forEach(function (deck, di) {
+    var counts = savedDeckCounts(deck);
+    var legendEntries = (deck.cards || []).filter(function (e) { return e.zone === "legend"; });
+    var value = "saved:" + encodeURIComponent(deck.id != null ? String(deck.id) : String(di));
+    var option = { value: value, kind: "saved", label: deck.name || "Deck senza nome",
+      badge: "Mio deck", valid: counts.valid,
+      detail: counts.valid ? "40+7" :
+        "Incompleto · Legend " + counts.legend + "/3 · Main " + counts.main + "/40 · Side " + counts.side + "/7" };
+    if (!counts.legendsOk) {
+      if (!incomplete) {
+        incomplete = { key: "__incomplete", legends: [], code: "—", options: [], incomplete: true };
+        groups.push(incomplete);
+      }
+      incomplete.options.push(option);
+      return;
+    }
+    var legends = legendEntries.map(function (e) { return simLegendInfo(e.cardNumber); });
+    groupFor(legends, null).options.push(option);
   });
-  return html;
+  // Gruppo incompleti sempre in fondo.
+  groups.sort(function (a, b) { return (a.incomplete ? 1 : 0) - (b.incomplete ? 1 : 0); });
+  return groups;
+}
+function simFindDeckOption(value) {
+  var groups = simDeckGroups();
+  for (var i = 0; i < groups.length; i++) {
+    for (var j = 0; j < groups[i].options.length; j++) {
+      if (groups[i].options[j].value === value) return { group: groups[i], option: groups[i].options[j] };
+    }
+  }
+  return null;
+}
+function ensureSimDeckChoice(side) {
+  var found = SIM_DECK_CHOICE[side] ? simFindDeckOption(SIM_DECK_CHOICE[side]) : null;
+  if (found && found.option.valid) return SIM_DECK_CHOICE[side];
+  var groups = simDeckGroups(), firstSaved = null, firstMeta = null;
+  groups.forEach(function (g) { g.options.forEach(function (o) {
+    if (!o.valid) return;
+    if (o.kind === "saved" && !firstSaved) firstSaved = o.value;
+    if (o.kind === "meta" && !firstMeta) firstMeta = o.value;
+  }); });
+  SIM_DECK_CHOICE[side] = firstSaved || firstMeta || null;
+  return SIM_DECK_CHOICE[side];
+}
+function simDeckPickerHtml(side, label) {
+  var value = ensureSimDeckChoice(side);
+  var found = value ? simFindDeckOption(value) : null;
+  var groups = simDeckGroups();
+  var current = found
+    ? simColoredCode(found.group.code) + " — " + simColoredLegends(found.group.legends) +
+      '<span class="sim-deck-current-name">' + escHtml(found.option.label) + "</span>"
+    : '<span class="sim-deck-current-name">Nessun mazzo valido disponibile</span>';
+  var html = '<div class="sim-field sim-deck-field"><label>' + escHtml(label) + "</label>" +
+    '<input type="hidden" id="' + (side === "you" ? "simYouDeck" : "simBotDeck") +
+      '" value="' + escHtml(value || "") + '">' +
+    '<div class="sim-deck-current" data-current-for="' + side + '"><span class="sim-deck-chosen">Scelto</span>' +
+      " " + current + "</div>";
+  if (!(META_ARCH || []).length) {
+    html += '<p class="sim-deck-note">Liste Meta in caricamento o non disponibili offline: intanto puoi scegliere i tuoi deck validi.</p>';
+  }
+  html += '<div class="sim-deck-groups" data-deck-picker="' + side + '">';
+  if (!groups.length) html += '<p class="sim-deck-note">Nessun mazzo disponibile.</p>';
+  groups.forEach(function (g) {
+    var open = !!(SIM_DECK_OPEN[side] && SIM_DECK_OPEN[side][g.key]);
+    var title = g.incomplete ? '<span class="sim-deck-code">Deck incompleti</span>'
+      : simColoredCode(g.code) + " — " + simColoredLegends(g.legends);
+    html += '<details class="sim-deck-group' + (found && found.group.key === g.key ? " has-selected" : "") +
+      '" data-deck-group="' + escHtml(g.key) + '" data-picker-side="' + side + '"' + (open ? " open" : "") + ">" +
+      '<summary><span class="sim-deck-group-title">' + title + '</span>' +
+      ' <span class="sim-deck-count">(' + g.options.length + ')</span></summary>' +
+      '<div class="sim-deck-options">' + g.options.map(function (o) {
+        var selected = o.value === value;
+        return '<button type="button" class="sim-deck-option' + (selected ? " selected" : "") +
+          '" data-sim-act="deck-choice" data-side="' + side + '" data-value="' + escHtml(o.value) +
+          '" aria-pressed="' + selected + '"' + (o.valid ? "" : " disabled") + ">" +
+          '<span class="sim-deck-option-main"><span class="sim-deck-badge ' + o.kind + '">' +
+          escHtml(o.badge) + '</span><span class="sim-deck-option-name">' + escHtml(o.label) + "</span></span>" +
+          '<span class="sim-deck-option-detail">' + (selected ? "✓ " : "") + escHtml(o.detail) + "</span></button>";
+      }).join("") + "</div></details>";
+  });
+  return html + "</div></div>";
 }
 function resolveDeckChoice(value) {
   if (!value) return null;
   var parts = value.split(":");
-  if (parts[0] === "saved") return savedDeckSpec(DB.decks[+parts[1]]);
+  if (parts[0] === "saved") {
+    var saved = (typeof DB !== "undefined" && DB.decks) || [];
+    var key = decodeURIComponent(parts.slice(1).join(":"));
+    var deck = saved.filter(function (d) { return String(d.id) === key; })[0] || saved[+key];
+    return savedDeckSpec(deck);
+  }
   if (parts[0] === "arch") return META_ARCH[+parts[1]] ? archetypeDeck(META_ARCH[+parts[1]], parts[2] != null ? +parts[2] : null) : null;
   return null;
 }
@@ -6512,18 +6678,14 @@ function simDeckPreviewHtml(spec, label) {
   return html + "</details>";
 }
 function simDeckPreviewsHtml() {
-  var youEl = typeof document !== "undefined" && document.getElementById("simYouDeck");
-  var botEl = typeof document !== "undefined" && document.getElementById("simBotDeck");
-  var saved = (typeof DB !== "undefined" && DB.decks) || [];
-  var fallback = saved.length ? "saved:0" : "arch:0";
-  return simDeckPreviewHtml(resolveDeckChoice(youEl ? youEl.value : fallback), "Il tuo mazzo") +
-    simDeckPreviewHtml(resolveDeckChoice(botEl ? botEl.value : fallback), "Mazzo del bot");
+  return simDeckPreviewHtml(resolveDeckChoice(ensureSimDeckChoice("you")), "Il tuo mazzo") +
+    simDeckPreviewHtml(resolveDeckChoice(ensureSimDeckChoice("bot")), "Mazzo del bot");
 }
 function setupHtml() {
   var saved = loadSim();
   return '<div class="panel sim-setup"><h3>Simulatore</h3>' +
-    '<div class="sim-field"><label>Il tuo mazzo</label><select id="simYouDeck">' + deckOptionsHtml() + "</select></div>" +
-    '<div class="sim-field"><label>Mazzo del bot</label><select id="simBotDeck">' + deckOptionsHtml() + "</select></div>" +
+    simDeckPickerHtml("you", "Il tuo mazzo") +
+    simDeckPickerHtml("bot", "Mazzo del bot") +
     '<div class="sim-field"><label>Livello bot</label><select id="simBotLevel">' +
     '<option value="pro" selected>Pro</option>' +
     '<option value="classic">Classico</option></select></div>' +
@@ -7542,16 +7704,36 @@ function handleSimClick(ev) {
 }
 function handleAction(act, el) {
   var err = null;
+  if (act === "deck-choice") {
+    var side = el.dataset.side === "bot" ? "bot" : "you";
+    var foundChoice = simFindDeckOption(el.dataset.value);
+    if (foundChoice && foundChoice.option.valid) {
+      SIM_DECK_CHOICE[side] = el.dataset.value;
+      SIM_DECK_OPEN[side][foundChoice.group.key] = true;
+      renderSim();
+    }
+    return;
+  }
   if (act === "start") {
-    var you = document.getElementById("simImportUse").checked
+    var importUsed = document.getElementById("simImportUse").checked;
+    var you = importUsed
       ? parseDecklist(document.getElementById("simImport").value)
-      : resolveDeckChoice(document.getElementById("simYouDeck").value);
-    var bot = resolveDeckChoice(document.getElementById("simBotDeck").value);
-    if (!you || you.legends.length !== 3 || you.main.reduce(function (s, e) { return s + e.qty; }, 0) < 30) {
-      alert("Mazzo non valido: servono 3 Legends e almeno 30 carte main (40-50 per le partite ufficiali).");
+      : resolveDeckChoice(ensureSimDeckChoice("you"));
+    var bot = resolveDeckChoice(ensureSimDeckChoice("bot"));
+    function validSpec(spec, exactSide) {
+      return spec && spec.legends.length === 3 && deckEntryTotal(spec.main) === 40 &&
+        (!exactSide || deckEntryTotal(spec.side) === 7);
+    }
+    if (!validSpec(you, !importUsed)) {
+      alert(importUsed
+        ? "Decklist incollata non valida: servono 3 Legends e 40 carte main."
+        : "Il tuo mazzo non è valido: servono 3 Legends, 40 carte main e 7 sideboard.");
       return;
     }
-    if (!bot) { alert("Scegli il mazzo del bot."); return; }
+    if (!validSpec(bot, true)) {
+      alert("Mazzo del bot non valido: servono 3 Legends, 40 carte main e 7 sideboard.");
+      return;
+    }
     var firstVal = document.getElementById("simFirst").value;
     newGame(you, bot, firstVal === "random" ? {} : { first: +firstVal });
     var lvl = document.getElementById("simBotLevel");
@@ -8145,13 +8327,22 @@ function initSim() {
   var catalog = (typeof activeCatalog === "function") ? activeCatalog() : BAKED_CATALOG;
   catalog.cards.forEach(function (c) { CARDS[c.n] = c; });
   var root = document.getElementById("simRoot");
+  window.setSimDeckChoice = function (side, value) {
+    side = side === "bot" ? "bot" : "you";
+    var found = simFindDeckOption(value);
+    if (!found || !found.option.valid) return false;
+    SIM_DECK_CHOICE[side] = value;
+    SIM_DECK_OPEN[side][found.group.key] = true;
+    if (!S) renderSim();
+    return true;
+  };
   if (root) { root.addEventListener("click", handleSimClick); initDrag(root);
-    root.addEventListener("change", function (ev) {
-      if (ev.target.id === "simYouDeck" || ev.target.id === "simBotDeck") {
-        var box = document.getElementById("simDeckPreviews");
-        if (box) box.innerHTML = simDeckPreviewsHtml();
-      }
-    });
+    root.addEventListener("toggle", function (ev) {
+      var g = ev.target.closest && ev.target.closest("[data-deck-group]");
+      if (!g) return;
+      var side = g.dataset.pickerSide === "bot" ? "bot" : "you";
+      SIM_DECK_OPEN[side][g.dataset.deckGroup] = !!g.open;
+    }, true);
   }
   updateSimViewport();
   window.addEventListener("resize", updateSimViewport);
@@ -8218,7 +8409,7 @@ if (typeof module !== "undefined" && module.exports) {
     applyFirstPlayer: applyFirstPlayer, botChooseFirst: botChooseFirst,
     trashHtml: trashHtml, firstRollHtml: firstRollHtml,
     setDrawer: function (d) { uiDrawer = d; },
-    archetypeDeck: archetypeDeck, parseDecklist: parseDecklist,
+    archetypeDeck: archetypeDeck, parseDecklist: parseDecklist, simDeckGroups: simDeckGroups, savedDeckSpec: savedDeckSpec, savedDeckCounts: savedDeckCounts, resolveDeckChoice: resolveDeckChoice,
     getState: function () { return S; },
     setState: function (s) { S = s; },
     parseEffectText: parseEffectText, programText: programText,

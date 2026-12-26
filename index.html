@@ -3374,17 +3374,7 @@ document.addEventListener("click", function (ev) {
     var simVal = "arch:" + el.dataset.idx + (el.dataset.variant != null ? ":" + el.dataset.variant : "");
     closeSheet(); showView("sim");
     setTimeout(function () {
-      var sel = document.getElementById("simBotDeck");
-      if (!sel) return;
-      if (!sel.querySelector('option[value="' + simVal + '"]')) {
-        var archS = META.archetypes[+el.dataset.idx];
-        var varS = archS && archS.variants && archS.variants[+el.dataset.variant];
-        var opt = document.createElement("option");
-        opt.value = simVal;
-        opt.textContent = metaColors(archS) + " — " + (varS ? varS.title : "preset meta");
-        sel.appendChild(opt);
-      }
-      sel.value = simVal;
+      if (typeof window.setSimDeckChoice === "function") window.setSimDeckChoice("bot", simVal);
       toast("Lista impostata come mazzo del bot nel simulatore.");
     }, 60);
   }
@@ -3621,27 +3611,10 @@ function init() {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
 
   if ("serviceWorker" in navigator) {
-    var updateToastShown = false;
-    var notifyUpdateReady = function () {
-      if (updateToastShown || !navigator.serviceWorker.controller) return;
-      updateToastShown = true;
-      toast("Aggiornamento pronto: sarà attivo alla prossima apertura.");
-    };
-    /* Mai ricaricare durante l'uso: index/meta sono network-first e la nuova
-       versione del service worker resta in attesa fino alla prossima apertura. */
-    /* Nessun listener che ricarichi su controllerchange: il toast parte solo
-       quando un aggiornamento risulta in attesa durante questa sessione. */
+    /* Aggiornamenti silenziosi: mai ricaricare o mostrare avvisi durante
+       l'uso. La nuova versione resta in attesa fino alla prossima apertura. */
     navigator.serviceWorker.register("sw.js").then(function (reg) {
-      if (!reg) return;
-      if (reg.waiting) notifyUpdateReady();
-      reg.addEventListener("updatefound", function () {
-        var installing = reg.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", function () {
-          if (installing.state === "installed") notifyUpdateReady();
-        });
-      });
-      if (reg.update) reg.update().catch(function () {});
+      if (reg && reg.update) reg.update().catch(function () {});
     }).catch(function () {});
   }
   fillFilterOptions();
