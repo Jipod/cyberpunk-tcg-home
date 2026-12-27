@@ -1151,14 +1151,18 @@ function punkScore2(b, pid) {
     var sc = z.gigs.reduce(function (s, g) { return s + g.value; }, 0);
     var counts = {}; z.gigs.forEach(function (g) { counts[g.value] = (counts[g.value] || 0) + 1; });
     var pairs = Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).length;
-    var pow = 0, readyPow = 0, blockers = 0;
+    var pow = 0, readyPow = 0, blockers = 0, stealPotential = 0;
     z.field.forEach(function (r) {
       var v = 0; try { v = E.applyStaticPower(b, p, r, {}); } catch (e) {}
       var kw = []; try { kw = E.effectiveKeywords(b, p, r) || []; } catch (e) {}
       var lag = r.entered_play_turn === b.turn_number && kw.indexOf("ADRENALINE") < 0 && !r.from_solo;
       pow += v * (lag ? 0.55 : 1) + (r.equipped_gear || []).length * 3;
-      if (r.state === "ready" && !lag) readyPow += v;
-      if (kw.indexOf("BLOCKER") >= 0 && r.state === "ready") blockers++;
+      if (r.state === "ready" && !lag) {
+        readyPow += v;
+        if (v > 0) stealPotential += 1 + Math.floor(v / 10);
+      }
+      if (kw.indexOf("BLOCKER") >= 0 && r.state === "ready")
+        blockers += 10 + Math.min(Math.max(v, 0), 8) * 2;
       (r.equipped_gear || []).forEach(function (g) {
         var nm = punkNameOf(b, g.iid);
         if (nm.indexOf("Overwatch") >= 0) pow += 14;
@@ -1167,14 +1171,19 @@ function punkScore2(b, pid) {
     var readyRes = punkReadyCount(b, p);
     var handQ = 0;
     z.hand.forEach(function (r) {
+      /* La mano avversaria è informazione nascosta: conta solo quante
+         carte ha, mai quali sono. */
+      if (p !== pid) { handQ += 4; return; }
       var nm = punkNameOf(b, r.iid);
       if (nm.indexOf("Memory Relapse") >= 0) handQ += 9;
       else if (nm.indexOf("Overwatch") >= 0) handQ += 8;
       else handQ += 4;
     });
     var gigVal = [0, 130, 270, 420, 580, 760, 1010, 1400][Math.min(7, z.gigs.length)];
+    var race = z.gigs.length + stealPotential >= 7 ? 95 :
+               z.gigs.length + stealPotential >= 6 ? 38 : 0;
     return gigVal + sc * 10 + pairs * 26 + pow * 7 + readyPow * 3.2 +
-      blockers * 16 + z.field.length * 14 + handQ +
+      blockers + race + z.field.length * 14 + handQ +
       Math.min(readyRes, 3) * 5 + (readyRes >= 1 ? 12 : 0) +
       z.legends.filter(function (l) { return l.face === "face_up"; }).length * 12 +
       z.eddies.length * 3;
@@ -1188,7 +1197,8 @@ function punkScore2(b, pid) {
 }
 function punkProBonus(b, w, pid, c) {
   var z = b[pid].zones, bonus = c.bonus || 0, inp = c.input;
-  var nm = inp.iid ? punkNameOf(b, inp.iid) : "";
+  var nm = inp.iid ? punkNameOf(b, inp.iid) :
+    (inp.attacker_iid ? punkNameOf(b, inp.attacker_iid) : "");
   if (inp.step === "sell_card") {
     if (nm.indexOf("Memory Relapse") >= 0 || nm.indexOf("Overwatch") >= 0) bonus -= 90;
     if (z.eddies.length + 1 === 7) bonus += 34;          /* vendere a 7 */
@@ -1213,17 +1223,71 @@ function punkProBonus(b, w, pid, c) {
   if (inp.step === "end_turn") bonus -= 6;
   return bonus;
 }
-var PUNK_BOT_MODE = "v46"; /* "v45" solo per A/B nei test */
+/* v80: un attacco non vale per la posizione prima della difesa.
+   Risolviamo la finestra difensiva e le scelte collegate: chi difende
+   sceglie la risposta pubblica migliore per sé (passare o bloccare),
+   così attaccare dentro un Blocker che uccide l'attaccante viene
+   valutato per l'esito reale, non per il Gig sperato. Le carte Quick
+   nascoste in mano avversaria non vengono lette: niente chiaroveggenza. */
+function punkResolvedValue(b, w, pid, depth, deadline) {
+  if (!w || b.winner || depth <= 0 || Date.now() > deadline)
+    return punkScore2(b, pid);
+  if (w.step === "main_phase") {
+    if (w.owner !== pid) return punkScore2(b, pid);
+    /* Normalizza il confronto: ogni linea viene valutata all'inizio
+       del turno avversario, dopo il suo Gig, non a metà del proprio. */
+    var endR = punkTry(b, { step: "end_turn" }, null, pid);
+    return endR ? punkResolvedValue(endR.board, endR.waitingFor, pid,
+      depth - 1, deadline) : punkScore2(b, pid);
+  }
+  var owner = w.owner;
+  var cands = punkCandidates(b, w, owner);
+  if (w.step === "defensive_step" && owner !== pid)
+    cands = cands.filter(function (c) {
+      return c.input.step === "pass_defensive" || c.input.step === "blocker";
+    });
+  if (w.step === "effect_choice" && w.choice_needed &&
+      w.choice_needed.kind === "choose_amount" && cands.length > 2)
+    cands = cands.filter(function (c) {
+      return Math.abs(c.input.response.amount) ===
+        Math.max(Math.abs(w.choice_needed.min), Math.abs(w.choice_needed.max));
+    });
+  if (cands.length > 10) cands = cands.slice(0, 10);
+  var best = owner === pid ? -Infinity : Infinity, found = false;
+  cands.forEach(function (c) {
+    var r = punkTry(b, c.input, c.tapped, owner);
+    if (!r) return;
+    found = true;
+    var v = punkResolvedValue(r.board, r.waitingFor, pid, depth - 1, deadline) +
+      (owner === pid ? (c.bonus || 0) * 0.2 : -(c.bonus || 0) * 0.2);
+    if (owner === pid ? v > best : v < best) best = v;
+  });
+  return found ? best : punkScore2(b, pid);
+}
+function punkCandidateValue(b, w, pid, c, r, mode, deadline) {
+  var base = punkScore2(r.board, pid) + punkProBonus(b, w, pid, c);
+  if (mode !== "v80" || !r.waitingFor)
+    return base;
+  var step = c.input.step;
+  if (step === "declare_attack" || step === "end_turn" ||
+      step === "blocker" || step === "pass_defensive")
+    return punkResolvedValue(r.board, r.waitingFor, pid, 8, deadline) +
+      punkProBonus(b, w, pid, c) * 0.35;
+  /* Le altre mosse restano valutate subito per velocità. */
+  return base;
+}
+var PUNK_BOT_MODE = "v80"; /* "v45"/"v46" solo per A/B nei test */
 function punkChooseFor(b, w, pid, mode) {
   var cands = punkCandidates(b, w, pid);
   if (!cands.length) return null;
   if (cands.length === 1) return cands[0];
-  var scored = [];
+  var scored = [], chooseDeadline = Date.now() + 750;
   cands.forEach(function (c) {
     var r = punkTry(b, c.input, c.tapped, pid);
     if (!r) return;
     var base = (mode === "v45" ? punkScore(r.board, pid) + (c.bonus || 0)
-                               : punkScore2(r.board, pid) + punkProBonus(b, w, pid, c));
+                               : punkCandidateValue(b, w, pid, c, r, mode,
+                                   chooseDeadline));
     scored.push({ c: c, r: r, base: base });
   });
   if (!scored.length) return null;
@@ -1231,8 +1295,8 @@ function punkChooseFor(b, w, pid, mode) {
   if (mode === "v45" || w.step !== "main_phase") return scored[0].c;
   /* Beam search sul resto del turno: sequenze sell→play→Call→attack,
      scelte effetto incluse; budget tempo per iPad. */
-  var deadline = Date.now() + 650;
-  var top = scored.slice(0, 9), best = null, bestVal = -Infinity;
+  var deadline = chooseDeadline;
+  var top = scored.slice(0, mode === "v80" ? 6 : 9), best = null, bestVal = -Infinity;
   top.forEach(function (entry) {
     var beam = [{ board: entry.r.board, waiting: entry.r.waitingFor, val: entry.base }];
     for (var depth = 0; depth < 7; depth++) {
@@ -1249,7 +1313,8 @@ function punkChooseFor(b, w, pid, mode) {
           var r2 = punkTry(node.board, c2.input, c2.tapped, pid);
           if (!r2) return;
           local.push({ board: r2.board, waiting: r2.waitingFor,
-            val: punkScore2(r2.board, pid) + punkProBonus(node.board, node.waiting, pid, c2) * 0.6 });
+            val: punkCandidateValue(node.board, node.waiting, pid, c2, r2,
+              mode, deadline) });
         });
         if (!local.length) { next.push(node); continue; }
         expanded = true;
@@ -9414,7 +9479,7 @@ if (typeof module !== "undefined" && module.exports) {
     stealGigs: stealGigs, resolveStealChoice: resolveStealChoice, resolveAltPrevent: resolveAltPrevent,
     altCanPrevent: altCanPrevent, altDiscardOptions: altDiscardOptions,
     botAltPreventDecision: botAltPreventDecision, handleAction: handleAction, gearPower: gearPower,
-    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus, punkStep: punkStep, punkBegin: punkBegin, punkBotStep: punkBotStep, punkBotChoose: punkBotChoose, punkSync: punkSync, punkPendingHtml: punkPendingHtml, punkIntent: punkIntent, punkChooseFor: punkChooseFor, punkCandidates: punkCandidates, setPunkBotMode: function (m) { PUNK_BOT_MODE = m; }, intentHtml: intentHtml, simLayoutInfo: simLayoutInfo, applySimLayout: applySimLayout
+    powerBreakdown: powerBreakdown, boardHtml: boardHtml, coachTips: coachTips, dragDrop: dragDrop, paymentSources: paymentSources, setPaymentChoiceEnabled: setPaymentChoiceEnabled, paymentCoachWarning: paymentCoachWarning, innateAdrenaline: innateAdrenaline, stageEnabled: stageEnabled, sideHtml: sideHtml, zoomCardHtml: zoomCardHtml, SIM_CSS: SIM_CSS, availableEddies: availableEddies, SIM_CACHE: SIM_CACHE, cardImgUrl: cardImgUrl, embeddedImageStatus: embeddedImageStatus, punkStep: punkStep, punkBegin: punkBegin, punkBotStep: punkBotStep, punkBotChoose: punkBotChoose, punkSync: punkSync, punkPendingHtml: punkPendingHtml, punkIntent: punkIntent, punkChooseFor: punkChooseFor, punkCandidates: punkCandidates, punkResolvedValue: punkResolvedValue, punkScore2: punkScore2, setPunkBotMode: function (m) { PUNK_BOT_MODE = m; }, intentHtml: intentHtml, simLayoutInfo: simLayoutInfo, applySimLayout: applySimLayout
   };
 }
 })();
